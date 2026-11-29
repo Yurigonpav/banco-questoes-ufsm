@@ -31,6 +31,15 @@
   --border: #D8E0EC;
   --border-hi: #BCC8DA;
 
+  /* Mapeamento unificado para medtrack.html */
+  --bg-0: var(--bg-app);
+  --bg-1: var(--surface);
+  --bg-2: var(--surface-soft);
+  --bg-3: var(--surface-subtle);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+
   /* Textos */
   --text-0: #141E30;
   --text-1: #3B4A63;
@@ -114,6 +123,13 @@
   --surface-subtle: #27344B;
   --border: #2C3A52;
   --border-hi: #3D4F6E;
+
+  /* Mapeamento unificado para medtrack.html no tema escuro */
+  --bg-0: var(--bg-app);
+  --bg-1: var(--surface);
+  --bg-2: var(--surface-soft);
+  --bg-3: var(--surface-subtle);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 
   --text-0: #E6ECF5;
   --text-1: #B4C1D4;
@@ -1137,6 +1153,485 @@ input[type="number"]:focus {
   border-bottom: 1px solid var(--border);
 }
 
+/* ==========================================================================
+   BARRA GLOBAL UNIFICADA E COMPONENTES COMPARTILHADOS (index.html + medtrack.html)
+   ========================================================================== */
+.ufsm-global-nav {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  height: 64px;
+  background: var(--header-bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: center;
+}
+
+.ufsm-global-nav-inner {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ufsm-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.ufsm-brand-crest {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  padding: 3px;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ufsm-brand-crest img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.ufsm-brand-title {
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.ufsm-brand-sub {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.72);
+  font-weight: 500;
+}
+
+.ufsm-module-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.ufsm-mod-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 6px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+}
+
+.ufsm-mod-link:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ufsm-mod-link.ativo {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.ufsm-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Grid de campos de objetivo (usado no index.html e no medtrack.html) */
+.ufsm-goal-strip-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1.1fr 0.9fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+
+.ufsm-goal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ufsm-goal-field label {
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.ufsm-goal-field input,
+.ufsm-goal-field select {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hi);
+  background: var(--surface-soft);
+  color: var(--text-0);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+}
+
+.ufsm-goal-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+/* ==========================================================================
+   HARMONIZAÇÃO COMPLETA DO MEDTRACK.HTML (Tema Claro e Escuro + Cartão-Resposta)
+   ========================================================================== */
+.app-shell {
+  min-height: calc(100vh - 64px);
+  background: var(--bg-app);
+}
+
+.sidebar {
+  top: 64px;
+  height: calc(100vh - 64px);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.topbar {
+  top: 64px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: none;
+}
+
+.brand-mark {
+  background: #FFFFFF;
+  padding: 3px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.nav-item {
+  font-family: var(--font-sans);
+  color: var(--text-1);
+  border-radius: 6px;
+}
+
+.nav-item:hover {
+  background: var(--surface-soft);
+  color: var(--text-0);
+}
+
+.nav-item.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.bar-fill {
+  background: var(--primary);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  color: var(--text-0);
+}
+
+.card-hi {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+}
+
+.btn {
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  color: var(--text-0);
+  font-family: var(--font-sans);
+  border-radius: 8px;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: #FFFFFF;
+}
+
+.btn-success {
+  background: var(--cor-acerto);
+  border-color: var(--cor-acerto);
+  color: #FFFFFF;
+}
+
+.btn-success:hover:not(:disabled) {
+  opacity: 0.92;
+  color: #FFFFFF;
+}
+
+.btn-danger {
+  background: var(--cor-erro-fundo);
+  border-color: var(--cor-erro-borda);
+  color: var(--cor-erro);
+}
+
+.input,
+.select,
+.textarea {
+  background: var(--surface-soft);
+  border: 1px solid var(--border-hi);
+  color: var(--text-0);
+  font-family: var(--font-sans);
+  border-radius: 8px;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--primary);
+  background: var(--surface);
+  outline: 2px solid var(--primary-border);
+}
+
+.phase-card {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.phase-card:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.phase-stats {
+  border-top: 1px solid var(--border);
+}
+
+.st-nao_iniciada { background: var(--surface-subtle); color: var(--text-2); border: 1px solid var(--border); }
+.st-disponivel { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); }
+.st-em_andamento { background: var(--cor-aviso-fundo); color: var(--cor-aviso); border: 1px solid var(--cor-aviso-borda); }
+.st-necessita_reforco { background: var(--cor-erro-fundo); color: var(--cor-erro); border: 1px solid var(--cor-erro-borda); }
+.st-aguardando_avaliacao { background: var(--surface-subtle); color: var(--text-1); border: 1px solid var(--border-hi); }
+.st-concluida { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); }
+.st-dominio_confirmado { background: var(--cor-acerto-fundo); color: var(--cor-acerto); border: 1px solid var(--cor-acerto-borda); }
+
+.modal-backdrop {
+  background: rgba(10, 16, 28, 0.68);
+}
+
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  color: var(--text-0);
+}
+
+.modal-head,
+.modal-foot {
+  background: var(--surface-soft);
+  border-color: var(--border);
+}
+
+/* Sessão de questões e Cartão-Resposta no medtrack.html */
+.q-dot {
+  min-width: 36px;
+  width: auto;
+  height: 32px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hi);
+  background: var(--surface-soft);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.q-dot.cur {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.q-dot.ok {
+  background: var(--cor-acerto-fundo);
+  border: 1.5px solid var(--cor-acerto-borda);
+  color: var(--cor-acerto);
+}
+
+.q-dot.err {
+  background: var(--cor-erro-fundo);
+  border: 1.5px dashed var(--cor-erro-borda);
+  color: var(--cor-erro);
+}
+
+.medtrack-enunciado {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  line-height: 1.76;
+  color: var(--text-0);
+  background: var(--surface-soft);
+  padding: 18px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.alt-btn {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-0);
+  font-family: var(--font-serif);
+  font-size: 1.01rem;
+  line-height: 1.6;
+  margin-bottom: 10px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.alt-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--surface-soft);
+  color: var(--text-0);
+}
+
+.alt-btn:hover:not(:disabled) .alt-letter {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.alt-letter {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--border-hi);
+  box-shadow: inset 0 0 0 2px var(--surface);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.alt-btn.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--text-0);
+  box-shadow: none;
+}
+
+.alt-btn.selected .alt-letter {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 2px var(--surface), 0 2px 6px rgba(27, 59, 111, 0.25);
+  transform: scale(1.04);
+}
+
+.alt-btn.correct {
+  border: 2px solid var(--cor-acerto-borda);
+  background: var(--cor-acerto-fundo);
+  color: var(--text-0);
+}
+
+.alt-btn.correct .alt-letter {
+  background: var(--cor-acerto);
+  border-color: var(--cor-acerto);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 2px var(--surface);
+}
+
+.alt-btn.wrong {
+  border: 2px dashed var(--cor-erro-borda);
+  background: var(--cor-erro-fundo);
+  color: var(--text-0);
+}
+
+.alt-btn.wrong .alt-letter {
+  background: var(--cor-erro);
+  border-color: var(--cor-erro);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 2px var(--surface);
+}
+
+.feedback-box.ok {
+  background: var(--cor-acerto-fundo);
+  border: 1.5px solid var(--cor-acerto-borda);
+  color: var(--text-0);
+}
+
+.feedback-box.err {
+  background: var(--cor-erro-fundo);
+  border: 1.5px dashed var(--cor-erro-borda);
+  color: var(--text-0);
+}
+
+@media (max-width: 1024px) {
+  .ufsm-goal-strip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 960px) {
   .onboarding-etapas-grid {
     grid-template-columns: 1fr;
@@ -1144,6 +1639,9 @@ input[type="number"]:focus {
 }
 
 @media (max-width: 640px) {
+  .ufsm-goal-strip-grid {
+    grid-template-columns: 1fr;
+  }
   .cartao-questao {
     padding: 18px 16px;
   }

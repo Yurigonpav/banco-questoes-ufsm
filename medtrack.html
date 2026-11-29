@@ -4,10 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MEDTRACK UFSM 2027 — Metas, Trilhas e Banco de Questões</title>
+<script>
+  (function () {
+    try {
+      var salvo = localStorage.getItem("ufsm_tema_v1");
+      var prefereEscuro = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var tema = (salvo === "dark" || salvo === "light") ? salvo : (prefereEscuro ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", tema);
+      document.documentElement.style.colorScheme = tema;
+    } catch (e) {}
+  })();
+</script>
 <link rel="icon" type="image/png" href="imagens/logo_ufsm.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg-0: #080c14;
@@ -394,37 +405,6 @@ tr:hover td { background: rgba(255,255,255,0.02); }
 }
 </style>
 <link rel="stylesheet" href="ufsm_theme.css">
-<style>
-  /* Harmonização do MEDTRACK ao Design System Unificado UFSM (tema claro limpo) */
-  body { background: var(--bg-app); color: var(--text-0); font-family: var(--font); }
-  h1, h2, h3, .card-title, .page-title, .brand-title { font-family: var(--font-display); letter-spacing: -0.015em; }
-  .app-shell { min-height: calc(100vh - 64px); }
-  .sidebar { top: 64px; height: calc(100vh - 64px); background: var(--surface); border-right: 1px solid var(--border); }
-  .topbar { top: 64px; background: rgba(248, 250, 252, 0.92); border-bottom: 1px solid var(--border); }
-  .card { background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
-  .card-hi { background: linear-gradient(135deg, #EFF6FF 0%, #F0FDF4 100%); border-color: #BFDBFE; }
-  .btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-0); }
-  .btn:hover:not(:disabled) { background: var(--surface-soft); border-color: var(--border-hi); }
-  .btn-primary { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
-  .btn-primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
-  .btn-success { background: var(--success); border-color: var(--success); color: #FFFFFF; }
-  .btn-danger { background: #FFF1F2; border-color: #FECDD3; color: #E11D48; }
-  .input, .select, .textarea { background: var(--bg-app); border: 1px solid var(--border); color: var(--text-0); }
-  .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); background: #FFFFFF; outline: 2px solid rgba(37,99,235,0.18); }
-  .modal-backdrop { background: rgba(15, 23, 42, 0.52); }
-  .modal-box { background: var(--surface); border: 1px solid var(--border); color: var(--text-0); }
-  .modal-head, .modal-foot { background: var(--bg-app); border-color: var(--border); }
-  .cd-num, .rv-val, .kpi-val { font-variant-numeric: tabular-nums; }
-  .cd-box, .reverse-box, .prova-mirror-card, .impact-row, .bncc-diag-row { background: var(--bg-app); border: 1px solid var(--border); }
-  .brand-mark { background: #FFFFFF; padding: 3px; border-radius: 50%; border: 1px solid var(--border); overflow: hidden; }
-  .brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .data-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-  .data-box { background: var(--bg-app); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
-  .data-box.exact { border-left: 3px solid var(--success); }
-  .data-box.approx { border-left: 3px solid var(--accent); }
-  .data-box.fallback { border-left: 3px solid var(--warning); }
-  @media (max-width: 760px) { .data-compare-grid { grid-template-columns: 1fr; } }
-</style>
 </head>
 <body>
 <!-- Barra Global Unificada UFSM (64px) — mesma identidade de index.html -->
@@ -433,14 +413,26 @@ tr:hover td { background: rgba(255,255,255,0.02); }
     <a href="index.html" class="ufsm-brand">
       <span class="ufsm-brand-crest"><img src="imagens/logo_ufsm.png" alt="Brasão da UFSM"></span>
       <div>
-        <div class="ufsm-brand-title">UFSM 2027</div>
-        <div class="ufsm-brand-sub">Plataforma Integrada de Estudos</div>
+        <div class="ufsm-brand-title">Caderno de Questões · UFSM</div>
+        <div class="ufsm-brand-sub">Metas, Trilhas e Simulados 2027</div>
       </div>
     </a>
     <nav class="ufsm-module-switch" aria-label="Alternar módulo">
-      <a href="index.html" class="ufsm-mod-link">Banco de Questões</a>
+      <a href="index.html" class="ufsm-mod-link">Caderno de Questões</a>
       <a href="medtrack.html" class="ufsm-mod-link ativo" aria-current="page">Metas &amp; Trilhas</a>
     </nav>
+    <div class="ufsm-nav-actions">
+      <button
+        type="button"
+        class="btn-tema-toggle"
+        id="btn-alternar-tema"
+        aria-label="Alternar entre tema claro e escuro"
+        title="Alternar entre tema claro e escuro"
+      >
+        <span class="tema-icone" id="icone-tema" aria-hidden="true">☾</span>
+        <span class="tema-rotulo" id="rotulo-tema">Escuro</span>
+      </button>
+    </div>
   </div>
 </header>
 <div class="app-shell">
@@ -1396,13 +1388,13 @@ function renderEvolutionSVG(g) {
     });
     const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
     pointsHtml = `
-      <polyline fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linejoin="round" points="${poly}" />
+      <polyline fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" points="${poly}" />
       ${pts.map(p => `
         <g>
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${p.scoreEquiv >= g.notaMediaCota ? "#10b981" : p.scoreEquiv >= g.notaMinCota ? "#f59e0b" : "#e11d48"}" stroke="#ffffff" stroke-width="1.5">
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${p.scoreEquiv >= g.notaMediaCota ? "var(--green)" : p.scoreEquiv >= g.notaMinCota ? "var(--amber)" : "var(--rose)"}" stroke="var(--surface)" stroke-width="1.5">
             <title>${esc(p.h.titulo)} (${fmtDate(p.h.data)}): ${fmt(p.scoreEquiv, 1)} pts equiv. (${p.h.acertos}/${p.h.total} · ${p.h.pct}%)</title>
           </circle>
-          <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="9.5">${fmtDate(p.h.data).slice(0,5)}</text>
+          <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--text-2)" font-size="9.5">${fmtDate(p.h.data).slice(0,5)}</text>
         </g>
       `).join("")}
     `;
@@ -1413,15 +1405,15 @@ function renderEvolutionSVG(g) {
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:340px;height:auto;display:block" aria-label="Curva de evolução na escala real UFSM de 0 a 130 pontos">
         ${[0, 30, 60, 90, 120, 130].map(v => {
           const y = yOf(v);
-          return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>
-                  <text x="${padL - 6}" y="${y + 3.5}" text-anchor="end" fill="#64748b" font-size="10">${v} pts</text>`;
+          return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-width="1"/>
+                  <text x="${padL - 6}" y="${y + 3.5}" text-anchor="end" fill="var(--text-2)" font-size="10">${v} pts</text>`;
         }).join("")}
         <!-- Linha do Corte Real 2026 -->
-        <line x1="${padL}" y1="${yMin.toFixed(1)}" x2="${W - padR}" y2="${yMin.toFixed(1)}" stroke="#e11d48" stroke-width="1.6" stroke-dasharray="5,4"/>
-        <text x="${W - padR - 2}" y="${(yMin + 12).toFixed(1)}" text-anchor="end" fill="#e11d48" font-size="10" font-weight="700">Corte ${fmt(g.notaMinCota, 1)} pts</text>
+        <line x1="${padL}" y1="${yMin.toFixed(1)}" x2="${W - padR}" y2="${yMin.toFixed(1)}" stroke="var(--rose)" stroke-width="1.6" stroke-dasharray="5,4"/>
+        <text x="${W - padR - 2}" y="${(yMin + 12).toFixed(1)}" text-anchor="end" fill="var(--rose)" font-size="10" font-weight="700">Corte ${fmt(g.notaMinCota, 1)} pts</text>
         <!-- Linha da Média Real 2026 -->
-        <line x1="${padL}" y1="${yMed.toFixed(1)}" x2="${W - padR}" y2="${yMed.toFixed(1)}" stroke="#10b981" stroke-width="1.6" stroke-dasharray="5,4"/>
-        <text x="${W - padR - 2}" y="${(yMed - 4).toFixed(1)}" text-anchor="end" fill="#10b981" font-size="10" font-weight="700">Média ${fmt(g.notaMediaCota, 1)} pts</text>
+        <line x1="${padL}" y1="${yMed.toFixed(1)}" x2="${W - padR}" y2="${yMed.toFixed(1)}" stroke="var(--green)" stroke-width="1.6" stroke-dasharray="5,4"/>
+        <text x="${W - padR - 2}" y="${(yMed - 4).toFixed(1)}" text-anchor="end" fill="var(--green)" font-size="10" font-weight="700">Média ${fmt(g.notaMediaCota, 1)} pts</text>
         ${pointsHtml}
       </svg>
     </div>
@@ -3298,25 +3290,41 @@ function renderSessionModal() {
 
   const qMap = s.questoes.map((_, i) => {
     let cls = "q-dot";
+    let rotulo = String(i + 1);
     if (i === s.idx) cls += " cur";
-    if (s.confirmadas[i]) cls += s.respostas[i] === s.questoes[i].shuffledCorreta ? " ok" : " err";
-    else if (s.respostas[i] !== null) cls += " ans";
+    if (s.confirmadas[i]) {
+      const acertou = s.respostas[i] === s.questoes[i].shuffledCorreta;
+      cls += acertou ? " ok" : " err";
+      rotulo += acertou ? "✓" : "✗";
+    } else if (s.respostas[i] !== null) {
+      cls += " ans";
+      rotulo += "•";
+    }
     if (s.marcadas[i]) cls += " flag";
-    return `<button class="${cls}" onclick="ACTIVE_SESSION.idx=${i};renderSessionModal()">${i + 1}</button>`;
+    return `<button class="${cls}" onclick="ACTIVE_SESSION.idx=${i};renderSessionModal()">${rotulo}</button>`;
   }).join("");
 
   const altsHtml = q.shuffledAlts.map((txt, i) => {
     let cls = "alt-btn";
+    let seloHtml = "";
     if (conf) {
-      if (i === q.shuffledCorreta) cls += " correct";
-      else if (i === resp) cls += " wrong";
+      if (i === q.shuffledCorreta) {
+        cls += " correct";
+        seloHtml = `<span class="alternativa-status-selo selo-correta">${i === resp ? "✓ Resposta correta" : "✓ Gabarito oficial"}</span>`;
+      } else if (i === resp) {
+        cls += " wrong";
+        seloHtml = `<span class="alternativa-status-selo selo-incorreta">✗ Sua marcação · Incorreta</span>`;
+      }
     } else if (i === resp) {
       cls += " selected";
     }
     return `
       <button class="${cls}" ${conf ? "disabled" : ""} onclick="selectAlt(${i})">
         <span class="alt-letter">${letters[i]}</span>
-        <span>${esc(txt)}</span>
+        <span class="alternativa-corpo">
+          <span class="alternativa-texto">${esc(txt)}</span>
+          ${seloHtml}
+        </span>
       </button>
     `;
   }).join("");
@@ -3347,7 +3355,7 @@ function renderSessionModal() {
 
     fbHtml = `
       <div class="feedback-box ${isOk ? "ok" : "err"}">
-        <div style="font-weight:700;margin-bottom:5px">${isOk ? "Resposta correta!" : `Incorreta — alternativa correta: ${letters[q.shuffledCorreta]}`}</div>
+        <div style="font-weight:700;margin-bottom:5px">${isOk ? `✓ Resposta correta — Alternativa ${letters[q.shuffledCorreta]}` : `✗ Resposta incorreta — Você marcou ${letters[resp] || "—"} · Gabarito: ${letters[q.shuffledCorreta]}`}</div>
         <p style="margin-bottom:6px"><strong>Justificativa:</strong> ${esc(q.explicacao)}</p>
         ${!isOk ? `<p style="color:var(--text-1)"><strong>Por que as demais incorrem em erro:</strong> ${esc(q.explicacaoErros)}</p>` : ""}
         ${quickGuideHtml}
@@ -3365,9 +3373,10 @@ function renderSessionModal() {
         <span style="font-size:11.5px;color:var(--text-2)">Exclusiva para questões de Química</span>
       </div>
       ${s.showTabelaPeriodica ? `
-        <div style="margin-top:10px">
-          <img src="imagens/tabela_peri%C3%B3dica.png" alt="Tabela Periódica dos Elementos — UFSM" style="width:100%;height:auto;border-radius:8px;border:1px solid var(--border)">
-        </div>
+        <figure class="figura-questao" style="margin-top:10px">
+          <img src="imagens/tabela_peri%C3%B3dica.png" alt="Tabela Periódica dos Elementos — UFSM">
+          <figcaption>Tabela Periódica Oficial — UFSM</figcaption>
+        </figure>
       ` : ""}
     </div>
   ` : "";
@@ -3381,8 +3390,12 @@ function renderSessionModal() {
       <span style="font-size:11.5px;color:var(--text-3);margin-left:auto">${esc(q.origem)}</span>
     </div>
     ${tabelaQuimicaHtml}
-    <div style="font-size:15px;color:var(--text-0);line-height:1.65;margin-bottom:16px;background:var(--bg-2);padding:15px 17px;border-radius:10px;border:1px solid var(--border)">
+    <div class="medtrack-enunciado">
       ${esc(q.enunciado)}
+    </div>
+    <div class="cartao-resposta-topo" style="margin-bottom:10px">
+      <span class="titulo-secao-alternativas">Cartão-resposta · Selecione uma alternativa</span>
+      <span class="cartao-resposta-instrucao">Preencha a bolinha correspondente (A–D)</span>
     </div>
     <div>${altsHtml}</div>
     ${fbHtml}
@@ -3577,7 +3590,7 @@ function renderSessionSummary(body, foot) {
         <div class="guide-block" style="border-left:3px solid ${ok ? "var(--green)" : "var(--rose)"}">
           <div class="flex justify-between items-center wrap gap-8 mb-12">
             <strong>Questão ${i + 1} · ${esc(DISCIPLINAS[q.disc]?.nome || q.disc)} (${esc(q.habilidade)})</strong>
-            <span class="pill ${ok ? "green" : "rose"}">${ok ? "Acertou" : resp === null ? "Em branco" : `Marcou ${letters[resp]} · Correta ${letters[q.shuffledCorreta]}`}</span>
+            <span class="pill ${ok ? "green" : "rose"}">${ok ? "✓ Acertou" : resp === null ? "— Em branco" : `✗ Marcou ${letters[resp]} · Correta ${letters[q.shuffledCorreta]}`}</span>
           </div>
           <p style="margin-bottom:6px">${esc(q.enunciado)}</p>
           <p style="font-size:12.5px;color:var(--green)"><strong>Correta (${letters[q.shuffledCorreta]}):</strong> ${esc(q.shuffledAlts[q.shuffledCorreta])}</p>
@@ -3813,14 +3826,63 @@ window.MEDTRACK = {
   openOnboarding
 };
 
+function sincronizarBotaoTemaMedtrack() {
+  const tema = document.documentElement.getAttribute("data-theme") || "light";
+  const escuro = tema === "dark";
+  const icone = document.getElementById("icone-tema");
+  const rotulo = document.getElementById("rotulo-tema");
+  const btn = document.getElementById("btn-alternar-tema");
+  if (icone) icone.textContent = escuro ? "☀" : "☾";
+  if (rotulo) rotulo.textContent = escuro ? "Claro" : "Escuro";
+  if (btn) {
+    const txt = escuro ? "Mudar para tema claro" : "Mudar para tema escuro";
+    btn.setAttribute("aria-label", txt);
+    btn.setAttribute("title", txt);
+  }
+}
+
+function alternarTemaMedtrack() {
+  const atual = document.documentElement.getAttribute("data-theme") || "light";
+  const novo = atual === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", novo);
+  document.documentElement.style.colorScheme = novo;
+  try {
+    localStorage.setItem("ufsm_tema_v1", novo);
+  } catch (e) {}
+  sincronizarBotaoTemaMedtrack();
+}
+
 window.addEventListener("storage", (ev) => {
   if (window.UFSMCore && ev.key === window.UFSMCore.UNIFIED_KEY) {
     STATE = loadState();
     renderApp();
   }
+  if (ev.key === "ufsm_tema_v1" && (ev.newValue === "dark" || ev.newValue === "light")) {
+    document.documentElement.setAttribute("data-theme", ev.newValue);
+    document.documentElement.style.colorScheme = ev.newValue;
+    sincronizarBotaoTemaMedtrack();
+  }
 });
 
 document.addEventListener("DOMContentLoaded", () => {
+  sincronizarBotaoTemaMedtrack();
+  const btnTema = document.getElementById("btn-alternar-tema");
+  if (btnTema) btnTema.addEventListener("click", alternarTemaMedtrack);
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", (ev) => {
+        try {
+          if (!localStorage.getItem("ufsm_tema_v1")) {
+            const t = ev.matches ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", t);
+            document.documentElement.style.colorScheme = t;
+            sincronizarBotaoTemaMedtrack();
+          }
+        } catch (e) {}
+      });
+    }
+  }
   renderApp();
   updateLiveCountdowns();
   setInterval(updateLiveCountdowns, 1000);
