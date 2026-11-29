@@ -557,11 +557,14 @@ const DATA_ALVO_VESTIBULAR = (window.UFSMCore && window.UFSMCore.EXAM_START_ISO)
     const btn = $("btn-toggle-missoes-estudo");
     const grade = $("grade-missoes-estudo");
     if (!btn || !grade) return;
+    btn.textContent = grade.classList.contains("oculto") ? "Ver missões" : "Ocultar";
     btn.addEventListener("click", () => {
       const oculto = grade.classList.toggle("oculto");
-      btn.textContent = oculto ? "Mostrar" : "Ocultar";
+      btn.textContent = oculto ? "Ver missões" : "Ocultar";
     });
   }
+
+  let objetivoExpandido = false;
 
   /* ---------- Sincronização Unificada com UFSMCore (Cursos, Metas e Desempenho) ---------- */
   function sincronizarStatsComCore() {
@@ -601,52 +604,73 @@ const DATA_ALVO_VESTIBULAR = (window.UFSMCore && window.UFSMCore.EXAM_START_ISO)
         : `<span class="ufsm-badge-estimado">Estimativa (sem registro 2026)</span>`;
 
     container.innerHTML = `
-      <div class="ufsm-goal-strip-grid">
-        <div class="ufsm-goal-field">
-          <label for="ufsm-curso-input">Curso alvo (${cursos.length} cursos UFSM)</label>
-          <input id="ufsm-curso-input" list="ufsm-cursos-datalist" value="${st.curso.replace(/"/g, "&quot;")}" placeholder="Digite para buscar curso...">
-          <datalist id="ufsm-cursos-datalist">
-            ${cursos.map((c) => `<option value="${c.replace(/"/g, "&quot;")}"></option>`).join("")}
-          </datalist>
+      <div class="ufsm-goal-compact-bar">
+        <div class="ufsm-goal-compact-info">
+          <span>Objetivo ativo: <strong>${st.curso} (${g.cota.curto})</strong></span>
+          <span>·</span>
+          <span>Meta: <strong>${fmt(g.notaFinalAlvo, 1)} pts</strong> (~<strong>${g.acertosPorProva}/40</strong> por prova + ${fmt(g.notaRedacao, 1)} Redação)</span>
+          ${seloOrigem}
         </div>
-        <div class="ufsm-goal-field">
-          <label for="ufsm-mod-select">Modalidade / Cota</label>
-          <select id="ufsm-mod-select">
-            ${mods.map((m) => `<option value="${m.id}" ${st.modalidade === m.id ? "selected" : ""}>${m.label}</option>`).join("")}
-          </select>
-        </div>
-        <div class="ufsm-goal-field">
-          <label for="ufsm-perfil-meta-select">Objetivo (máx. 130 pts)</label>
-          <select id="ufsm-perfil-meta-select">
-            <option value="minimo" ${st.perfilMeta === "minimo" ? "selected" : ""}>Nota de Corte (${fmt(g.notaMinCota, 1)} pts)</option>
-            <option value="media" ${st.perfilMeta === "media" ? "selected" : ""}>Média dos Aprovados (${fmt(g.notaMediaCota, 1)} pts)</option>
-            <option value="personalizada" ${st.perfilMeta === "personalizada" ? "selected" : ""}>Meta Personalizada</option>
-          </select>
-        </div>
-        <div class="ufsm-goal-field">
-          <label for="ufsm-redacao-range">Redação estimada: <strong id="ufsm-redacao-val">${fmt(g.notaRedacao, 1)}</strong> / 10 pts</label>
-          <input id="ufsm-redacao-range" type="range" min="3.0" max="10.0" step="0.1" value="${g.notaRedacao.toFixed(1)}">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button type="button" class="botao-texto" id="btn-toggle-objetivo-strip" aria-expanded="${objetivoExpandido}">
+            ${objetivoExpandido ? "Concluir ajuste" : "Ajustar objetivo"}
+          </button>
         </div>
       </div>
-      ${st.perfilMeta === "personalizada" ? `
-        <div class="ufsm-goal-field" style="max-width:240px;margin-top:10px">
-          <label for="ufsm-meta-pers-input">Pontuação alvo (20 a 130 pts)</label>
-          <input id="ufsm-meta-pers-input" type="number" step="0.5" min="20" max="130" value="${st.metaPersonalizada}">
+      <div id="ufsm-goal-drawer" class="ufsm-goal-drawer ${objetivoExpandido ? "" : "oculto"}">
+        <div class="ufsm-goal-strip-grid">
+          <div class="ufsm-goal-field">
+            <label for="ufsm-curso-input">Curso alvo (${cursos.length} cursos UFSM)</label>
+            <input id="ufsm-curso-input" list="ufsm-cursos-datalist" value="${st.curso.replace(/"/g, "&quot;")}" placeholder="Digite para buscar curso...">
+            <datalist id="ufsm-cursos-datalist">
+              ${cursos.map((c) => `<option value="${c.replace(/"/g, "&quot;")}"></option>`).join("")}
+            </datalist>
+          </div>
+          <div class="ufsm-goal-field">
+            <label for="ufsm-mod-select">Modalidade / Cota</label>
+            <select id="ufsm-mod-select">
+              ${mods.map((m) => `<option value="${m.id}" ${st.modalidade === m.id ? "selected" : ""}>${m.label}</option>`).join("")}
+            </select>
+          </div>
+          <div class="ufsm-goal-field">
+            <label for="ufsm-perfil-meta-select">Objetivo (máx. 130 pts)</label>
+            <select id="ufsm-perfil-meta-select">
+              <option value="minimo" ${st.perfilMeta === "minimo" ? "selected" : ""}>Nota de Corte (${fmt(g.notaMinCota, 1)} pts)</option>
+              <option value="media" ${st.perfilMeta === "media" ? "selected" : ""}>Média dos Aprovados (${fmt(g.notaMediaCota, 1)} pts)</option>
+              <option value="personalizada" ${st.perfilMeta === "personalizada" ? "selected" : ""}>Meta Personalizada</option>
+            </select>
+          </div>
+          <div class="ufsm-goal-field">
+            <label for="ufsm-redacao-range">Redação estimada: <strong id="ufsm-redacao-val">${fmt(g.notaRedacao, 1)}</strong> / 10 pts</label>
+            <input id="ufsm-redacao-range" type="range" min="3.0" max="10.0" step="0.1" value="${g.notaRedacao.toFixed(1)}">
+          </div>
         </div>
-      ` : ""}
-      <div class="ufsm-goal-metrics">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          ${seloOrigem}
-          <span><strong>Corte:</strong> ${fmt(g.notaMinCota, 1)} pts</span>
-          <span><strong>Média:</strong> ${fmt(g.notaMediaCota, 2)} pts</span>
-          <span><strong>Maior nota:</strong> ${fmt(g.notaMaxCota, 1)} pts</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span><strong>Para ${fmt(g.notaFinalAlvo, 1)} pts:</strong> acerte <strong>${g.acertosTotal120}/120</strong> (~<strong>${g.acertosPorProva}/40</strong> por prova) + ${fmt(g.notaRedacao, 1)} Redação</span>
-          <a href="medtrack.html" class="botao-secundario botao-pequeno" style="text-decoration:none">Ver Painel de Metas →</a>
+        ${st.perfilMeta === "personalizada" ? `
+          <div class="ufsm-goal-field" style="max-width:240px;margin-top:10px">
+            <label for="ufsm-meta-pers-input">Pontuação alvo (20 a 130 pts)</label>
+            <input id="ufsm-meta-pers-input" type="number" step="0.5" min="20" max="130" value="${st.metaPersonalizada}">
+          </div>
+        ` : ""}
+        <div class="ufsm-goal-metrics">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span><strong>Corte 2026:</strong> ${fmt(g.notaMinCota, 1)} pts</span>
+            <span><strong>Média:</strong> ${fmt(g.notaMediaCota, 2)} pts</span>
+            <span><strong>Maior nota:</strong> ${fmt(g.notaMaxCota, 1)} pts</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <a href="medtrack.html" class="botao-secundario botao-pequeno" style="text-decoration:none">Ver Painel de Metas →</a>
+          </div>
         </div>
       </div>
     `;
+
+    const btnToggleObj = $("btn-toggle-objetivo-strip");
+    if (btnToggleObj) {
+      btnToggleObj.addEventListener("click", () => {
+        objetivoExpandido = !objetivoExpandido;
+        renderizarBarraObjetivoUnificado();
+      });
+    }
 
     const cursoInput = $("ufsm-curso-input");
     const modSel = $("ufsm-mod-select");

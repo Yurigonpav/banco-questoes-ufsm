@@ -19,6 +19,8 @@
   const CHAVE_CADERNO_ERROS = "banco_ufsm_caderno_erros_v1";
   const CHAVE_HISTORICO_DIARIO = "banco_ufsm_historico_diario_v1";
   const CHAVE_SIMULADOS = "banco_ufsm_simulados_v1";
+  const CHAVE_TEMA = "ufsm_tema_v1";
+  const CHAVE_ONBOARDING = "ufsm_onboarding_concluido_v1";
 
   // Curva do esquecimento (em dias)
   const INTERVALOS_REVISAO = [1, 7, 30];
@@ -96,6 +98,9 @@
     globalErros: document.getElementById("global-erros"),
     globalAproveitamento: document.getElementById("global-aproveitamento"),
     btnAtalhoPerfil: document.getElementById("btn-atalho-perfil"),
+    btnAlternarTema: document.getElementById("btn-alternar-tema"),
+    iconeTema: document.getElementById("icone-tema"),
+    rotuloTema: document.getElementById("rotulo-tema"),
     headerAvatar: document.getElementById("header-avatar"),
     headerNome: document.getElementById("header-nome"),
 
@@ -231,6 +236,19 @@
     btnExportarBackup: document.getElementById("btn-exportar-backup"),
     inputImportarBackup: document.getElementById("input-importar-backup"),
 
+    // Onboarding e guia de funcionalidades no perfil
+    painelOnboardingPerfil: document.getElementById("painel-onboarding-perfil"),
+    btnFecharOnboarding: document.getElementById("btn-fechar-onboarding"),
+    btnReabrirOnboarding: document.getElementById("btn-reabrir-onboarding"),
+    onbNome: document.getElementById("onb-nome"),
+    onbIdioma: document.getElementById("onb-idioma"),
+    onbCurso: document.getElementById("onb-curso"),
+    onbModalidade: document.getElementById("onb-modalidade"),
+    onbMetaPreview: document.getElementById("onb-meta-preview"),
+    btnSalvarOnboarding: document.getElementById("btn-salvar-onboarding"),
+    onbStatusSalvo: document.getElementById("onb-status-salvo"),
+    onboardingBlocoGuia: document.getElementById("onboarding-bloco-guia"),
+
     // Modal de imagem e Modal de Redação
     modalImagem: document.getElementById("modal-imagem"),
     modalImgAlvo: document.getElementById("modal-img-alvo"),
@@ -338,6 +356,65 @@
   }
 
   /* ------------------------------------------------------------------------
+     Tema Claro e Escuro (segue o aparelho no 1º acesso e salva preferência)
+     ------------------------------------------------------------------------ */
+
+  function obterTemaAtual() {
+    const attr = document.documentElement.getAttribute("data-theme");
+    if (attr === "dark" || attr === "light") return attr;
+    try {
+      const salvo = localStorage.getItem(CHAVE_TEMA);
+      if (salvo === "dark" || salvo === "light") return salvo;
+    } catch {}
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+
+  function atualizarBotaoTemaUI(tema) {
+    const escuro = tema === "dark";
+    if (el.iconeTema) el.iconeTema.textContent = escuro ? "☀" : "☾";
+    if (el.rotuloTema) el.rotuloTema.textContent = escuro ? "Claro" : "Escuro";
+    if (el.btnAlternarTema) {
+      const rotuloAcao = escuro ? "Mudar para tema claro" : "Mudar para tema escuro";
+      el.btnAlternarTema.setAttribute("aria-label", rotuloAcao);
+      el.btnAlternarTema.setAttribute("title", rotuloAcao);
+    }
+  }
+
+  function aplicarTema(tema, salvarPreferencia = false) {
+    const novoTema = tema === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", novoTema);
+    document.documentElement.style.colorScheme = novoTema;
+    if (salvarPreferencia) {
+      try {
+        localStorage.setItem(CHAVE_TEMA, novoTema);
+      } catch {}
+    }
+    atualizarBotaoTemaUI(novoTema);
+  }
+
+  function alternarTema() {
+    const proximo = obterTemaAtual() === "dark" ? "light" : "dark";
+    aplicarTema(proximo, true);
+  }
+
+  function ehNovoUsuario() {
+    try {
+      if (localStorage.getItem(CHAVE_ONBOARDING) === "1") return false;
+      const temProgresso = Object.keys(estado.progresso || {}).length > 0;
+      const perfilCustomizado =
+        estado.perfil &&
+        typeof estado.perfil.nome === "string" &&
+        estado.perfil.nome.trim() !== "" &&
+        estado.perfil.nome.trim() !== "Estudante";
+      return !temProgresso && !perfilCustomizado;
+    } catch {
+      return false;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      Persistência no localStorage
      ------------------------------------------------------------------------ */
 
@@ -379,12 +456,17 @@
 
     const filtrosSalvos = lerJSONStorage(CHAVE_FILTROS, null);
     if (filtrosSalvos) {
-      if (["prova", "conteudo", "caderno", "perfil"].includes(filtrosSalvos.modo)) {
+      if (["prova", "conteudo", "simulados", "caderno", "perfil"].includes(filtrosSalvos.modo)) {
         estado.modo = filtrosSalvos.modo;
       }
       if (filtrosSalvos.filtros && typeof filtrosSalvos.filtros === "object") {
         Object.assign(estado.filtros, filtrosSalvos.filtros);
       }
+    }
+
+    // Para novos usuários, iniciar diretamente na personalização do perfil e guia do site
+    if (ehNovoUsuario()) {
+      estado.modo = "perfil";
     }
   }
 
@@ -984,17 +1066,17 @@
       el.mapaTitulo.textContent = "Mapa do simulado";
       el.legendaMapa.innerHTML = `
         <span><i class="ponto ponto-atual"></i>Atual</span>
-        <span><i class="ponto ponto-marcada"></i>Marcada</span>
+        <span><i class="ponto ponto-marcada"></i>● Marcada</span>
         <span><i class="ponto ponto-anulada"></i>Anulada</span>
       `;
     } else {
       el.mapaTitulo.textContent = estado.revisaoCaderno.ativa
         ? "Fila de revisão espaçada"
-        : "Navegação rápida";
+        : "Caderno de prova — navegação";
       el.legendaMapa.innerHTML = `
         <span><i class="ponto ponto-atual"></i>Atual</span>
-        <span><i class="ponto ponto-acerto"></i>Acerto</span>
-        <span><i class="ponto ponto-erro"></i>Erro</span>
+        <span><i class="ponto ponto-acerto"></i>✓ Acerto</span>
+        <span><i class="ponto ponto-erro"></i>✗ Erro</span>
         <span><i class="ponto ponto-anulada"></i>Anulada</span>
       `;
     }
@@ -1004,7 +1086,8 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "item-mapa";
-      btn.textContent = formatarEtiquetaMapa(questao, indice);
+      const rotuloBase = formatarEtiquetaMapa(questao, indice);
+      btn.textContent = rotuloBase;
       btn.title = `${questao.ano} P${questao.prova} ${formatarNumeroQuestao(questao)} — ${questao.materia}`;
 
       if (ehAnulada(questao)) {
@@ -1012,11 +1095,14 @@
       } else if (estado.simulado.ativo) {
         if (estado.simulado.respostas[questao.id]) {
           btn.classList.add("marcada");
+          btn.textContent = `${rotuloBase}•`;
         }
       } else {
         const registro = estado.progresso[questao.id];
         if (registro) {
           btn.classList.add(registro.correta ? "acerto" : "erro");
+          btn.textContent = `${rotuloBase}${registro.correta ? "✓" : "✗"}`;
+          btn.title += registro.correta ? " (✓ Acerto)" : " (✗ Erro)";
         }
       }
 
@@ -1218,15 +1304,15 @@
     const usarRotuloCurto = estado.mostrarRecorte && Boolean(questao.alternativas_em_imagem);
 
     if (anulada) {
-      el.tituloAlternativas.textContent = "Alternativas (questão anulada — apenas consulta)";
+      el.tituloAlternativas.textContent = "Cartão-resposta · Questão anulada (apenas consulta)";
     } else if (estado.simulado.ativo) {
       el.tituloAlternativas.textContent = usarRotuloCurto
-        ? "Marque sua resposta do simulado (conforme recorte acima)"
-        : "Marque sua resposta do simulado (gabarito ao finalizar)";
+        ? "Cartão-resposta do simulado (conforme recorte acima)"
+        : "Cartão-resposta do simulado (gabarito ao finalizar)";
     } else {
       el.tituloAlternativas.textContent = usarRotuloCurto
-        ? "Marque a letra correspondente ao recorte acima"
-        : "Selecione uma alternativa";
+        ? "Cartão-resposta · Marque a bolinha correspondente ao recorte"
+        : "Cartão-resposta · Selecione uma alternativa";
     }
 
     const alternativasObj = questao.alternativas || {};
@@ -1244,24 +1330,38 @@
       spanLetra.className = "alternativa-letra";
       spanLetra.textContent = letra.toUpperCase();
 
+      const divCorpo = document.createElement("div");
+      divCorpo.className = "alternativa-corpo";
+
       const spanTexto = document.createElement("span");
       spanTexto.className = "alternativa-texto";
       spanTexto.textContent = usarRotuloCurto
         ? `Alternativa ${letra.toUpperCase()}`
         : alternativasObj[letra] || `Alternativa ${letra.toUpperCase()}`;
 
-      btn.appendChild(spanLetra);
-      btn.appendChild(spanTexto);
+      divCorpo.appendChild(spanTexto);
 
       if (!estado.simulado.ativo && jaRespondida) {
         if (letra === gabarito) {
           btn.classList.add("correta");
+          const selo = document.createElement("span");
+          selo.className = "alternativa-status-selo selo-correta";
+          selo.textContent =
+            letra === registroSalvo.alternativa ? "✓ Resposta correta" : "✓ Gabarito oficial";
+          divCorpo.appendChild(selo);
         } else if (letra === registroSalvo.alternativa && !registroSalvo.correta) {
           btn.classList.add("incorreta");
+          const selo = document.createElement("span");
+          selo.className = "alternativa-status-selo selo-incorreta";
+          selo.textContent = "✗ Sua marcação · Incorreta";
+          divCorpo.appendChild(selo);
         }
       } else if (estado.alternativaSelecionada === letra) {
         btn.classList.add("selecionada");
       }
+
+      btn.appendChild(spanLetra);
+      btn.appendChild(divCorpo);
 
       if (!anulada && (estado.simulado.ativo || !jaRespondida)) {
         btn.addEventListener("click", () => {
@@ -1288,7 +1388,7 @@
     });
   }
 
-  function atualizarBotoesResposta(questao, registroSalvo) {
+  function atualizarBotoesResposta(questao, registroSalvo, mensagemExtraRevisao = "") {
     const anulada = ehAnulada(questao);
 
     if (anulada || estado.simulado.ativo) {
@@ -1308,10 +1408,22 @@
 
       if (registroSalvo.correta) {
         el.feedbackResposta.classList.add("acerto");
-        el.feedbackResposta.textContent = `Correto! Você marcou a alternativa ${letraMarcada}.`;
+        el.feedbackResposta.innerHTML = `
+          <span class="feedback-icone-box" aria-hidden="true">✓</span>
+          <div class="feedback-texto-bloco">
+            <strong>✓ Resposta correta — Alternativa ${letraMarcada}</strong>
+            <span>Você acertou esta questão.${mensagemExtraRevisao || ""}</span>
+          </div>
+        `;
       } else {
         el.feedbackResposta.classList.add("erro");
-        el.feedbackResposta.textContent = `Incorreto. Você marcou ${letraMarcada}, mas o gabarito oficial é ${letraGabarito}. Questão adicionada ao Caderno de Erros (revisão em 1 dia).`;
+        el.feedbackResposta.innerHTML = `
+          <span class="feedback-icone-box" aria-hidden="true">✗</span>
+          <div class="feedback-texto-bloco">
+            <strong>✗ Resposta incorreta — Você marcou ${letraMarcada} · Gabarito oficial: ${letraGabarito}</strong>
+            <span>Questão adicionada ao Caderno de Erros para revisão espaçada (1, 7 e 30 dias).${mensagemExtraRevisao || ""}</span>
+          </div>
+        `;
       }
     } else {
       el.btnResponder.classList.remove("oculto");
@@ -1364,11 +1476,7 @@
     if (!estado.revisaoCaderno.ativa) atualizarResumoFiltro();
     renderizarMapa();
     renderizarAlternativas(questao, estado.progresso[questao.id]);
-    atualizarBotoesResposta(questao, estado.progresso[questao.id]);
-
-    if (mensagemExtraRevisao) {
-      el.feedbackResposta.textContent += mensagemExtraRevisao;
-    }
+    atualizarBotoesResposta(questao, estado.progresso[questao.id], mensagemExtraRevisao);
   }
 
   function refazerQuestaoAtual() {
@@ -1996,10 +2104,58 @@
      MÓDULO: TELA DE PERFIL (Avatar, Nome, Metas, Conteúdos a Corrigir, Gráfico)
      ------------------------------------------------------------------------ */
 
+  function atualizarPreviewMetaOnboarding() {
+    if (!el.onbMetaPreview || !window.UFSMCore) return;
+    const st = window.UFSMCore.loadUnifiedState();
+    const cursoCandidato = el.onbCurso && el.onbCurso.value.trim();
+    const catalogo = window.UFSMCore.getCursosCatalog();
+    const cursoValido = catalogo[cursoCandidato] ? cursoCandidato : st.curso;
+    const modValida = (el.onbModalidade && el.onbModalidade.value) || st.modalidade;
+    const g = window.UFSMCore.calcGoalPlan({ ...st, curso: cursoValido, modalidade: modValida });
+    const fmt = window.UFSMCore.fmtPt;
+
+    el.onbMetaPreview.innerHTML = `
+      <strong>Meta calculada para ${g.curso} (${g.cota.curto}):</strong>
+      Nota-alvo de <strong>${fmt(g.notaFinalAlvo, 1)} pts</strong> (de 130) ·
+      equivale a acertar cerca de <strong>${g.acertosPorProva} de 40 questões por prova</strong>
+      (${g.acertosTotal120}/120 no total) + <strong>${fmt(g.notaRedacao, 1)}</strong> na Redação.
+    `;
+  }
+
+  function renderizarOnboardingPerfil(forcarExibicao = false) {
+    if (!el.painelOnboardingPerfil) return;
+    const novo = ehNovoUsuario();
+    const deveMostrar = novo || forcarExibicao;
+    el.painelOnboardingPerfil.classList.toggle("oculto", !deveMostrar);
+    if (el.btnFecharOnboarding) {
+      el.btnFecharOnboarding.classList.toggle("oculto", novo && !forcarExibicao);
+    }
+
+    if (el.onbNome) {
+      el.onbNome.value = estado.perfil.nome === "Estudante" && novo ? "" : estado.perfil.nome;
+    }
+
+    if (window.UFSMCore) {
+      const st = window.UFSMCore.loadUnifiedState();
+      if (el.onbCurso) el.onbCurso.value = st.curso || "Medicina";
+      if (el.onbIdioma) {
+        el.onbIdioma.value = st.linguaEstrangeira === "esp" ? "espanhol" : "inglês";
+      }
+      if (el.onbModalidade) {
+        const mods = Object.values(window.UFSMCore.MODALIDADES_META);
+        el.onbModalidade.innerHTML = mods
+          .map((m) => `<option value="${m.id}" ${st.modalidade === m.id ? "selected" : ""}>${m.label}</option>`)
+          .join("");
+      }
+      atualizarPreviewMetaOnboarding();
+    }
+  }
+
   function renderizarTelaPerfil() {
     el.inputNomeUsuario.value = estado.perfil.nome;
     el.statusPerfilSalvo.textContent = "";
     atualizarAvatarCabecalhoEPerfil();
+    renderizarOnboardingPerfil();
     renderizarGraficoSemanal();
     renderizarConteudosACorrigir();
     renderizarPainelMetas();
@@ -2370,6 +2526,25 @@
      ------------------------------------------------------------------------ */
 
   function registrarEventos() {
+    // Alternância de tema claro/escuro e sincronização com o aparelho no 1º acesso
+    atualizarBotaoTemaUI(obterTemaAtual());
+    if (el.btnAlternarTema) {
+      el.btnAlternarTema.addEventListener("click", alternarTema);
+    }
+    if (window.matchMedia) {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const aoMudarTemaSistema = (ev) => {
+        try {
+          if (!localStorage.getItem(CHAVE_TEMA)) {
+            aplicarTema(ev.matches ? "dark" : "light", false);
+          }
+        } catch {}
+      };
+      if (typeof mq.addEventListener === "function") {
+        mq.addEventListener("change", aoMudarTemaSistema);
+      }
+    }
+
     // Abas principais e atalho do cabeçalho
     el.abaProva.addEventListener("click", () => alternarModo("prova"));
     el.abaConteudo.addEventListener("click", () => alternarModo("conteudo"));
@@ -2377,6 +2552,93 @@
     el.abaCaderno.addEventListener("click", () => alternarModo("caderno"));
     el.abaPerfil.addEventListener("click", () => alternarModo("perfil"));
     if (el.btnAtalhoPerfil) el.btnAtalhoPerfil.addEventListener("click", () => alternarModo("perfil"));
+
+    // Eventos do Onboarding de Perfil e Guia de Funcionalidades
+    if (el.onbCurso) el.onbCurso.addEventListener("change", atualizarPreviewMetaOnboarding);
+    if (el.onbModalidade) el.onbModalidade.addEventListener("change", atualizarPreviewMetaOnboarding);
+    if (el.btnSalvarOnboarding) {
+      el.btnSalvarOnboarding.addEventListener("click", () => {
+        const novoNome = (el.onbNome && el.onbNome.value.trim()) || estado.perfil.nome || "Estudante";
+        estado.perfil.nome = novoNome;
+        if (el.inputNomeUsuario) el.inputNomeUsuario.value = novoNome;
+        salvarPerfil();
+
+        const idiomaEscolhido = el.onbIdioma ? el.onbIdioma.value : "inglês";
+        estado.filtros.idioma = idiomaEscolhido;
+        if (el.filtroIdioma) el.filtroIdioma.value = idiomaEscolhido;
+        if (el.simuladosIdiomaSelect) el.simuladosIdiomaSelect.value = idiomaEscolhido;
+        salvarFiltros();
+
+        if (window.UFSMCore) {
+          const patch = {
+            nomeUsuario: novoNome,
+            linguaEstrangeira: idiomaEscolhido === "espanhol" ? "esp" : "ing",
+          };
+          const cursoCand = el.onbCurso && el.onbCurso.value.trim();
+          if (cursoCand && window.UFSMCore.getCursosCatalog()[cursoCand]) {
+            patch.curso = cursoCand;
+          }
+          if (el.onbModalidade && el.onbModalidade.value) {
+            patch.modalidade = el.onbModalidade.value;
+          }
+          window.UFSMCore.saveUnifiedState(patch);
+        }
+
+        try {
+          localStorage.setItem(CHAVE_ONBOARDING, "1");
+        } catch {}
+
+        atualizarAvatarCabecalhoEPerfil();
+        renderizarPainelMetas();
+        atualizarPreviewMetaOnboarding();
+        document.dispatchEvent(new CustomEvent("ufsm:perfil"));
+
+        if (el.onbStatusSalvo) {
+          el.onbStatusSalvo.textContent = "✓ Perfil salvo! Agora escolha um módulo ao lado para começar.";
+        }
+        if (el.btnFecharOnboarding) {
+          el.btnFecharOnboarding.classList.remove("oculto");
+        }
+      });
+    }
+
+    if (el.btnFecharOnboarding && el.painelOnboardingPerfil) {
+      el.btnFecharOnboarding.addEventListener("click", () => {
+        try {
+          localStorage.setItem(CHAVE_ONBOARDING, "1");
+        } catch {}
+        el.painelOnboardingPerfil.classList.add("oculto");
+      });
+    }
+
+    if (el.btnReabrirOnboarding) {
+      el.btnReabrirOnboarding.addEventListener("click", () => {
+        renderizarOnboardingPerfil(true);
+        if (el.painelOnboardingPerfil) {
+          el.painelOnboardingPerfil.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    }
+
+    if (el.painelOnboardingPerfil) {
+      el.painelOnboardingPerfil.querySelectorAll(".roteiro-item[data-destino]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          try {
+            localStorage.setItem(CHAVE_ONBOARDING, "1");
+          } catch {}
+          const destino = btn.dataset.destino;
+          if (destino === "trilha") {
+            const btnSubabaTrilha = document.querySelector('.subaba-perfil[data-aba-perfil="trilha"]');
+            if (btnSubabaTrilha) btnSubabaTrilha.click();
+            const secaoTrilha = document.getElementById("perfil-aba-trilha");
+            if (secaoTrilha) secaoTrilha.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else {
+            alternarModo(destino, { forcar: true });
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        });
+      });
+    }
 
     if (el.simuladosIdiomaSelect) {
       const langInit = window.UFSMCore && window.UFSMCore.loadUnifiedState().linguaEstrangeira === "esp" ? "espanhol" : "inglês";

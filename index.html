@@ -3,11 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Banco de Questões — Vestibular UFSM</title>
+  <title>Caderno de Questões — Vestibular UFSM</title>
+  <script>
+    (function () {
+      try {
+        var salvo = localStorage.getItem("ufsm_tema_v1");
+        var prefereEscuro = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var tema = (salvo === "dark" || salvo === "light") ? salvo : (prefereEscuro ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", tema);
+        document.documentElement.style.colorScheme = tema;
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" type="image/png" href="imagens/logo_ufsm.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="ufsm_theme.css">
 </head>
@@ -105,6 +116,17 @@
         <button type="button" class="nav-pill nivel-pill" id="btn-atalho-perfil" title="Abrir Meu Perfil e ver XP">
           <i data-lucide="zap" class="icone-lucide icone-sm"></i>
           <span id="header-nivel-xp">Nv. 1 · 0 XP</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-pill btn-tema-toggle"
+          id="btn-alternar-tema"
+          aria-label="Alternar entre tema claro e escuro"
+          title="Alternar entre tema claro e escuro"
+        >
+          <span class="tema-icone" id="icone-tema" aria-hidden="true">☾</span>
+          <span class="tema-rotulo" id="rotulo-tema">Escuro</span>
         </button>
       </div>
     </div>
@@ -209,16 +231,16 @@
            SEÇÃO DE ESTUDO (MODO 1: POR PROVA | MODO 2: POR CONTEÚDO)
            ================================================================ -->
       <div id="secao-estudo">
-        <!-- Faixa compacta de Missões Diárias durante o estudo -->
+        <!-- Faixa compacta de Missões Diárias durante o estudo (recolhida por padrão para não disputar atenção com a questão) -->
         <section class="cartao faixa-missoes-estudo" id="faixa-missoes-estudo" aria-label="Missões diárias de hoje">
           <div class="faixa-missoes-topo">
             <div class="flex-linha">
-              <span class="pill violet">Missões de hoje</span>
+              <span class="pill">Missões de hoje</span>
               <span class="texto-suave texto-pequeno" id="resumo-missoes-topo">Complete desafios diários para ganhar XP extra</span>
             </div>
-            <button type="button" class="botao-texto" id="btn-toggle-missoes-estudo">Ocultar</button>
+            <button type="button" class="botao-texto" id="btn-toggle-missoes-estudo">Ver missões</button>
           </div>
-          <div id="grade-missoes-estudo" class="grade-missoes"></div>
+          <div id="grade-missoes-estudo" class="grade-missoes oculto"></div>
         </section>
 
         <section class="cartao painel-filtros" id="painel-filtros" aria-label="Filtros de estudo">
@@ -312,11 +334,11 @@
         <!-- Mapa rápido de navegação -->
         <section class="cartao painel-mapa" id="painel-mapa" aria-label="Mapa de questões">
           <div class="mapa-cabecalho">
-            <span class="mapa-titulo" id="mapa-titulo">Navegação rápida</span>
+            <span class="mapa-titulo" id="mapa-titulo">Caderno de prova — navegação</span>
             <div class="legenda-mapa" id="legenda-mapa">
               <span><i class="ponto ponto-atual"></i>Atual</span>
-              <span><i class="ponto ponto-acerto"></i>Acerto</span>
-              <span><i class="ponto ponto-erro"></i>Erro</span>
+              <span><i class="ponto ponto-acerto"></i>✓ Acerto</span>
+              <span><i class="ponto ponto-erro"></i>✗ Erro</span>
               <span><i class="ponto ponto-anulada"></i>Anulada</span>
             </div>
           </div>
@@ -332,13 +354,13 @@
           </button>
         </section>
 
-        <!-- Cartão da questão atual -->
+        <!-- Cartão da questão atual (Caderno de Prova da UFSM) -->
         <article id="cartao-questao" class="cartao cartao-questao oculto">
           <header class="questao-cabecalho">
             <div class="questao-etiquetas">
-              <span class="pill accent" id="q-identificacao"></span>
-              <span class="pill violet" id="q-materia"></span>
-              <span class="pill" id="q-assunto"></span>
+              <span class="pill etiqueta-identificacao" id="q-identificacao"></span>
+              <span class="pill etiqueta-calma" id="q-materia"></span>
+              <span class="pill etiqueta-calma" id="q-assunto"></span>
               <span class="pill amber oculto" id="q-badge-anulada">Questão Anulada</span>
               <span
                 class="pill etiqueta-revisao oculto"
@@ -412,9 +434,12 @@
             <div id="q-imagens" class="galeria-imagens oculto"></div>
           </section>
 
-          <!-- Alternativas -->
-          <section class="bloco-alternativas" aria-label="Alternativas">
-            <h2 class="titulo-secao-alternativas" id="titulo-alternativas">Selecione uma alternativa</h2>
+          <!-- Alternativas (Cartão-Resposta Oficial UFSM) -->
+          <section class="bloco-alternativas" aria-label="Cartão-Resposta">
+            <div class="cartao-resposta-topo">
+              <h2 class="titulo-secao-alternativas" id="titulo-alternativas">Cartão-resposta · Selecione uma alternativa</h2>
+              <span class="cartao-resposta-instrucao">Preencha a bolinha correspondente (A–E)</span>
+            </div>
             <div id="lista-alternativas" class="lista-alternativas"></div>
           </section>
 
@@ -518,9 +543,122 @@
       </section>
 
       <!-- ================================================================
-           SEÇÃO 4: MEU PERFIL — LAYOUT EM 2 COLUNAS (320px + 1fr)
+           SEÇÃO 4: MEU PERFIL — ONBOARDING + LAYOUT EM 2 COLUNAS (320px + 1fr)
            ================================================================ -->
       <section id="secao-perfil" class="secao-modulo oculto" aria-label="Perfil do estudante">
+        <!-- Painel de Boas-vindas, Personalização Inicial e Guia das Funcionalidades (destaque para novos usuários) -->
+        <div id="painel-onboarding-perfil" class="cartao onboarding-perfil-card oculto">
+          <div class="onboarding-cabecalho">
+            <div>
+              <span class="pill etiqueta-identificacao" id="onboarding-selo">Primeiro acesso · Configuração do estudante</span>
+              <h2 class="onboarding-titulo" id="onboarding-titulo">Personalize seu perfil e escolha por onde começar</h2>
+              <p class="texto-suave" id="onboarding-subtitulo">
+                Configure seu nome, curso pretendido e modalidade na UFSM para calcularmos automaticamente sua meta de acertos por prova. Em seguida, explore as ferramentas do caderno.
+              </p>
+            </div>
+            <button type="button" class="botao-texto oculto" id="btn-fechar-onboarding">
+              Ocultar guia
+            </button>
+          </div>
+
+          <div class="onboarding-etapas-grid">
+            <!-- Passo 1: Personalização rápida do perfil -->
+            <div class="onboarding-bloco onboarding-bloco-perfil">
+              <div class="onboarding-passo-topo">
+                <span class="onboarding-passo-num">1</span>
+                <div>
+                  <h3>Seu perfil e objetivo na UFSM</h3>
+                  <p class="texto-suave texto-pequeno">Dados salvos apenas neste navegador.</p>
+                </div>
+              </div>
+
+              <div class="onboarding-form-grid">
+                <div class="campo-filtro">
+                  <label for="onb-nome">Como você quer ser chamado(a)?</label>
+                  <input type="text" id="onb-nome" maxlength="40" placeholder="Ex.: Ana, Lucas...">
+                </div>
+                <div class="campo-filtro">
+                  <label for="onb-idioma">Língua Estrangeira na prova</label>
+                  <select id="onb-idioma">
+                    <option value="inglês">Inglês</option>
+                    <option value="espanhol">Espanhol</option>
+                  </select>
+                </div>
+                <div class="campo-filtro">
+                  <label for="onb-curso">Curso pretendido na UFSM</label>
+                  <input type="text" id="onb-curso" list="ufsm-cursos-datalist" placeholder="Digite ou escolha o curso...">
+                </div>
+                <div class="campo-filtro">
+                  <label for="onb-modalidade">Modalidade / Cota</label>
+                  <select id="onb-modalidade"></select>
+                </div>
+              </div>
+
+              <div class="onboarding-meta-preview" id="onb-meta-preview"></div>
+
+              <div class="onboarding-acoes-form">
+                <button type="button" class="botao-primario" id="btn-salvar-onboarding">
+                  Salvar perfil e liberar roteiro →
+                </button>
+                <span id="onb-status-salvo" class="texto-suave texto-pequeno"></span>
+              </div>
+            </div>
+
+            <!-- Passo 2: Direcionamento pelas funcionalidades do site -->
+            <div class="onboarding-bloco onboarding-bloco-guia" id="onboarding-bloco-guia">
+              <div class="onboarding-passo-topo">
+                <span class="onboarding-passo-num">2</span>
+                <div>
+                  <h3>Funcionalidades do site — por onde começar?</h3>
+                  <p class="texto-suave texto-pequeno">Clique em qualquer módulo abaixo para ir direto à ferramenta.</p>
+                </div>
+              </div>
+
+              <div class="onboarding-roteiro-lista">
+                <button type="button" class="roteiro-item" data-destino="prova">
+                  <div class="roteiro-item-corpo">
+                    <strong>Caderno por Prova (2023–2026)</strong>
+                    <span>Resolva as provas oficiais na ordem original, com textos de apoio, recortes e Tabela Periódica em Química.</span>
+                  </div>
+                  <span class="roteiro-seta">Abrir provas →</span>
+                </button>
+
+                <button type="button" class="roteiro-item" data-destino="conteudo">
+                  <div class="roteiro-item-corpo">
+                    <strong>Estudo por Matéria e Assunto</strong>
+                    <span>Filtre questões específicas de Biologia, Química, Matemática, Humanas ou Linguagens para treinar pontos fracos.</span>
+                  </div>
+                  <span class="roteiro-seta">Escolher matéria →</span>
+                </button>
+
+                <button type="button" class="roteiro-item" data-destino="simulados">
+                  <div class="roteiro-item-corpo">
+                    <strong>Simulados Cronometrados + Redação</strong>
+                    <span>Simule o dia do vestibular com cronômetro, cartão-resposta, proposta oficial de redação e correção detalhada.</span>
+                  </div>
+                  <span class="roteiro-seta">Ver simulados →</span>
+                </button>
+
+                <button type="button" class="roteiro-item" data-destino="caderno">
+                  <div class="roteiro-item-corpo">
+                    <strong>Caderno de Erros (Revisão 1, 7 e 30 dias)</strong>
+                    <span>Toda questão errada entra automaticamente na fila de revisão espaçada até você acertar os 3 ciclos.</span>
+                  </div>
+                  <span class="roteiro-seta">Abrir caderno →</span>
+                </button>
+
+                <button type="button" class="roteiro-item" data-destino="trilha">
+                  <div class="roteiro-item-corpo">
+                    <strong>Trilha de Domínio, Metas e Ofensiva</strong>
+                    <span>Acompanhe seu percentual de acerto em cada disciplina, missões diárias de XP e evolução nos últimos 7 dias.</span>
+                  </div>
+                  <span class="roteiro-seta">Ver trilha →</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="perfil-layout-grid">
           <!-- COLUNA ESQUERDA (FIXA 320px): Card do Usuário -->
           <aside class="perfil-coluna-esquerda">
@@ -622,6 +760,9 @@
               <button type="button" class="subaba-perfil" data-aba-perfil="conquistas" role="tab" aria-selected="false">
                 <i data-lucide="trophy" class="icone-lucide icone-sm"></i>
                 Conquistas
+              </button>
+              <button type="button" class="botao-secundario botao-pequeno btn-reabrir-guia" id="btn-reabrir-onboarding" title="Abrir configuração rápida e guia de funcionalidades do site">
+                Guia do site &amp; objetivo
               </button>
             </div>
 

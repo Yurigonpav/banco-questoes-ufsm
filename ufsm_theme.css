@@ -1,250 +1,1157 @@
 /* ==========================================================================
-   UFSM Design System Unificado (index.html + medtrack.html)
-   Identidade visual única: fundo #F8FAFC, superfícies #FFFFFF, bordas #E2E8F0,
-   navbar fixa 64px azul-marinho #0F2942 com brasão UFSM, Plus Jakarta Sans + Inter
+   Caderno de Questões — Vestibular UFSM (Design System Editorial & Acessível)
+   Direção visual:
+   1. Identidade de Caderno de Prova da UFSM (calmo, focado na leitura da questão)
+   2. Cartão-Resposta com "bolinhas" ópticas (A, B, C, D, E) que preenchem ao marcar
+   3. Cores derivadas do brasão da UFSM (azul heráldico discreto, sem clichês)
+   4. Duas famílias tipográficas distintas:
+      - Leitura (enunciados, textos-base, alternativas): Source Serif 4
+      - Interface (botões, filtros, cabeçalho, números, gabarito): IBM Plex Sans
+   5. Tema Claro e Tema Escuro (grafite azulado sem preto puro) +
+      Moldura de folha de papel para recortes e imagens de prova (sem inverter cores)
+   6. Feedback acessível para daltônicos: ícone (✓ / ✗) + texto curto + padrão de borda
    ========================================================================== */
-:root {
-  --bg-app: #F8FAFC;
+
+:root,
+[data-theme="light"] {
+  /* Tipografia */
+  --font-serif: "Source Serif 4", Georgia, "Cambria", "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font: var(--font-sans);
+  --font-display: var(--font-sans);
+  --fonte-titulo: var(--font-sans);
+  --fonte-texto: var(--font-sans);
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Superfícies — Papel frio técnico e calmo */
+  --bg-app: #F1F4F9;
   --surface: #FFFFFF;
-  --surface-soft: #F1F5F9;
-  --border: #E2E8F0;
-  --border-hi: #CBD5E1;
-  --primary: #0F2942;
-  --accent: #2563EB;
-  --accent-dim: rgba(37, 99, 235, 0.10);
-  --success: #10B981;
-  --green: #10B981;
-  --green-dim: rgba(16, 185, 129, 0.12);
-  --warning: #F59E0B;
-  --amber: #F59E0B;
-  --amber-dim: rgba(245, 158, 11, 0.14);
-  --rose: #E11D48;
-  --rose-dim: rgba(225, 29, 72, 0.10);
-  --violet: #7C3AED;
-  --violet-dim: rgba(124, 58, 237, 0.10);
+  --surface-soft: #F7F9FC;
+  --surface-subtle: #EBF0F7;
+  --border: #D8E0EC;
+  --border-hi: #BCC8DA;
 
-  /* Mapeamento para classes do MEDTRACK (elimina divergência visual) */
-  --bg-0: #F8FAFC;
-  --bg-1: #FFFFFF;
-  --bg-2: #F8FAFC;
-  --bg-3: #E2E8F0;
-  --text-0: #0F172A;
-  --text-1: #334155;
-  --text-2: #64748B;
-  --text-3: #94A3B8;
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  /* Textos */
+  --text-0: #141E30;
+  --text-1: #3B4A63;
+  --text-2: #5E6E87;
+  --text-3: #8494AB;
+
+  /* Azul Heráldico UFSM (derivado do brasão oficial — usado só em ações e questão atual) */
+  --primary: #1B3B6F;
+  --primary-hover: #12294F;
+  --primary-soft: rgba(27, 59, 111, 0.08);
+  --primary-border: rgba(27, 59, 111, 0.28);
+  --header-bg: #132A4E;
+
+  --accent: #1B3B6F;
+  --accent-dim: rgba(27, 59, 111, 0.08);
+
+  /* Estados semânticos acessíveis (alto contraste + suporte a ícone/texto) */
+  --success: #136F4A;
+  --green: #136F4A;
+  --green-strong: #0E583A;
+  --green-dim: #EAF6F0;
+  --cor-acerto: #116342;
+  --cor-acerto-fundo: #ECF8F2;
+  --cor-acerto-borda: #75C4A0;
+
+  --rose: #B4232C;
+  --rose-strong: #8F1A22;
+  --rose-dim: #FDF0F1;
+  --cor-erro: #A81E27;
+  --cor-erro-fundo: #FDF2F2;
+  --cor-erro-borda: #E69A9E;
+
+  --warning: #9A5B0A;
+  --amber: #9A5B0A;
+  --amber-strong: #7C4806;
+  --amber-dim: #FEF7EC;
+  --cor-aviso: #8A5007;
+  --cor-aviso-fundo: #FEF8EE;
+  --cor-aviso-borda: #E8C27E;
+
+  --violet: #3B4A63;
+  --violet-dim: #EEF2F8;
+
+  --cor-anulada: #52627A;
+  --cor-anulada-fundo: #F1F4F9;
+  --cor-anulada-borda: #C5D0E0;
+
+  /* Mapeamento retrocompatível com style.css */
+  --cor-fundo: var(--bg-app);
+  --cor-superficie: var(--surface);
+  --cor-superficie-suave: var(--surface-soft);
+  --cor-borda: var(--border);
+  --cor-borda-forte: var(--border-hi);
+  --cor-texto: var(--text-0);
+  --cor-texto-secundario: var(--text-1);
+  --cor-texto-suave: var(--text-2);
+  --cor-primaria: var(--primary);
+  --cor-primaria-hover: var(--primary-hover);
+  --cor-primaria-clara: var(--primary-soft);
+  --marinho: var(--primary);
+
+  /* Moldura de folha de papel para recortes de prova */
+  --papel-moldura-bg: #F8FAFD;
+  --papel-moldura-borda: #D0DAE8;
+  --papel-moldura-texto: #475569;
+  --papel-img-filtro: none;
+
+  --sombra: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --sombra-forte: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --raio: 12px;
+  --raio-pequeno: 8px;
 }
 
-/* Barra Global Unificada 64px (usada tanto no index.html quanto no medtrack.html) */
-.ufsm-global-nav {
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  height: 64px;
-  background: var(--primary);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 2px 10px rgba(15, 41, 66, 0.14);
-  display: flex;
-  align-items: center;
+/* ==========================================================================
+   TEMA ESCURO — Grafite azulado (sem preto puro) e branco suave
+   ========================================================================== */
+[data-theme="dark"] {
+  --bg-app: #131A26;
+  --surface: #1B2434;
+  --surface-soft: #212C3F;
+  --surface-subtle: #27344B;
+  --border: #2C3A52;
+  --border-hi: #3D4F6E;
+
+  --text-0: #E6ECF5;
+  --text-1: #B4C1D4;
+  --text-2: #8495AE;
+  --text-3: #64758F;
+
+  /* Tom UFSM adaptado para leitura noturna confortável (sem verde ácido) */
+  --primary: #528BFF;
+  --primary-hover: #6E9EFF;
+  --primary-soft: rgba(82, 139, 255, 0.15);
+  --primary-border: rgba(82, 139, 255, 0.42);
+  --header-bg: #0E1520;
+
+  --accent: #528BFF;
+  --accent-dim: rgba(82, 139, 255, 0.15);
+
+  /* Acerto e erro no escuro com contraste seguro + ícones */
+  --success: #38C994;
+  --green: #38C994;
+  --green-strong: #5CE0AF;
+  --green-dim: rgba(56, 201, 148, 0.14);
+  --cor-acerto: #5CE0AF;
+  --cor-acerto-fundo: rgba(22, 133, 92, 0.22);
+  --cor-acerto-borda: rgba(92, 224, 175, 0.48);
+
+  --rose: #F4727A;
+  --rose-strong: #FDA4A9;
+  --rose-dim: rgba(244, 114, 122, 0.15);
+  --cor-erro: #FDA4A9;
+  --cor-erro-fundo: rgba(180, 35, 44, 0.24);
+  --cor-erro-borda: rgba(253, 164, 169, 0.48);
+
+  --warning: #F2B354;
+  --amber: #F2B354;
+  --amber-strong: #F7CA82;
+  --amber-dim: rgba(242, 179, 84, 0.15);
+  --cor-aviso: #F7CA82;
+  --cor-aviso-fundo: rgba(154, 91, 10, 0.24);
+  --cor-aviso-borda: rgba(242, 179, 84, 0.45);
+
+  --violet: #9FB0C9;
+  --violet-dim: rgba(159, 176, 201, 0.12);
+
+  --cor-anulada: #94A3B8;
+  --cor-anulada-fundo: rgba(148, 163, 184, 0.12);
+  --cor-anulada-borda: rgba(148, 163, 184, 0.3);
+
+  --cor-fundo: var(--bg-app);
+  --cor-superficie: var(--surface);
+  --cor-superficie-suave: var(--surface-soft);
+  --cor-borda: var(--border);
+  --cor-borda-forte: var(--border-hi);
+  --cor-texto: var(--text-0);
+  --cor-texto-secundario: var(--text-1);
+  --cor-texto-suave: var(--text-2);
+  --cor-primaria: var(--primary);
+  --cor-primaria-hover: var(--primary-hover);
+  --cor-primaria-clara: var(--primary-soft);
+  --marinho: var(--primary);
+
+  /* Moldura clara ("folha de papel sobre a mesa") para não ofuscar nem inverter cores */
+  --papel-moldura-bg: #E5EAF2;
+  --papel-moldura-borda: #465875;
+  --papel-moldura-texto: #2D3B4E;
+  --papel-img-filtro: brightness(0.95) contrast(1.01);
+
+  --sombra: 0 2px 8px rgba(5, 10, 18, 0.35);
+  --sombra-forte: 0 14px 36px rgba(0, 0, 0, 0.55);
 }
 
-.ufsm-global-nav-inner {
-  width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+/* ==========================================================================
+   BASE E TIPOGRAFIA (Interface vs. Leitura de Prova)
+   ========================================================================== */
+html {
+  background-color: var(--bg-app);
+  color: var(--text-0);
 }
 
-.ufsm-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  color: #FFFFFF;
-  flex-shrink: 0;
+body {
+  background-color: var(--bg-app);
+  color: var(--text-0);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
 
-.ufsm-brand-crest {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  padding: 3px;
-  background: #FFFFFF;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
-  overflow: hidden;
-  flex-shrink: 0;
+h1, h2, h3, h4,
+.titulo-cartao,
+.marca h1,
+.missao-titulo,
+.trilha-materia-titulo strong,
+.conquista-corpo strong {
+  font-family: var(--font-sans);
+  color: var(--text-0);
+  letter-spacing: -0.01em;
 }
 
-.ufsm-brand-crest img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
+/* Tipografia Serifada exclusiva para leitura confortável da prova */
+.questao-enunciado,
+.texto-base-corpo,
+.alternativa-texto,
+.card-erro-trecho {
+  font-family: var(--font-serif);
 }
 
-.ufsm-brand-title {
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  font-weight: 800;
-  color: #FFFFFF;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+.questao-enunciado {
+  font-size: 1.12rem;
+  line-height: 1.78;
+  color: var(--text-0);
+  max-width: 74ch;
 }
 
-.ufsm-brand-sub {
-  font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.7);
+.questao-enunciado p + p,
+.texto-base-corpo p + p {
+  margin-top: 12px;
+}
+
+.texto-base-corpo {
+  font-size: 1.03rem;
+  line-height: 1.74;
+  color: var(--text-0);
+  max-width: 76ch;
+}
+
+/* Números tabulares em toda a interface */
+.cd-num,
+.xp-meta-prox,
+.mini-stat-valor,
+.missao-rodape,
+.trilha-materia-detalhes,
+.conquista-progresso,
+.meta-stat-valor,
+.pill,
+.posicao-atual,
+.item-mapa,
+.cronometro strong {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   CABEÇALHO E BOTÃO DE TEMA SEMPRE VISÍVEL
+   ========================================================================== */
+.cabecalho.navbar-topo {
+  background: var(--header-bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.navbar-abas .aba-principal {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
   font-weight: 500;
+  color: rgba(255, 255, 255, 0.76);
+  border-radius: 6px;
+  padding: 7px 11px;
 }
 
-.ufsm-module-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  padding: 4px;
-  border-radius: 999px;
+.navbar-abas .aba-principal:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #FFFFFF;
 }
 
-.ufsm-mod-link {
+.navbar-abas .aba-principal.ativa {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+/* Botão de alternar tema claro/escuro no cabeçalho */
+.btn-tema-toggle {
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 13px;
-  border-radius: 999px;
-  font-family: var(--font);
-  font-size: 0.82rem;
+  padding: 6px 11px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #F8FAFC;
+  font-family: var(--font-sans);
+  font-size: 0.79rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
-  text-decoration: none;
-  transition: background-color 0.16s ease, color 0.16s ease;
-  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.ufsm-mod-link:hover {
-  color: #FFFFFF;
-  background: rgba(255, 255, 255, 0.12);
+.btn-tema-toggle:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
-.ufsm-mod-link.ativo {
-  background: #FFFFFF;
+.tema-icone {
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+.nav-pill.nivel-pill {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+}
+
+.nav-pill.nivel-pill:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.nav-pill.streak-pill,
+.nav-countdown {
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* ==========================================================================
+   CARTÕES, ETIQUETAS SÓBRIAS E HIERARQUIA CALMA
+   (Nada disputa atenção com a questão)
+   ========================================================================== */
+.cartao {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  color: var(--text-0);
+}
+
+/* Pills e etiquetas: neutras e discretas por padrão (fim do visual SaaS colorido) */
+.pill,
+.etiqueta {
+  background-color: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+}
+
+/* Identificação da questão usa o tom UFSM de forma sóbria */
+.pill.etiqueta-identificacao,
+.pill.accent {
+  background-color: var(--primary-soft);
+  border-color: var(--primary-border);
   color: var(--primary);
 }
 
-/* Barra compacta de Objetivo Ativo (sincronizada em tempo real nas duas telas) */
+.pill.etiqueta-calma,
+.pill.violet {
+  background-color: var(--surface-soft);
+  border-color: var(--border);
+  color: var(--text-1);
+}
+
+.pill.green,
+.etiqueta-acerto {
+  background-color: var(--cor-acerto-fundo);
+  border-color: var(--cor-acerto-borda);
+  color: var(--cor-acerto);
+}
+
+.pill.rose {
+  background-color: var(--cor-erro-fundo);
+  border-color: var(--cor-erro-borda);
+  color: var(--cor-erro);
+}
+
+.pill.amber,
+.etiqueta-aviso {
+  background-color: var(--cor-aviso-fundo);
+  border-color: var(--cor-aviso-borda);
+  color: var(--cor-aviso);
+}
+
+/* Faixa de objetivo unificado: compacta e discreta durante o estudo */
 .ufsm-goal-strip {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 16px 20px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  margin-bottom: 18px;
+  border-radius: var(--raio);
+  padding: 12px 18px;
+  box-shadow: none;
+  margin-bottom: 4px;
 }
 
-.ufsm-goal-strip-grid {
-  display: grid;
-  grid-template-columns: 1.4fr 1.1fr 0.9fr 1fr;
-  gap: 12px;
-  align-items: end;
-}
-
-.ufsm-goal-field {
+.ufsm-goal-compact-bar {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--text-1);
+}
+
+.ufsm-goal-compact-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ufsm-goal-compact-info strong {
+  color: var(--text-0);
+}
+
+.ufsm-goal-drawer {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 
 .ufsm-goal-field label {
-  font-size: 0.74rem;
-  font-weight: 600;
   color: var(--text-2);
 }
 
 .ufsm-goal-field input,
-.ufsm-goal-field select {
-  width: 100%;
-  padding: 8px 11px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg-app);
+.ufsm-goal-field select,
+.campo-filtro select,
+input[type="text"],
+input[type="number"],
+.campo-select-sm {
+  background-color: var(--surface-soft);
+  border: 1px solid var(--border-hi);
   color: var(--text-0);
-  font-family: var(--font);
-  font-size: 0.85rem;
+  border-radius: 8px;
+  font-family: var(--font-sans);
 }
 
 .ufsm-goal-field input:focus,
-.ufsm-goal-field select:focus {
-  outline: 2px solid rgba(37, 99, 235, 0.22);
-  border-color: var(--accent);
-  background: #FFFFFF;
+.ufsm-goal-field select:focus,
+.campo-filtro select:focus,
+input[type="text"]:focus,
+input[type="number"]:focus {
+  outline: 2px solid var(--primary-border);
+  border-color: var(--primary);
+  background-color: var(--surface);
 }
 
-.ufsm-goal-metrics {
+.ufsm-badge-exato,
+.ufsm-badge-estimado,
+.ufsm-badge-manual {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+  border-radius: 6px;
+}
+
+/* Faixa de missões recolhida e silenciosa durante o estudo */
+.faixa-missoes-estudo {
+  padding: 10px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   MAPA DE NAVEGAÇÃO DO CADERNO (Acessível com símbolos ✓ / ✗ e foco na atual)
+   ========================================================================== */
+.painel-mapa {
+  padding: 12px 18px;
+  box-shadow: none;
+}
+
+.item-mapa {
+  min-width: 40px;
+  height: 32px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hi);
+  background-color: var(--surface-soft);
+  color: var(--text-1);
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.item-mapa:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.item-mapa.acerto {
+  background-color: var(--cor-acerto-fundo);
+  border: 1.5px solid var(--cor-acerto-borda);
+  color: var(--cor-acerto);
+}
+
+.item-mapa.erro {
+  background-color: var(--cor-erro-fundo);
+  border: 1.5px dashed var(--cor-erro-borda);
+  color: var(--cor-erro);
+}
+
+/* Apenas a questão atual recebe o preenchimento principal da UFSM */
+.item-mapa.atual {
+  background-color: var(--primary);
+  border: 1.5px solid var(--primary);
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+
+/* ==========================================================================
+   CADERNO DE PROVA (CARTÃO DA QUESTÃO)
+   ========================================================================== */
+.cartao-questao {
+  padding: 28px 32px;
+  border: 1px solid var(--border-hi);
+  border-top: 3px solid var(--primary);
+  border-radius: 12px;
+  background-color: var(--surface);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+}
+
+.questao-cabecalho {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.bloco-texto-base {
+  background-color: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-hi);
+  border-radius: 8px;
+}
+
+.texto-base-cabecalho {
+  background-color: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+  padding: 9px 14px;
+}
+
+.botao-colapsar {
+  color: var(--text-0);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+}
+
+/* ==========================================================================
+   MOLDURA CLARA PARA RECORTES E IMAGENS DE PROVA ("Folha de papel sobre a mesa")
+   Nunca inverte cores no escuro para preservar fórmulas, gráficos e Tabela Periódica
+   ========================================================================== */
+.figura-questao {
+  margin: 0;
+  padding: 14px 16px;
+  background-color: var(--papel-moldura-bg);
+  border: 1px solid var(--papel-moldura-borda);
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.figura-questao img,
+.texto-base-corpo img,
+.galeria-imagens img,
+.tabela-periodica-corpo img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  background-color: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  padding: 6px;
+  filter: var(--papel-img-filtro);
+  cursor: zoom-in;
+}
+
+.figura-questao figcaption {
+  margin-top: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--papel-moldura-texto);
+}
+
+/* ==========================================================================
+   O ELEMENTO MEMORÁVEL: CARTÃO-RESPOSTA COM "BOLINHAS" DE GABARITO (A, B, C, D, E)
+   ========================================================================== */
+.bloco-alternativas {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--border-hi);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cartao-resposta-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.titulo-secao-alternativas {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-1);
+}
+
+.cartao-resposta-instrucao {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+
+.lista-alternativas {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.alternativa-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 16px;
+  background-color: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-0);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.alternativa-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background-color: var(--surface-soft);
+}
+
+.alternativa-btn:hover:not(:disabled) .alternativa-letra {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* A Bolinha Óptica do Cartão-Resposta */
+.alternativa-letra {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--surface);
+  border: 2px solid var(--border-hi);
+  box-shadow: inset 0 0 0 2px var(--surface);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.01em;
+  color: var(--text-1);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.alternativa-corpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.alternativa-texto {
+  font-family: var(--font-serif);
+  font-size: 1.03rem;
+  line-height: 1.62;
+  color: var(--text-0);
+}
+
+/* Bolinha preenchida ao marcar (como caneta preta/azul no cartão-resposta) */
+.alternativa-btn.selecionada {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+}
+
+.alternativa-btn.selecionada .alternativa-letra {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 2px var(--surface), 0 2px 6px rgba(27, 59, 111, 0.25);
+  transform: scale(1.04);
+}
+
+/* Estado Correta: borda sólida + bolinha preenchida + selo com ícone ✓ e texto */
+.alternativa-btn.correta {
+  border: 2px solid var(--cor-acerto-borda);
+  background-color: var(--cor-acerto-fundo);
+}
+
+.alternativa-btn.correta .alternativa-letra {
+  background-color: var(--cor-acerto);
+  border-color: var(--cor-acerto);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 2px var(--surface);
+}
+
+/* Estado Incorreta: borda tracejada (diferenciação além da cor) + bolinha + selo com ✗ */
+.alternativa-btn.incorreta {
+  border: 2px dashed var(--cor-erro-borda);
+  background-color: var(--cor-erro-fundo);
+}
+
+.alternativa-btn.incorreta .alternativa-letra {
+  background-color: var(--cor-erro);
+  border-color: var(--cor-erro);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 2px var(--surface);
+}
+
+/* Selo acessível (✓ Correta / ✗ Sua marcação) dentro da alternativa */
+.alternativa-status-selo {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.alternativa-status-selo.selo-correta {
+  background-color: var(--cor-acerto-fundo);
+  border: 1px solid var(--cor-acerto-borda);
+  color: var(--cor-acerto);
+}
+
+.alternativa-status-selo.selo-incorreta {
+  background-color: var(--cor-erro-fundo);
+  border: 1px solid var(--cor-erro-borda);
+  color: var(--cor-erro);
+}
+
+/* Feedback abaixo das alternativas com ícone ✓ / ✗ em destaque + texto curto */
+.feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+
+.feedback.acerto {
+  background-color: var(--cor-acerto-fundo);
+  border: 1.5px solid var(--cor-acerto-borda);
+  color: var(--cor-acerto);
+}
+
+.feedback.erro {
+  background-color: var(--cor-erro-fundo);
+  border: 1.5px dashed var(--cor-erro-borda);
+  color: var(--cor-erro);
+}
+
+.feedback-icone-box {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 0.88rem;
+  line-height: 1;
+}
+
+.feedback.acerto .feedback-icone-box {
+  background-color: var(--cor-acerto);
+  color: #FFFFFF;
+}
+
+.feedback.erro .feedback-icone-box {
+  background-color: var(--cor-erro);
+  color: #FFFFFF;
+}
+
+.feedback-texto-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.feedback-texto-bloco strong {
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   BOTÕES E CONTROLES DE INTERFACE (Apenas ações principais usam o azul UFSM)
+   ========================================================================== */
+.botao-primario {
+  background-color: var(--primary);
+  border: 1px solid var(--primary);
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  border-radius: 8px;
+}
+
+.botao-primario:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.botao-secundario {
+  background-color: var(--surface);
+  border: 1px solid var(--border-hi);
+  color: var(--text-0);
+  font-family: var(--font-sans);
+  border-radius: 8px;
+}
+
+.botao-secundario:hover:not(:disabled) {
+  background-color: var(--surface-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.botao-texto {
+  color: var(--primary);
+  font-family: var(--font-sans);
+}
+
+.botao-texto.botao-perigo {
+  color: var(--cor-erro);
+}
+
+/* ==========================================================================
+   ONBOARDING DE PERFIL E GUIA INTERATIVO DE FUNCIONALIDADES
+   ========================================================================== */
+.onboarding-perfil-card {
+  border: 1.5px solid var(--primary-border);
+  border-top: 4px solid var(--primary);
+  background: var(--surface);
+  padding: 24px 26px;
+}
+
+.onboarding-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.onboarding-titulo {
+  margin: 8px 0 6px;
+  font-size: 1.3rem;
+  color: var(--text-0);
+}
+
+.onboarding-cabecalho p {
+  margin: 0;
+  max-width: 78ch;
+  font-size: 0.92rem;
+}
+
+.onboarding-etapas-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 22px;
+  margin-top: 20px;
+  align-items: start;
+}
+
+.onboarding-bloco {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.onboarding-passo-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.onboarding-passo-topo h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.onboarding-passo-topo p {
+  margin: 2px 0 0;
+}
+
+.onboarding-passo-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.onboarding-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.onboarding-meta-preview {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: 8px;
+  padding: 11px 14px;
+  font-size: 0.85rem;
+  color: var(--text-1);
+  line-height: 1.5;
+}
+
+.onboarding-meta-preview strong {
+  color: var(--text-0);
+}
+
+.onboarding-acoes-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.onboarding-roteiro-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.roteiro-item {
+  width: 100%;
+  text-align: left;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  font-size: 0.82rem;
+  gap: 14px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-0);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
 }
 
-.ufsm-badge-exato {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 0.72rem;
+.roteiro-item:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  transform: translateX(2px);
+}
+
+.roteiro-item-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.roteiro-item-corpo strong {
+  font-size: 0.88rem;
+  color: var(--text-0);
+}
+
+.roteiro-item-corpo span {
+  font-size: 0.79rem;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+.roteiro-seta {
+  flex-shrink: 0;
+  font-size: 0.78rem;
   font-weight: 700;
-  background: var(--green-dim);
-  color: #047857;
+  color: var(--primary);
+  white-space: nowrap;
 }
 
-.ufsm-badge-estimado {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  background: var(--amber-dim);
-  color: #B45309;
+.btn-reabrir-guia {
+  margin-left: auto;
 }
 
-.ufsm-badge-manual {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  background: var(--violet-dim);
-  color: #6D28D9;
+/* ==========================================================================
+   AJUSTES DO TEMA ESCURO EM COMPONENTES ESPECÍFICOS (Perfil, Cards, Modais)
+   ========================================================================== */
+.grafico-evolucao,
+.card-meta,
+.card-missao,
+.item-conteudo-corrigir,
+.item-simulado-historico,
+.card-trilha-materia,
+.card-simulado-oficial,
+.resumo-simulados-disponiveis,
+.mini-stat,
+.perfil-xp-box {
+  background-color: var(--surface-soft) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-0);
 }
 
-@media (max-width: 1024px) {
-  .ufsm-goal-strip-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.card-meta-numeros,
+.meta-projecao {
+  background-color: var(--surface);
+  border-color: var(--border);
+  color: var(--text-0);
+}
+
+.trilha-progresso {
+  background-color: var(--border);
+}
+
+.pill-amber-suave {
+  background: var(--cor-aviso-fundo);
+  color: var(--cor-aviso);
+  border: 1px solid var(--cor-aviso-borda);
+}
+
+.pill-violet-suave {
+  background: var(--surface-soft);
+  color: var(--text-1);
+  border: 1px solid var(--border);
+}
+
+.pill-green-suave {
+  background: var(--cor-acerto-fundo);
+  color: var(--cor-acerto);
+  border: 1px solid var(--cor-acerto-borda);
+}
+
+.card-conquista {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+}
+
+.card-conquista.desbloqueada-ouro {
+  background: var(--cor-aviso-fundo);
+  border-color: var(--cor-aviso-borda);
+}
+
+.card-conquista.desbloqueada-azul {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+
+.card-conquista.bloqueada {
+  background: var(--surface-soft);
+  border-color: var(--border);
+}
+
+.conquista-dica,
+.perfil-campo-nome .rotulo-campo {
+  color: var(--text-1);
+}
+
+.conquista-progresso,
+.mini-stat-rotulo,
+.trilha-materia-detalhes,
+.perfil-xp-box .xp-meta-prox {
+  color: var(--text-2);
+}
+
+.mini-stat-valor,
+.perfil-xp-nivel,
+.ano-simulado-cabecalho h3 {
+  color: var(--text-0);
+}
+
+.card-simulado-integrado {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--text-0);
+}
+
+.barra-simulado {
+  background-color: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+}
+
+.cronometro {
+  background-color: var(--surface);
+  border-color: var(--primary-border);
+}
+
+.cronometro strong {
+  color: var(--primary);
+}
+
+.modal-redacao-caixa {
+  background: var(--surface);
+  color: var(--text-0);
+}
+
+.modal-redacao-topo {
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 960px) {
+  .onboarding-etapas-grid {
+    grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 640px) {
-  .ufsm-goal-strip-grid {
+  .cartao-questao {
+    padding: 18px 16px;
+  }
+  .onboarding-form-grid {
     grid-template-columns: 1fr;
+  }
+  .alternativa-corpo {
+    flex-direction: column;
+    gap: 6px;
   }
 }
