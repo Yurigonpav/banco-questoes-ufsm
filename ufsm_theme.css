@@ -1,0 +1,250 @@
+/* ==========================================================================
+   UFSM Design System Unificado (index.html + medtrack.html)
+   Identidade visual única: fundo #F8FAFC, superfícies #FFFFFF, bordas #E2E8F0,
+   navbar fixa 64px azul-marinho #0F2942 com brasão UFSM, Plus Jakarta Sans + Inter
+   ========================================================================== */
+:root {
+  --bg-app: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-soft: #F1F5F9;
+  --border: #E2E8F0;
+  --border-hi: #CBD5E1;
+  --primary: #0F2942;
+  --accent: #2563EB;
+  --accent-dim: rgba(37, 99, 235, 0.10);
+  --success: #10B981;
+  --green: #10B981;
+  --green-dim: rgba(16, 185, 129, 0.12);
+  --warning: #F59E0B;
+  --amber: #F59E0B;
+  --amber-dim: rgba(245, 158, 11, 0.14);
+  --rose: #E11D48;
+  --rose-dim: rgba(225, 29, 72, 0.10);
+  --violet: #7C3AED;
+  --violet-dim: rgba(124, 58, 237, 0.10);
+
+  /* Mapeamento para classes do MEDTRACK (elimina divergência visual) */
+  --bg-0: #F8FAFC;
+  --bg-1: #FFFFFF;
+  --bg-2: #F8FAFC;
+  --bg-3: #E2E8F0;
+  --text-0: #0F172A;
+  --text-1: #334155;
+  --text-2: #64748B;
+  --text-3: #94A3B8;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+/* Barra Global Unificada 64px (usada tanto no index.html quanto no medtrack.html) */
+.ufsm-global-nav {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  height: 64px;
+  background: var(--primary);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 10px rgba(15, 41, 66, 0.14);
+  display: flex;
+  align-items: center;
+}
+
+.ufsm-global-nav-inner {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ufsm-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.ufsm-brand-crest {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  padding: 3px;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ufsm-brand-crest img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.ufsm-brand-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.ufsm-brand-sub {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+}
+
+.ufsm-module-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.ufsm-mod-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+}
+
+.ufsm-mod-link:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ufsm-mod-link.ativo {
+  background: #FFFFFF;
+  color: var(--primary);
+}
+
+/* Barra compacta de Objetivo Ativo (sincronizada em tempo real nas duas telas) */
+.ufsm-goal-strip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  margin-bottom: 18px;
+}
+
+.ufsm-goal-strip-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1.1fr 0.9fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+
+.ufsm-goal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ufsm-goal-field label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.ufsm-goal-field input,
+.ufsm-goal-field select {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text-0);
+  font-family: var(--font);
+  font-size: 0.85rem;
+}
+
+.ufsm-goal-field input:focus,
+.ufsm-goal-field select:focus {
+  outline: 2px solid rgba(37, 99, 235, 0.22);
+  border-color: var(--accent);
+  background: #FFFFFF;
+}
+
+.ufsm-goal-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+.ufsm-badge-exato {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--green-dim);
+  color: #047857;
+}
+
+.ufsm-badge-estimado {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--amber-dim);
+  color: #B45309;
+}
+
+.ufsm-badge-manual {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--violet-dim);
+  color: #6D28D9;
+}
+
+@media (max-width: 1024px) {
+  .ufsm-goal-strip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ufsm-goal-strip-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,21 @@
+# Documentos e provas originais (nao usados pelo site)
+provas_documentos/
+
+# Scripts e arquivos auxiliares locais
+extrair_questoes.py
+abrir_site.bat
+gabaritos_conferencia.md
+
+# Backups e arquivos temporarios
+questoes.backup.json
+*.backup.json
+*.bak
+*.tmp
+
+# Arquivos de sistema / editor / Python
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.vscode/
+.env

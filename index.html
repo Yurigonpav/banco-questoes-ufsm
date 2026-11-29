@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Banco de Questões — Vestibular UFSM</title>
+  <link rel="icon" type="image/png" href="imagens/logo_ufsm.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ufsm_theme.css">
+</head>
+<body>
+  <!-- Barra de navegação principal limpa (64px) -->
+  <header class="cabecalho navbar-topo">
+    <div class="navbar-interna">
+      <!-- Esquerda: Logo UFSM -->
+      <div class="marca">
+        <span class="marca-selo marca-selo-img">
+          <img src="imagens/logo_ufsm.png" alt="Brasão da UFSM" class="marca-logo-img">
+        </span>
+        <div class="marca-texto">
+          <h1>Banco de Questões</h1>
+        </div>
+      </div>
+
+      <!-- Centro: Abas principais -->
+      <nav class="navbar-abas" aria-label="Navegação principal" role="tablist">
+        <button
+          type="button"
+          class="aba-principal ativa"
+          id="aba-prova"
+          role="tab"
+          aria-selected="true"
+          data-modo="prova"
+        >
+          Estudar por prova
+        </button>
+        <button
+          type="button"
+          class="aba-principal"
+          id="aba-conteudo"
+          role="tab"
+          aria-selected="false"
+          data-modo="conteudo"
+        >
+          Estudar por conteúdo
+        </button>
+        <button
+          type="button"
+          class="aba-principal"
+          id="aba-simulados"
+          role="tab"
+          aria-selected="false"
+          data-modo="simulados"
+        >
+          Simulados
+        </button>
+        <button
+          type="button"
+          class="aba-principal"
+          id="aba-caderno"
+          role="tab"
+          aria-selected="false"
+          data-modo="caderno"
+        >
+          Caderno de erros
+          <span class="contador-aba oculto" id="badge-revisao-hoje">0</span>
+        </button>
+        <button
+          type="button"
+          class="aba-principal"
+          id="aba-perfil"
+          role="tab"
+          aria-selected="false"
+          data-modo="perfil"
+        >
+          Meu perfil
+          <span class="contador-aba contador-aba-violeta oculto" id="badge-conquistas">0</span>
+        </button>
+        <a href="medtrack.html" class="aba-principal" id="link-medtrack" title="Abrir Painel de Metas, Trilhas e Simulados">
+          Metas &amp; Trilhas
+        </a>
+      </nav>
+
+      <!-- Direita: Contador compacto + Ofensiva + Nível -->
+      <div class="navbar-direita">
+        <div class="nav-countdown" id="bloco-countdown-header" aria-label="Contagem regressiva para o Vestibular UFSM 2027" title="Contagem regressiva para o Vestibular UFSM 2027">
+          <i data-lucide="clock" class="icone-lucide icone-sm"></i>
+          <div id="countdown-header-grid" class="nav-countdown-nums">
+            <span class="cd-par"><strong class="cd-num" id="cd26-dias">00</strong><small>d</small></span>
+            <span class="cd-par"><strong class="cd-num" id="cd26-horas">00</strong><small>h</small></span>
+            <span class="cd-par"><strong class="cd-num" id="cd26-min">00</strong><small>m</small></span>
+            <span class="cd-par"><strong class="cd-num" id="cd26-seg">00</strong><small>s</small></span>
+          </div>
+          <div id="countdown-boa-sorte" class="pill green oculto">Boa sorte!</div>
+        </div>
+
+        <span class="nav-pill streak-pill" id="header-streak" title="Dias consecutivos estudando">
+          <i data-lucide="flame" class="icone-lucide icone-sm"></i>
+          <span id="header-streak-texto">0d</span>
+        </span>
+
+        <button type="button" class="nav-pill nivel-pill" id="btn-atalho-perfil" title="Abrir Meu Perfil e ver XP">
+          <i data-lucide="zap" class="icone-lucide icone-sm"></i>
+          <span id="header-nivel-xp">Nv. 1 · 0 XP</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container principal">
+    <!-- Aviso de carregamento ou erro -->
+    <section id="painel-estado" class="cartao estado-carregamento" role="status">
+      <p id="mensagem-estado">Carregando banco de questões...</p>
+    </section>
+
+    <!-- Conteúdo principal -->
+    <div id="aplicacao" class="oculto">
+      <!-- Barra Unificada de Objetivo (Curso, Modalidade, Meta Exata vs Aproximada) -->
+      <section id="barra-objetivo-unificado" class="ufsm-goal-strip" aria-label="Objetivo ativo no Vestibular UFSM"></section>
+
+      <!-- ================================================================
+           BARRA DO SIMULADO CRONOMETRADO ATIVO
+           ================================================================ -->
+      <section id="barra-simulado" class="cartao barra-simulado oculto" aria-label="Simulado em andamento">
+        <div class="simulado-info">
+          <span class="pill accent">Simulado em andamento</span>
+          <strong id="simulado-titulo">2026 • Prova 1 (P1)</strong>
+          <span id="simulado-progresso-texto" class="texto-suave">0 de 40 marcadas</span>
+        </div>
+        <div class="simulado-controles">
+          <button type="button" class="botao-secundario botao-pequeno oculto" id="btn-redacao-simulado">
+            Proposta de Redação
+          </button>
+          <div class="cronometro" aria-live="off">
+            <span class="cronometro-rotulo">Tempo</span>
+            <strong id="simulado-cronometro">00:00:00</strong>
+          </div>
+          <button type="button" class="botao-secundario botao-pequeno" id="btn-pausar-simulado">
+            Pausar
+          </button>
+          <button type="button" class="botao-primario botao-pequeno" id="btn-finalizar-simulado">
+            Finalizar simulado
+          </button>
+          <button type="button" class="botao-texto botao-perigo" id="btn-cancelar-simulado">
+            Cancelar
+          </button>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           RESULTADO DO SIMULADO CRONOMETRADO
+           ================================================================ -->
+      <section id="painel-resultado-simulado" class="cartao painel-resultado-simulado oculto">
+        <div class="resultado-cabecalho">
+          <div>
+            <span class="pill accent">Simulado finalizado</span>
+            <h2 id="resultado-titulo">Resultado — 2026 • Prova 1</h2>
+            <p class="texto-suave" id="resultado-subtitulo"></p>
+          </div>
+          <div class="resultado-acoes">
+            <button type="button" class="botao-secundario" id="btn-voltar-estudo">
+              Voltar ao modo estudo
+            </button>
+            <button type="button" class="botao-primario" id="btn-abrir-caderno-pos-simulado">
+              Ver erros no caderno
+            </button>
+          </div>
+        </div>
+
+        <div class="grade-metricas-resultado">
+          <div class="card-metrica card-metrica-acerto">
+            <span class="card-metrica-valor" id="res-acertos">0</span>
+            <span class="card-metrica-rotulo">Acertos</span>
+          </div>
+          <div class="card-metrica card-metrica-erro">
+            <span class="card-metrica-valor" id="res-erros">0</span>
+            <span class="card-metrica-rotulo">Erros</span>
+          </div>
+          <div class="card-metrica">
+            <span class="card-metrica-valor" id="res-branco">0</span>
+            <span class="card-metrica-rotulo">Em branco</span>
+          </div>
+          <div class="card-metrica">
+            <span class="card-metrica-valor" id="res-aproveitamento">0%</span>
+            <span class="card-metrica-rotulo">Aproveitamento</span>
+          </div>
+          <div class="card-metrica">
+            <span class="card-metrica-valor" id="res-tempo">00:00:00</span>
+            <span class="card-metrica-rotulo">Tempo gasto</span>
+          </div>
+        </div>
+
+        <div class="resultado-secao">
+          <h3>Desempenho por matéria neste simulado</h3>
+          <div id="res-por-materia" class="lista-barras-materia"></div>
+        </div>
+
+        <div class="resultado-secao">
+          <h3>Gabarito detalhado</h3>
+          <p class="texto-suave texto-pequeno">Clique em qualquer questão abaixo para revisá-la no modo estudo.</p>
+          <div id="res-gabarito-lista" class="grade-gabarito-simulado"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SEÇÃO DE ESTUDO (MODO 1: POR PROVA | MODO 2: POR CONTEÚDO)
+           ================================================================ -->
+      <div id="secao-estudo">
+        <!-- Faixa compacta de Missões Diárias durante o estudo -->
+        <section class="cartao faixa-missoes-estudo" id="faixa-missoes-estudo" aria-label="Missões diárias de hoje">
+          <div class="faixa-missoes-topo">
+            <div class="flex-linha">
+              <span class="pill violet">Missões de hoje</span>
+              <span class="texto-suave texto-pequeno" id="resumo-missoes-topo">Complete desafios diários para ganhar XP extra</span>
+            </div>
+            <button type="button" class="botao-texto" id="btn-toggle-missoes-estudo">Ocultar</button>
+          </div>
+          <div id="grade-missoes-estudo" class="grade-missoes"></div>
+        </section>
+
+        <section class="cartao painel-filtros" id="painel-filtros" aria-label="Filtros de estudo">
+          <!-- Filtros do Modo 1: Por prova -->
+          <div id="filtros-prova" class="grade-filtros">
+            <div class="campo-filtro">
+              <label for="filtro-ano">Ano</label>
+              <select id="filtro-ano"></select>
+            </div>
+            <div class="campo-filtro">
+              <label for="filtro-prova">Prova</label>
+              <select id="filtro-prova"></select>
+            </div>
+            <div class="campo-filtro">
+              <label for="filtro-idioma">Língua Estrangeira</label>
+              <select id="filtro-idioma">
+                <option value="todos">Inglês e Espanhol</option>
+                <option value="inglês">Apenas Inglês</option>
+                <option value="espanhol">Apenas Espanhol</option>
+              </select>
+            </div>
+            <div class="campo-filtro">
+              <label for="filtro-status-prova">Situação</label>
+              <select id="filtro-status-prova">
+                <option value="todas">Todas</option>
+                <option value="nao_respondidas">Não respondidas</option>
+                <option value="acertos">Acertos</option>
+                <option value="erros">Erros</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Filtros do Modo 2: Por conteúdo -->
+          <div id="filtros-conteudo" class="grade-filtros oculto">
+            <div class="campo-filtro">
+              <label for="filtro-materia">Matéria</label>
+              <select id="filtro-materia"></select>
+            </div>
+            <div class="campo-filtro">
+              <label for="filtro-assunto">Assunto</label>
+              <select id="filtro-assunto"></select>
+            </div>
+            <div class="campo-filtro">
+              <label for="filtro-ano-conteudo">Ano</label>
+              <select id="filtro-ano-conteudo">
+                <option value="todos">Todos os anos</option>
+              </select>
+            </div>
+            <div class="campo-filtro">
+              <label for="filtro-status-conteudo">Situação</label>
+              <select id="filtro-status-conteudo">
+                <option value="todas">Todas</option>
+                <option value="nao_respondidas">Não respondidas</option>
+                <option value="acertos">Acertos</option>
+                <option value="erros">Erros</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Barra de resumo + botão Iniciar Simulado -->
+          <div class="barra-resumo-filtro">
+            <div class="resumo-filtro-texto">
+              <strong id="contador-filtradas">0 questões</strong>
+              <span id="detalhe-progresso-filtro" class="texto-suave"></span>
+            </div>
+            <div class="acoes-progresso">
+              <button type="button" class="botao-primario botao-pequeno" id="btn-iniciar-simulado">
+                Iniciar simulado
+              </button>
+              <button type="button" class="botao-texto" id="btn-limpar-filtro">
+                Limpar respostas deste filtro
+              </button>
+              <button type="button" class="botao-texto botao-perigo" id="btn-zerar-tudo">
+                Zerar todo o progresso
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Aviso de revisão ativa vinda do Caderno de Erros -->
+        <section id="barra-revisao-caderno" class="cartao barra-revisao-caderno oculto">
+          <div>
+            <span class="pill amber">Revisão espaçada</span>
+            <strong id="revisao-caderno-info">Revisando questão do Caderno de Erros</strong>
+          </div>
+          <button type="button" class="botao-secundario botao-pequeno" id="btn-voltar-caderno">
+            ← Voltar ao Caderno de Erros
+          </button>
+        </section>
+
+        <!-- Mapa rápido de navegação -->
+        <section class="cartao painel-mapa" id="painel-mapa" aria-label="Mapa de questões">
+          <div class="mapa-cabecalho">
+            <span class="mapa-titulo" id="mapa-titulo">Navegação rápida</span>
+            <div class="legenda-mapa" id="legenda-mapa">
+              <span><i class="ponto ponto-atual"></i>Atual</span>
+              <span><i class="ponto ponto-acerto"></i>Acerto</span>
+              <span><i class="ponto ponto-erro"></i>Erro</span>
+              <span><i class="ponto ponto-anulada"></i>Anulada</span>
+            </div>
+          </div>
+          <div id="grade-mapa" class="grade-mapa"></div>
+        </section>
+
+        <!-- Estado vazio -->
+        <section id="estado-vazio" class="cartao estado-vazio oculto">
+          <h2>Nenhuma questão encontrada</h2>
+          <p>Ajuste os filtros selecionados para visualizar outras questões.</p>
+          <button type="button" class="botao-primario" id="btn-resetar-status">
+            Mostrar todas as questões
+          </button>
+        </section>
+
+        <!-- Cartão da questão atual -->
+        <article id="cartao-questao" class="cartao cartao-questao oculto">
+          <header class="questao-cabecalho">
+            <div class="questao-etiquetas">
+              <span class="pill accent" id="q-identificacao"></span>
+              <span class="pill violet" id="q-materia"></span>
+              <span class="pill" id="q-assunto"></span>
+              <span class="pill amber oculto" id="q-badge-anulada">Questão Anulada</span>
+              <span
+                class="pill etiqueta-revisao oculto"
+                id="q-badge-revisao-classificacao"
+                title="Classificação de matéria/assunto marcada para revisão editorial"
+              >
+                Classificação em revisão
+              </span>
+            </div>
+            <div class="questao-controles-topo">
+              <span class="posicao-atual" id="q-posicao">1 de 43</span>
+              <button type="button" class="botao-secundario botao-pequeno" id="btn-alternar-recorte">
+                Ver recorte da prova
+              </button>
+            </div>
+          </header>
+
+          <p class="questao-subassunto" id="q-subassunto"></p>
+
+          <div id="aviso-anulada" class="aviso aviso-anulada oculto" role="note">
+            <strong>Questão anulada oficialmente pela UFSM.</strong>
+            Ela permanece disponível para leitura e estudo, mas não é contabilizada como acerto ou erro na sua pontuação.
+          </div>
+
+          <div id="aviso-recorte-prioritario" class="aviso aviso-info oculto" role="note">
+            Exibindo o recorte original da prova para preservar fórmulas, símbolos ou alternativas gráficas.
+            Você pode alternar para o texto extraído no botão acima.
+          </div>
+
+          <!-- Consulta exclusiva para questões de Química: Tabela Periódica UFSM -->
+          <section id="bloco-tabela-periodica" class="bloco-tabela-periodica oculto" aria-label="Tabela Periódica oficial">
+            <div class="tabela-periodica-topo">
+              <button type="button" class="botao-secundario botao-pequeno" id="btn-toggle-tabela-periodica" aria-expanded="false">
+                <i data-lucide="table-2" class="icone-lucide icone-xs"></i>
+                <span>Consultar Tabela Periódica</span>
+              </button>
+              <span class="texto-suave texto-pequeno">Disponível para consulta em questões de Química</span>
+            </div>
+            <div id="conteudo-tabela-periodica" class="tabela-periodica-corpo oculto">
+              <figure class="figura-questao">
+                <img id="img-tabela-periodica" src="imagens/tabela_peri%C3%B3dica.png" alt="Tabela Periódica dos Elementos — UFSM" loading="lazy">
+                <figcaption>Clique na Tabela Periódica para ampliar em tela cheia.</figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <!-- Texto-base compartilhado -->
+          <section id="bloco-texto-base" class="bloco-texto-base oculto">
+            <div class="texto-base-cabecalho">
+              <button type="button" class="botao-colapsar" id="btn-toggle-texto-base" aria-expanded="true">
+                <span id="rotulo-texto-base">Ocultar texto de apoio</span>
+              </button>
+              <button type="button" class="botao-texto oculto" id="btn-alternar-base-modo">
+                Ver texto corrido
+              </button>
+            </div>
+            <div id="conteudo-texto-base" class="texto-base-corpo"></div>
+          </section>
+
+          <!-- Recorte completo da prova -->
+          <section id="bloco-recorte-completo" class="bloco-recorte oculto">
+            <figure class="figura-questao">
+              <img id="img-recorte-completo" alt="Recorte original completo da questão na prova da UFSM" loading="lazy">
+              <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+          </section>
+
+          <!-- Enunciado em texto + imagens individuais -->
+          <section id="bloco-enunciado-texto">
+            <div id="q-enunciado" class="questao-enunciado"></div>
+            <div id="q-imagens" class="galeria-imagens oculto"></div>
+          </section>
+
+          <!-- Alternativas -->
+          <section class="bloco-alternativas" aria-label="Alternativas">
+            <h2 class="titulo-secao-alternativas" id="titulo-alternativas">Selecione uma alternativa</h2>
+            <div id="lista-alternativas" class="lista-alternativas"></div>
+          </section>
+
+          <!-- Ações e feedback -->
+          <section class="bloco-acao-resposta">
+            <div class="acoes-principais">
+              <button type="button" class="botao-primario" id="btn-responder" disabled>
+                Responder questão
+              </button>
+              <button type="button" class="botao-secundario oculto" id="btn-refazer">
+                Tentar novamente
+              </button>
+            </div>
+            <div id="feedback-resposta" class="feedback oculto" role="status" aria-live="polite"></div>
+          </section>
+
+          <!-- Rodapé da questão -->
+          <footer class="questao-rodape">
+            <button type="button" class="botao-secundario" id="btn-anterior">
+              ← Anterior
+            </button>
+            <span class="dica-teclado">Use ← e → no teclado para navegar</span>
+            <button type="button" class="botao-primario" id="btn-proxima">
+              Próxima →
+            </button>
+          </footer>
+        </article>
+      </div>
+
+      <!-- ================================================================
+           SEÇÃO 2B: CATÁLOGO DE SIMULADOS OFICIAIS UFSM (POR ANO)
+           ================================================================ -->
+      <section id="secao-simulados" class="secao-modulo oculto" aria-label="Catálogo de Simulados Oficiais UFSM">
+        <div class="cartao">
+          <div class="cabecalho-secao-cartao">
+            <div>
+              <h2 class="titulo-cartao">Simulados Oficiais da UFSM (Provas Reais · 2023–2026)</h2>
+              <p class="texto-suave texto-pequeno">
+                11 provas individuais completas + 4 vestibulares integrados (2023 a 2026), todos na ordem original com Proposta Oficial de Redação.
+              </p>
+            </div>
+            <div class="simulados-idioma-box">
+              <label for="simulados-idioma-select" class="rotulo-campo">Língua Estrangeira:</label>
+              <select id="simulados-idioma-select" class="campo-select-sm">
+                <option value="inglês">Inglês (prova completa)</option>
+                <option value="espanhol">Espanhol (prova completa)</option>
+              </select>
+            </div>
+          </div>
+          <div id="catalogo-simulados-anos" class="catalogo-simulados-anos"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SEÇÃO 3: CADERNO DE ERROS COM REVISÃO ESPAÇADA (1, 7 e 30 DIAS)
+           ================================================================ -->
+      <section id="secao-caderno" class="secao-modulo oculto" aria-label="Caderno de erros com revisão espaçada">
+        <div class="cartao caderno-topo">
+          <div class="caderno-cabecalho">
+            <div>
+              <h2>Caderno de Erros e Revisão Espaçada</h2>
+              <p class="texto-suave">
+                Baseado na curva do esquecimento: cada questão errada retorna automaticamente para revisão após
+                <strong>1 dia</strong>, <strong>7 dias</strong> e <strong>30 dias</strong>.
+              </p>
+            </div>
+            <button type="button" class="botao-primario oculto" id="btn-revisar-fila-hoje">
+              Iniciar revisão de hoje
+            </button>
+          </div>
+
+          <div class="grade-metricas-caderno">
+            <div class="card-metrica card-metrica-aviso">
+              <span class="card-metrica-valor" id="cad-cont-hoje">0</span>
+              <span class="card-metrica-rotulo">Para revisar hoje</span>
+            </div>
+            <div class="card-metrica card-metrica-erro">
+              <span class="card-metrica-valor" id="cad-cont-ativos">0</span>
+              <span class="card-metrica-rotulo">Erros ativos</span>
+            </div>
+            <div class="card-metrica card-metrica-acerto">
+              <span class="card-metrica-valor" id="cad-cont-dominadas">0</span>
+              <span class="card-metrica-rotulo">Dominadas (30d)</span>
+            </div>
+          </div>
+
+          <div class="subabas-caderno" role="tablist">
+            <button type="button" class="subaba-caderno ativa" data-subaba="hoje">
+              Para revisar hoje
+            </button>
+            <button type="button" class="subaba-caderno" data-subaba="ativos">
+              Todos os erros ativos
+            </button>
+            <button type="button" class="subaba-caderno" data-subaba="dominadas">
+              Dominadas
+            </button>
+          </div>
+        </div>
+
+        <div id="lista-caderno" class="lista-caderno"></div>
+      </section>
+
+      <!-- ================================================================
+           SEÇÃO 4: MEU PERFIL — LAYOUT EM 2 COLUNAS (320px + 1fr)
+           ================================================================ -->
+      <section id="secao-perfil" class="secao-modulo oculto" aria-label="Perfil do estudante">
+        <div class="perfil-layout-grid">
+          <!-- COLUNA ESQUERDA (FIXA 320px): Card do Usuário -->
+          <aside class="perfil-coluna-esquerda">
+            <div class="cartao perfil-card-lateral">
+              <div class="perfil-avatar-bloco">
+                <div class="avatar-grande" id="perfil-avatar"></div>
+                <div class="perfil-avatar-acoes">
+                  <label class="botao-secundario botao-pequeno botao-upload" for="input-foto-perfil">
+                    <i data-lucide="camera" class="icone-lucide icone-xs"></i>
+                    Alterar foto
+                  </label>
+                  <input type="file" id="input-foto-perfil" accept="image/*" class="oculto">
+                  <button type="button" class="botao-secundario botao-pequeno botao-perigo-suave oculto" id="btn-remover-foto">
+                    <i data-lucide="trash-2" class="icone-lucide icone-xs"></i>
+                    Remover foto
+                  </button>
+                </div>
+              </div>
+
+              <div class="perfil-campo-nome">
+                <label for="input-nome-usuario" class="rotulo-campo">Nome do estudante</label>
+                <div class="perfil-nome-linha">
+                  <input
+                    type="text"
+                    id="input-nome-usuario"
+                    maxlength="40"
+                    placeholder="Digite seu nome..."
+                  >
+                  <button type="button" class="botao-primario botao-pequeno" id="btn-salvar-nome">
+                    Salvar
+                  </button>
+                </div>
+                <p id="status-perfil-salvo" class="texto-suave texto-pequeno"></p>
+              </div>
+
+              <!-- Barra de XP e Nível -->
+              <div class="perfil-xp-box">
+                <div class="perfil-xp-topo">
+                  <span class="perfil-xp-nivel" id="perfil-pill-nivel">
+                    <i data-lucide="zap" class="icone-lucide icone-xs"></i>
+                    <span>Nível 1 · 0 XP</span>
+                  </span>
+                  <span id="header-xp-proximo" class="xp-meta-prox">0 / 50 XP</span>
+                </div>
+                <div class="trilha-progresso">
+                  <div class="preenchimento-progresso" id="header-xp-barra" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Badges de Ofensiva, Conquistas e Contagem 2027 -->
+              <div class="perfil-badges-lista">
+                <div class="perfil-info-item pill-amber-suave">
+                  <i data-lucide="flame" class="icone-lucide icone-sm"></i>
+                  <span id="perfil-pill-streak">0 dias de ofensiva</span>
+                </div>
+                <div class="perfil-info-item pill-violet-suave">
+                  <i data-lucide="award" class="icone-lucide icone-sm"></i>
+                  <span id="perfil-pill-conquistas">0/8 conquistas</span>
+                </div>
+                <div class="perfil-info-item pill-green-suave">
+                  <i data-lucide="calendar-clock" class="icone-lucide icone-sm"></i>
+                  <span id="perfil-countdown-2027">Faltam -- dias para o Vestibular 2027</span>
+                </div>
+              </div>
+
+              <!-- Resumo global compacto -->
+              <div class="perfil-resumo-global" aria-label="Resumo global de desempenho">
+                <div class="mini-stat">
+                  <span class="mini-stat-rotulo">Respondidas</span>
+                  <strong class="mini-stat-valor" id="global-respondidas">0 / 0</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-rotulo">Aproveitamento</span>
+                  <strong class="mini-stat-valor cor-accent" id="global-aproveitamento">0%</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-rotulo">Acertos</span>
+                  <strong class="mini-stat-valor cor-success" id="global-acertos">0</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-rotulo">Erros</span>
+                  <strong class="mini-stat-valor cor-rose" id="global-erros">0</strong>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- COLUNA DIREITA (1fr): Sub-abas underline + Conteúdo -->
+          <div class="perfil-coluna-direita">
+            <div class="barra-subabas-perfil-underline" role="tablist" aria-label="Seções do perfil">
+              <button type="button" class="subaba-perfil ativa" data-aba-perfil="visao_geral" role="tab" aria-selected="true">
+                <i data-lucide="layout-dashboard" class="icone-lucide icone-sm"></i>
+                Visão geral e metas
+              </button>
+              <button type="button" class="subaba-perfil" data-aba-perfil="trilha" role="tab" aria-selected="false">
+                <i data-lucide="compass" class="icone-lucide icone-sm"></i>
+                Trilha de estudo
+              </button>
+              <button type="button" class="subaba-perfil" data-aba-perfil="conquistas" role="tab" aria-selected="false">
+                <i data-lucide="trophy" class="icone-lucide icone-sm"></i>
+                Conquistas
+              </button>
+            </div>
+
+            <!-- SUBABA 1: VISÃO GERAL, MISSÕES DIÁRIAS, EVOLUÇÃO, METAS E BACKUP -->
+            <div id="perfil-aba-visao-geral" class="secao-modulo">
+              <!-- Missões diárias no perfil (3 cards lado a lado) -->
+              <div class="cartao">
+                <div class="cabecalho-secao-cartao">
+                  <div>
+                    <h2 class="titulo-cartao">Missões diárias</h2>
+                    <p class="texto-suave texto-pequeno">
+                      3 missões renovadas automaticamente todos os dias para impulsionar seu XP.
+                    </p>
+                  </div>
+                  <span class="pill violet" id="perfil-data-missoes">Hoje</span>
+                </div>
+                <div id="grade-missoes-perfil" class="grade-missoes mt-12"></div>
+              </div>
+
+              <!-- Evolução semanal + Conteúdos a corrigir (grid 2 colunas) -->
+              <div class="grade-duas-colunas">
+                <div class="cartao">
+                  <h2 class="titulo-cartao">Evolução nos últimos 7 dias</h2>
+                  <p class="texto-suave texto-pequeno">Questões respondidas por dia (acertos e erros).</p>
+                  <div id="grafico-evolucao" class="grafico-evolucao" aria-label="Gráfico de evolução semanal"></div>
+                  <div class="legenda-grafico">
+                    <span><i class="ponto ponto-acerto"></i>Acertos</span>
+                    <span><i class="ponto ponto-erro"></i>Erros</span>
+                  </div>
+                </div>
+
+                <div class="cartao">
+                  <h2 class="titulo-cartao">Conteúdos a corrigir</h2>
+                  <p class="texto-suave texto-pequeno">
+                    Matérias e assuntos agrupados a partir das questões que você errou.
+                  </p>
+                  <div id="lista-conteudos-corrigir" class="lista-conteudos-corrigir"></div>
+                </div>
+              </div>
+
+              <!-- Painel de Metas por Prova -->
+              <div class="cartao">
+                <div class="cabecalho-secao-cartao">
+                  <div>
+                    <h2 class="titulo-cartao">Painel de metas por prova</h2>
+                    <p class="texto-suave texto-pequeno">
+                      Defina sua meta de acertos para cada prova, veja a cor por faixa de avanço e a projeção no ritmo da última semana.
+                    </p>
+                  </div>
+                </div>
+                <div id="grade-metas" class="grade-metas"></div>
+              </div>
+
+              <!-- Histórico de simulados + Backup versionado -->
+              <div class="grade-duas-colunas">
+                <div class="cartao">
+                  <h2 class="titulo-cartao">Simulados realizados</h2>
+                  <div id="lista-simulados-perfil" class="lista-simulados-perfil"></div>
+                </div>
+
+                <div class="cartao">
+                  <h2 class="titulo-cartao">Backup dos seus dados</h2>
+                  <p class="texto-suave texto-pequeno">
+                    Inclui progresso, perfil, metas, caderno de erros, XP, ofensiva, conquistas e missões diárias.
+                  </p>
+                  <div class="acoes-backup">
+                    <button type="button" class="botao-secundario" id="btn-exportar-backup">
+                      <i data-lucide="download" class="icone-lucide icone-xs"></i>
+                      Exportar backup (.json)
+                    </button>
+                    <label class="botao-secundario botao-upload" for="input-importar-backup">
+                      <i data-lucide="upload" class="icone-lucide icone-xs"></i>
+                      Importar backup
+                    </label>
+                    <input type="file" id="input-importar-backup" accept="application/json" class="oculto">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUBABA 2: TRILHA DE ESTUDO POR MATÉRIA -->
+            <div id="perfil-aba-trilha" class="secao-modulo oculto">
+              <div class="cartao">
+                <div class="cabecalho-secao-cartao">
+                  <div>
+                    <h2 class="titulo-cartao">Trilha de estudo por matéria</h2>
+                    <p class="texto-suave texto-pequeno">
+                      Acompanhe seu domínio nas disciplinas do Vestibular UFSM e clique em "Estudar matéria" para praticar.
+                    </p>
+                  </div>
+                  <div class="legenda-trilha">
+                    <span class="pill rose">&lt; 30% • Reforço</span>
+                    <span class="pill amber">30–70% • Evoluindo</span>
+                    <span class="pill green">&gt; 70% • Domínio</span>
+                  </div>
+                </div>
+                <div id="grade-trilha-materias" class="grade-trilha-materias"></div>
+              </div>
+            </div>
+
+            <!-- SUBABA 3: CONQUISTAS (ACHIEVEMENTS) -->
+            <div id="perfil-aba-conquistas" class="secao-modulo oculto">
+              <div class="cartao">
+                <div class="cabecalho-secao-cartao">
+                  <div>
+                    <h2 class="titulo-cartao">Galeria de conquistas</h2>
+                    <p class="texto-suave texto-pequeno">
+                      Desbloqueie medalhas conforme avança nos estudos, mantém sua ofensiva e supera suas metas.
+                    </p>
+                  </div>
+                  <span class="pill violet" id="conquistas-contador-topo">0 de 8 desbloqueadas</span>
+                </div>
+                <div id="grade-conquistas" class="grade-conquistas"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal simples (lightbox) para ampliar imagens -->
+  <div id="modal-imagem" class="modal-imagem oculto" role="dialog" aria-modal="true" aria-label="Visualização ampliada da imagem">
+    <button type="button" class="modal-fechar" id="btn-fechar-modal" aria-label="Fechar imagem ampliada">×</button>
+    <img id="modal-img-alvo" alt="Imagem ampliada da questão">
+  </div>
+
+  <!-- Modal de Proposta Original de Redação (UFSM 2024 / 2025 / 2026) -->
+  <div id="modal-redacao" class="modal-imagem oculto" role="dialog" aria-modal="true" aria-label="Proposta Original de Redação UFSM">
+    <div class="modal-redacao-caixa">
+      <div class="modal-redacao-topo">
+        <strong id="modal-redacao-titulo">Proposta Original de Redação</strong>
+        <button type="button" class="botao-secundario botao-pequeno" id="btn-fechar-modal-redacao">Fechar</button>
+      </div>
+      <div id="modal-redacao-corpo" class="modal-redacao-corpo"></div>
+    </div>
+  </div>
+
+  <!-- Pilha de Toast Notifications estilo MEDTRACK -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="cursos_ufsm_2026.js"></script>
+  <script src="ufsm_core.js"></script>
+  <script src="questoes_data.js"></script>
+  <script src="classificacao_data.js"></script>
+  <script src="redacoes_oficiais_data.js"></script>
+  <script src="app.js"></script>
+  <script src="gamificacao.js"></script>
+</body>
+</html>
