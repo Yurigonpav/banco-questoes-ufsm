@@ -3,6 +3,7 @@ provas_documentos/
 
 # Scripts e arquivos auxiliares locais
 extrair_questoes.py
+gerar_dados_convocacoes_2026.py
 abrir_site.bat
 gabaritos_conferencia.md
 

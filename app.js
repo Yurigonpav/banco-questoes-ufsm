@@ -61,6 +61,24 @@
       aguardandoResposta: false,
     },
 
+    // Sessão ativa de Desafio de Domínio ou Caderno Temático (Gamificação Pedagógica)
+    desafio: {
+      ativo: false,
+      modoDominio: false,
+      finalizado: false,
+      titulo: "",
+      subtitulo: "",
+      questoes: [],
+      respostas: {},
+      metaAcertos: 4,
+      chaveDesafio: "",
+      materiaAlvo: null,
+      resumoFinal: null,
+    },
+
+    // Último relatório de simulado aberto na tela (para atualização ao vivo de cota/redação)
+    relatorioSimuladoAtivo: null,
+
     // Sessão ativa de Simulado Cronometrado
     simulado: {
       ativo: false,
@@ -142,8 +160,17 @@
     resTempo: document.getElementById("res-tempo"),
     resPorMateria: document.getElementById("res-por-materia"),
     resGabaritoLista: document.getElementById("res-gabarito-lista"),
+    resAnaliseAprovacaoContainer: document.getElementById("res-analise-aprovacao-container"),
+    resDiagnosticoConteudosContainer: document.getElementById("res-diagnostico-conteudos-container"),
     btnVoltarEstudo: document.getElementById("btn-voltar-estudo"),
     btnAbrirCadernoPosSimulado: document.getElementById("btn-abrir-caderno-pos-simulado"),
+
+    // Desafios ativos e análises de blocos/perfil
+    barraDesafioAtivo: document.getElementById("barra-desafio-ativo"),
+    btnAnalisarBloco: document.getElementById("btn-analisar-bloco"),
+    painelAnaliseBloco: document.getElementById("painel-analise-bloco"),
+    resumoAprovacaoSimuladosTopo: document.getElementById("resumo-aprovacao-simulados-topo"),
+    painelPerfilAnaliseAprovacao: document.getElementById("painel-perfil-analise-aprovacao"),
 
     // Filtros
     painelFiltros: document.getElementById("painel-filtros"),
@@ -885,8 +912,12 @@
     if (el.btnRemoverFoto) el.btnRemoverFoto.classList.toggle("oculto", !estado.perfil.foto);
   }
 
+  function emProvaDominioFechada() {
+    return Boolean(estado.desafio.ativo && estado.desafio.modoDominio && !estado.desafio.finalizado);
+  }
+
   /* ------------------------------------------------------------------------
-     Navegação entre as 4 abas principais
+     Navegação entre as 5 abas principais + Desafios de Domínio/Temáticos
      ------------------------------------------------------------------------ */
 
   function alternarModo(novoModo, opcoes = {}) {
@@ -902,14 +933,28 @@
       estado.simulado.ativo = false;
     }
 
-    // Encerrar modo de revisão do caderno se o usuário clicou em outra aba
+    // Se houver Prova de Domínio fechada em andamento, pedir confirmação antes de sair
+    if (emProvaDominioFechada() && !opcoes.forcar && !opcoes.manterDesafio) {
+      const sairDes = confirm(
+        "Há uma Prova de Domínio em andamento. Deseja sair e descartar esta tentativa?"
+      );
+      if (!sairDes) return;
+    }
+
+    // Encerrar modo de revisão do caderno ou desafio se o usuário clicou em outra aba
     if (!opcoes.manterRevisaoCaderno) {
       estado.revisaoCaderno.ativa = false;
+    }
+    if (!opcoes.manterDesafio) {
+      estado.desafio.ativo = false;
+      if (el.barraDesafioAtivo) el.barraDesafioAtivo.classList.add("oculto");
     }
 
     // Esconder resultado anterior de simulado ao trocar de aba
     el.painelResultadoSimulado.classList.add("oculto");
     el.barraSimulado.classList.add("oculto");
+    estado.relatorioSimuladoAtivo = null;
+    if (el.painelAnaliseBloco) el.painelAnaliseBloco.classList.add("oculto");
 
     estado.modo = novoModo;
     salvarFiltros();
@@ -929,11 +974,32 @@
       botao.setAttribute("aria-selected", String(ativa));
     });
 
-    const emEstudo = novoModo === "prova" || novoModo === "conteudo" || estado.revisaoCaderno.ativa;
+    const emEstudo =
+      novoModo === "prova" ||
+      novoModo === "conteudo" ||
+      estado.revisaoCaderno.ativa ||
+      estado.desafio.ativo;
     el.secaoEstudo.classList.toggle("oculto", !emEstudo);
-    if (el.secaoSimulados) el.secaoSimulados.classList.toggle("oculto", novoModo !== "simulados" || estado.revisaoCaderno.ativa);
-    el.secaoCaderno.classList.toggle("oculto", novoModo !== "caderno" || estado.revisaoCaderno.ativa);
-    el.secaoPerfil.classList.toggle("oculto", novoModo !== "perfil");
+    if (el.secaoSimulados) {
+      el.secaoSimulados.classList.toggle(
+        "oculto",
+        novoModo !== "simulados" || estado.revisaoCaderno.ativa || estado.desafio.ativo
+      );
+    }
+    el.secaoCaderno.classList.toggle(
+      "oculto",
+      novoModo !== "caderno" || estado.revisaoCaderno.ativa || estado.desafio.ativo
+    );
+    el.secaoPerfil.classList.toggle("oculto", novoModo !== "perfil" || estado.desafio.ativo);
+
+    if (estado.desafio.ativo) {
+      el.painelFiltros.classList.add("oculto");
+      el.barraRevisaoCaderno.classList.add("oculto");
+      renderizarBarraDesafioAtivo();
+      renderizarMapa();
+      renderizarQuestaoAtual();
+      return;
+    }
 
     if (estado.revisaoCaderno.ativa) {
       el.painelFiltros.classList.add("oculto");
@@ -963,6 +1029,220 @@
     } else if (novoModo === "perfil") {
       renderizarTelaPerfil();
     }
+  }
+
+  function iniciarDesafioQuestoes({
+    titulo = "Desafio de Questões",
+    subtitulo = "",
+    idsQuestoes = [],
+    modoDominio = false,
+    metaAcertos = 4,
+    chaveDesafio = "",
+    materiaAlvo = null,
+  } = {}) {
+    const questoes = idsQuestoes
+      .map((id) => estado.mapaPorId.get(id))
+      .filter((q) => Boolean(q) && !ehAnulada(q));
+    if (questoes.length === 0) return;
+
+    if (estado.simulado.ativo) {
+      const sair = confirm("Há um simulado em andamento. Deseja cancelá-lo para iniciar o desafio?");
+      if (!sair) return;
+      encerrarTimerSimulado();
+      estado.simulado.ativo = false;
+    }
+
+    estado.revisaoCaderno.ativa = false;
+    estado.desafio = {
+      ativo: true,
+      modoDominio: Boolean(modoDominio),
+      finalizado: false,
+      titulo,
+      subtitulo,
+      questoes,
+      respostas: {},
+      metaAcertos: metaAcertos || Math.ceil(questoes.length * 0.8),
+      chaveDesafio: chaveDesafio || "",
+      materiaAlvo: materiaAlvo || null,
+      resumoFinal: null,
+    };
+    estado.questoesFiltradas = questoes;
+    estado.indiceAtual = 0;
+
+    alternarModo("conteudo", { forcar: true, manterDesafio: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function encerrarDesafioAtivo() {
+    if (emProvaDominioFechada()) {
+      const ok = confirm("Deseja sair antes de finalizar a Prova de Domínio?");
+      if (!ok) return;
+    }
+    const eraDominio = estado.desafio.modoDominio;
+    estado.desafio.ativo = false;
+    if (el.barraDesafioAtivo) el.barraDesafioAtivo.classList.add("oculto");
+    if (eraDominio && window.UFSMGamificacao) {
+      window.UFSMGamificacao.abrirCentralDesafiosNoPerfil();
+    } else {
+      alternarModo("conteudo", { forcar: true });
+    }
+  }
+
+  function finalizarProvaDominioAtiva() {
+    if (!emProvaDominioFechada()) return;
+    const qs = estado.desafio.questoes;
+    const faltam = qs.filter((q) => !estado.desafio.respostas[q.id]).length;
+    if (faltam > 0) {
+      const confirmar = confirm(
+        `Você deixou ${faltam} questão(ões) sem marcação na Prova de Domínio. Deseja finalizar mesmo assim?`
+      );
+      if (!confirmar) return;
+    }
+
+    const hoje = dataHojeISO();
+    let acertos = 0;
+    qs.forEach((q) => {
+      const marcada = estado.desafio.respostas[q.id] || null;
+      const gab = String(q.gabarito || "").toLowerCase();
+      const correta = Boolean(marcada && marcada === gab);
+      if (marcada) {
+        estado.progresso[q.id] = {
+          alternativa: marcada,
+          correta,
+          respondidaEm: new Date().toISOString(),
+        };
+        registrarEventoHistorico(correta, hoje);
+      }
+      if (correta) {
+        acertos += 1;
+        if (estado.cadernoErros[q.id] && !estado.cadernoErros[q.id].dominada) {
+          registrarAcertoEmRevisao(q.id);
+        }
+      } else {
+        registrarErroNoCaderno(q.id, hoje);
+      }
+    });
+
+    salvarProgresso();
+    const total = qs.length;
+    const pct = total > 0 ? Math.round((acertos / total) * 100) : 0;
+    const aprovado = acertos >= estado.desafio.metaAcertos;
+
+    estado.desafio.finalizado = true;
+    estado.desafio.resumoFinal = { acertos, total, pct, aprovado };
+
+    document.dispatchEvent(
+      new CustomEvent("ufsm:desafio-dominio-concluido", {
+        detail: {
+          materia: estado.desafio.materiaAlvo,
+          acertos,
+          total,
+          aprovado,
+        },
+      })
+    );
+
+    atualizarResumoGlobal();
+    renderizarBarraDesafioAtivo();
+    renderizarMapa();
+    renderizarQuestaoAtual();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderizarBarraDesafioAtivo() {
+    if (!el.barraDesafioAtivo) return;
+    if (!estado.desafio.ativo) {
+      el.barraDesafioAtivo.classList.add("oculto");
+      return;
+    }
+    el.barraDesafioAtivo.classList.remove("oculto");
+    const d = estado.desafio;
+
+    if (d.modoDominio && !d.finalizado) {
+      const marcadas = d.questoes.filter((q) => Boolean(d.respostas[q.id])).length;
+      const todasMarcadas = marcadas === d.questoes.length;
+      el.barraDesafioAtivo.innerHTML = `
+        <div class="desafio-ativo-topo">
+          <div>
+            <div class="flex-linha" style="gap:8px;margin-bottom:4px">
+              <span class="pill amber">Prova de Domínio · Sem gabarito imediato</span>
+              <span class="pill">${marcadas} de ${d.questoes.length} marcadas</span>
+            </div>
+            <strong>${d.titulo}</strong>
+            <p class="texto-suave texto-pequeno">${d.subtitulo}</p>
+          </div>
+          <div class="flex-linha" style="gap:8px">
+            <button type="button" class="${todasMarcadas ? "botao-primario" : "botao-secundario"} botao-pequeno" id="btn-concluir-dominio-barra">
+              Concluir e verificar (${marcadas}/${d.questoes.length})
+            </button>
+            <button type="button" class="botao-texto botao-perigo" id="btn-sair-desafio-barra">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      `;
+    } else if (d.modoDominio && d.finalizado && d.resumoFinal) {
+      const r = d.resumoFinal;
+      el.barraDesafioAtivo.innerHTML = `
+        <div class="desafio-ativo-topo ${r.aprovado ? "dominio-aprovado" : "dominio-reprovado"}">
+          <div>
+            <div class="flex-linha" style="gap:8px;margin-bottom:4px">
+              <span class="pill ${r.aprovado ? "green" : "rose"}">
+                ${r.aprovado ? "✓ Selo de Domínio Verificado Conquistado!" : "Meta de 80% não atingida nesta tentativa"}
+              </span>
+              <span class="pill">${r.acertos}/${r.total} acertos (${r.pct}%)</span>
+            </div>
+            <strong>${d.titulo} — Correção liberada</strong>
+            <p class="texto-suave texto-pequeno">
+              ${
+                r.aprovado
+                  ? `Excelente! Você demonstrou domínio consistente em ${d.materiaAlvo}. Navegue pelas questões abaixo para conferir o gabarito oficial.`
+                  : `Você acertou ${r.acertos} de ${r.total} (mínimo exigido: ${d.metaAcertos}). As questões erradas entraram no Caderno de Erros — revise-as abaixo e tente uma nova bateria.`
+              }
+            </p>
+          </div>
+          <div class="flex-linha" style="gap:8px">
+            ${
+              !r.aprovado && d.materiaAlvo
+                ? `<button type="button" class="botao-primario botao-pequeno" id="btn-repetir-dominio-barra">Nova tentativa (5q)</button>`
+                : ""
+            }
+            <button type="button" class="botao-secundario botao-pequeno" id="btn-sair-desafio-barra">
+              Voltar à Central de Desafios
+            </button>
+          </div>
+        </div>
+      `;
+    } else {
+      // Caderno Temático do Edital
+      const stats = calcularEstatisticas(d.questoes);
+      el.barraDesafioAtivo.innerHTML = `
+        <div class="desafio-ativo-topo">
+          <div>
+            <div class="flex-linha" style="gap:8px;margin-bottom:4px">
+              <span class="pill accent">Desafio Temático do Edital</span>
+              <span class="pill green">${stats.acertos} acertos · ${stats.respondidas}/${stats.totalValidas} feitas</span>
+            </div>
+            <strong>${d.titulo}</strong>
+            <p class="texto-suave texto-pequeno">${d.subtitulo}</p>
+          </div>
+          <div class="flex-linha" style="gap:8px">
+            <button type="button" class="botao-secundario botao-pequeno" id="btn-sair-desafio-barra">
+              ← Encerrar caderno temático
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    const btnConc = document.getElementById("btn-concluir-dominio-barra");
+    if (btnConc) btnConc.addEventListener("click", finalizarProvaDominioAtiva);
+    const btnRep = document.getElementById("btn-repetir-dominio-barra");
+    if (btnRep && window.UFSMGamificacao && d.materiaAlvo) {
+      btnRep.addEventListener("click", () => window.UFSMGamificacao.iniciarProvaDominioMateria(d.materiaAlvo));
+    }
+    const btnSair = document.getElementById("btn-sair-desafio-barra");
+    if (btnSair) btnSair.addEventListener("click", encerrarDesafioAtivo);
   }
 
   /* ------------------------------------------------------------------------
@@ -1062,8 +1342,12 @@
 
     el.painelMapa.classList.remove("oculto");
 
-    if (estado.simulado.ativo) {
-      el.mapaTitulo.textContent = "Mapa do simulado";
+    const modoFechado = estado.simulado.ativo || emProvaDominioFechada();
+
+    if (modoFechado) {
+      el.mapaTitulo.textContent = estado.simulado.ativo
+        ? "Mapa do simulado"
+        : "Mapa da Prova de Domínio (correção ao concluir)";
       el.legendaMapa.innerHTML = `
         <span><i class="ponto ponto-atual"></i>Atual</span>
         <span><i class="ponto ponto-marcada"></i>● Marcada</span>
@@ -1072,7 +1356,9 @@
     } else {
       el.mapaTitulo.textContent = estado.revisaoCaderno.ativa
         ? "Fila de revisão espaçada"
-        : "Caderno de prova — navegação";
+        : estado.desafio.ativo
+          ? "Mapa do desafio"
+          : "Caderno de prova — navegação";
       el.legendaMapa.innerHTML = `
         <span><i class="ponto ponto-atual"></i>Atual</span>
         <span><i class="ponto ponto-acerto"></i>✓ Acerto</span>
@@ -1094,6 +1380,11 @@
         btn.classList.add("anulada");
       } else if (estado.simulado.ativo) {
         if (estado.simulado.respostas[questao.id]) {
+          btn.classList.add("marcada");
+          btn.textContent = `${rotuloBase}•`;
+        }
+      } else if (emProvaDominioFechada()) {
+        if (estado.desafio.respostas[questao.id]) {
           btn.classList.add("marcada");
           btn.textContent = `${rotuloBase}•`;
         }
@@ -1146,9 +1437,9 @@
     const questao = lista[estado.indiceAtual];
     const anulada = ehAnulada(questao);
 
-    // No simulado ou na revisão do caderno aguardando resposta, não mostra o gabarito ainda
+    // No simulado, na Prova de Domínio aberta ou na revisão do caderno aguardando resposta, não mostra o gabarito ainda
     let registroSalvo = null;
-    if (!estado.simulado.ativo && !anulada) {
+    if (!estado.simulado.ativo && !emProvaDominioFechada() && !anulada) {
       if (!(estado.revisaoCaderno.ativa && estado.revisaoCaderno.aguardandoResposta)) {
         registroSalvo = estado.progresso[questao.id] || null;
       }
@@ -1156,6 +1447,8 @@
 
     if (estado.simulado.ativo) {
       estado.alternativaSelecionada = estado.simulado.respostas[questao.id] || null;
+    } else if (emProvaDominioFechada()) {
+      estado.alternativaSelecionada = estado.desafio.respostas[questao.id] || null;
     } else {
       estado.alternativaSelecionada = registroSalvo ? registroSalvo.alternativa : null;
     }
@@ -1303,12 +1596,18 @@
     const gabarito = String(questao.gabarito || "").toLowerCase();
     const usarRotuloCurto = estado.mostrarRecorte && Boolean(questao.alternativas_em_imagem);
 
+    const modoFechado = estado.simulado.ativo || emProvaDominioFechada();
+
     if (anulada) {
       el.tituloAlternativas.textContent = "Cartão-resposta · Questão anulada (apenas consulta)";
     } else if (estado.simulado.ativo) {
       el.tituloAlternativas.textContent = usarRotuloCurto
         ? "Cartão-resposta do simulado (conforme recorte acima)"
         : "Cartão-resposta do simulado (gabarito ao finalizar)";
+    } else if (emProvaDominioFechada()) {
+      el.tituloAlternativas.textContent = usarRotuloCurto
+        ? "Prova de Domínio · Marque conforme o recorte (gabarito ao concluir as 5q)"
+        : "Prova de Domínio · Marque sua alternativa (correção liberada ao concluir)";
     } else {
       el.tituloAlternativas.textContent = usarRotuloCurto
         ? "Cartão-resposta · Marque a bolinha correspondente ao recorte"
@@ -1324,7 +1623,7 @@
       btn.type = "button";
       btn.className = "alternativa-btn";
       btn.dataset.letra = letra;
-      btn.disabled = anulada || (!estado.simulado.ativo && jaRespondida);
+      btn.disabled = anulada || (!modoFechado && jaRespondida);
 
       const spanLetra = document.createElement("span");
       spanLetra.className = "alternativa-letra";
@@ -1341,7 +1640,7 @@
 
       divCorpo.appendChild(spanTexto);
 
-      if (!estado.simulado.ativo && jaRespondida) {
+      if (!modoFechado && jaRespondida) {
         if (letra === gabarito) {
           btn.classList.add("correta");
           const selo = document.createElement("span");
@@ -1363,13 +1662,18 @@
       btn.appendChild(spanLetra);
       btn.appendChild(divCorpo);
 
-      if (!anulada && (estado.simulado.ativo || !jaRespondida)) {
+      if (!anulada && (modoFechado || !jaRespondida)) {
         btn.addEventListener("click", () => {
           estado.alternativaSelecionada = letra;
           if (estado.simulado.ativo) {
             estado.simulado.respostas[questao.id] = letra;
             atualizarProgressoSimulado();
             renderizarMapa();
+          } else if (emProvaDominioFechada()) {
+            estado.desafio.respostas[questao.id] = letra;
+            renderizarBarraDesafioAtivo();
+            renderizarMapa();
+            atualizarBotoesResposta(questao, null);
           } else {
             el.btnResponder.disabled = false;
           }
@@ -1395,6 +1699,27 @@
       el.btnResponder.classList.add("oculto");
       el.btnRefazer.classList.add("oculto");
       el.feedbackResposta.classList.add("oculto");
+      return;
+    }
+
+    if (emProvaDominioFechada()) {
+      el.btnResponder.classList.add("oculto");
+      el.btnRefazer.classList.add("oculto");
+      const d = estado.desafio;
+      const marcadas = d.questoes.filter((q) => Boolean(d.respostas[q.id])).length;
+      el.feedbackResposta.classList.remove("oculto", "acerto", "erro");
+      if (marcadas === d.questoes.length) {
+        el.feedbackResposta.innerHTML = `
+          <div class="feedback-texto-bloco" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%">
+            <span><strong>Todas as ${d.questoes.length} questões foram marcadas!</strong> Confira suas respostas ou conclua para liberar a correção e o Selo de Domínio.</span>
+            <button type="button" class="botao-primario botao-pequeno" id="btn-concluir-dominio-card">Concluir Prova de Domínio →</button>
+          </div>
+        `;
+        const b = document.getElementById("btn-concluir-dominio-card");
+        if (b) b.addEventListener("click", finalizarProvaDominioAtiva);
+      } else {
+        el.feedbackResposta.classList.add("oculto");
+      }
       return;
     }
 
@@ -1435,7 +1760,13 @@
 
   function responderQuestaoAtual() {
     const questao = obterQuestaoAtual();
-    if (!questao || ehAnulada(questao) || !estado.alternativaSelecionada || estado.simulado.ativo) {
+    if (
+      !questao ||
+      ehAnulada(questao) ||
+      !estado.alternativaSelecionada ||
+      estado.simulado.ativo ||
+      emProvaDominioFechada()
+    ) {
       return;
     }
 
@@ -1450,30 +1781,56 @@
     };
     salvarProgresso();
     registrarEventoHistorico(correta);
-    document.dispatchEvent(new CustomEvent("ufsm:resposta", { detail: { correta, id: questao.id } }));
 
     let mensagemExtraRevisao = "";
+    let avancouRevisao = false;
+    let dominouRevisao = false;
+
     if (correta) {
       // Se a questão estava no Caderno de Erros, avança o estágio da curva do esquecimento
       if (estado.cadernoErros[questao.id] && !estado.cadernoErros[questao.id].dominada) {
         const atualizado = registrarAcertoEmRevisao(questao.id);
-        if (atualizado && atualizado.dominada) {
-          mensagemExtraRevisao = " Parabéns! Você completou o ciclo de 1, 7 e 30 dias — questão marcada como dominada no Caderno de Erros.";
-        } else if (atualizado) {
-          const proxIntervalo = INTERVALOS_REVISAO[atualizado.estagio];
-          mensagemExtraRevisao = ` Próxima revisão espaçada agendada para ${formatarDataBR(atualizado.proximaRevisao)} (${proxIntervalo} dias).`;
+        if (atualizado) {
+          avancouRevisao = true;
+          if (atualizado.dominada) {
+            dominouRevisao = true;
+            mensagemExtraRevisao = " Parabéns! Você completou o ciclo de 1, 7 e 30 dias — questão marcada como dominada no Caderno de Erros.";
+          } else {
+            const proxIntervalo = INTERVALOS_REVISAO[atualizado.estagio];
+            mensagemExtraRevisao = ` Próxima revisão espaçada agendada para ${formatarDataBR(atualizado.proximaRevisao)} (${proxIntervalo} dias).`;
+          }
         }
       }
     } else {
       registrarErroNoCaderno(questao.id);
     }
 
+    document.dispatchEvent(
+      new CustomEvent("ufsm:resposta", {
+        detail: {
+          correta,
+          id: questao.id,
+          materia: questao.materia,
+          assunto: questao.assunto,
+          avancouRevisao,
+          dominouRevisao,
+        },
+      })
+    );
+
     if (estado.revisaoCaderno.ativa) {
       estado.revisaoCaderno.aguardandoResposta = false;
     }
 
+    if (estado.desafio.ativo && !estado.desafio.modoDominio) {
+      renderizarBarraDesafioAtivo();
+    }
+
     atualizarResumoGlobal();
-    if (!estado.revisaoCaderno.ativa) atualizarResumoFiltro();
+    if (!estado.revisaoCaderno.ativa && !estado.desafio.ativo) atualizarResumoFiltro();
+    if (el.painelAnaliseBloco && !el.painelAnaliseBloco.classList.contains("oculto")) {
+      renderizarAnaliseBlocoAtual();
+    }
     renderizarMapa();
     renderizarAlternativas(questao, estado.progresso[questao.id]);
     atualizarBotoesResposta(questao, estado.progresso[questao.id], mensagemExtraRevisao);
@@ -1770,6 +2127,108 @@
     el.catalogoSimuladosAnos.querySelectorAll(".btn-ver-redacao").forEach((btn) => {
       btn.addEventListener("click", () => abrirModalRedacaoOficial(btn.dataset.ano));
     });
+
+    renderizarResumoSimuladosTopo();
+  }
+
+  function renderizarResumoSimuladosTopo() {
+    if (!el.resumoAprovacaoSimuladosTopo || !window.UFSMCore) return;
+    const st = window.UFSMCore.loadUnifiedState();
+    const fmt = window.UFSMCore.fmtPt;
+
+    if (estado.simulados.length === 0) {
+      const ch = window.UFSMCore.analyzeAdmissionChances({
+        curso: st.curso,
+        modalidade: st.modalidade,
+        escoreFinal130: 0,
+        escoreObjetivo120: 0,
+        notaRedacao: st.metaRedacao,
+      });
+      const c1 = ch.oficial2026.chamada1;
+      const oral = ch.oficial2026.chamadaOral;
+      el.resumoAprovacaoSimuladosTopo.innerHTML = `
+        <div class="cartao resumo-simulados-banner mb-12">
+          <div class="resumo-simulados-banner-grid">
+            <div>
+              <span class="pill accent">Referência Oficial UFSM 2026 · ${ch.modalidadeCurto}</span>
+              <h3 class="titulo-cartao mt-6">${ch.curso} (${ch.campus})</h3>
+              <p class="texto-suave texto-pequeno">
+                ${
+                  c1.n > 0
+                    ? `1ª Chamada 2026: corte <strong>${fmt(c1.min, 1)} pts</strong> · média <strong>${fmt(c1.med, 2)} pts</strong> (${c1.n} classificado(s))${oral.n > 0 ? ` · Chamada Oral (Edital 012/2026): convocou +${oral.n} até <strong>${fmt(oral.min, 1)} pts</strong>` : ""}.`
+                    : `Sem classificados em ${ch.modalidadeCurto} na 1ª chamada de 2026 (${ch.oficial2026.vagasEdital2027 || 0} vaga(s) prevista(s) no Edital).`
+                }
+                Realize um simulado oficial abaixo para calcular sua posição estimada nas 3 listas.
+              </p>
+            </div>
+            <button type="button" class="botao-secundario botao-pequeno" id="btn-abrir-simulador-chances-topo">
+              Explorar listas e cenários →
+            </button>
+          </div>
+        </div>
+      `;
+      const btn = document.getElementById("btn-abrir-simulador-chances-topo");
+      if (btn) {
+        btn.addEventListener("click", () => {
+          alternarModo("perfil", { forcar: true });
+          const bAba = document.querySelector('.subaba-perfil[data-aba-perfil="analise_aprovacao"]');
+          if (bAba) bAba.click();
+        });
+      }
+      return;
+    }
+
+    const ultimo = estado.simulados[0];
+    const integrado120 = Boolean(ultimo.integrado) && (ultimo.totalValidas + (ultimo.anuladas || 0)) === 120;
+    const est = window.UFSMCore.estimarPontuacaoUFSM({
+      acertos: ultimo.acertos,
+      totalValidas: ultimo.totalValidas,
+      anuladas: ultimo.anuladas || 0,
+      notaRedacao: st.metaRedacao,
+      integrado120,
+      anoProva: ultimo.ano,
+    });
+    const analise = window.UFSMCore.analyzeAdmissionChances({
+      curso: st.curso,
+      modalidade: st.modalidade,
+      escoreFinal130: est.escoreFinal130,
+      escoreObjetivo120: est.escoreObjetivo120,
+      notaRedacao: est.notaRedacao,
+      eliminadoRedacao: est.eliminadoRedacao,
+    });
+
+    el.resumoAprovacaoSimuladosTopo.innerHTML = `
+      <div class="cartao resumo-simulados-banner mb-12">
+        <div class="resumo-simulados-banner-grid">
+          <div>
+            <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
+              <span class="pill accent">Último Simulado: UFSM ${ultimo.ano} • P${ultimo.prova}</span>
+              <span class="pill ${analise.cenarios.primeiraChamada.tom}">${analise.cenarios.primeiraChamada.selo}</span>
+            </div>
+            <h3 class="titulo-cartao mt-6">
+              Nota estimada: ${fmt(est.escoreFinal130, 1)} / 130 pts em ${analise.curso} (${analise.modalidadeCurto})
+            </h3>
+            <p class="texto-suave texto-pequeno">
+              ${ultimo.acertos}/${ultimo.totalValidas} válidas (${ultimo.aproveitamento}%) + Redação ${fmt(est.notaRedacao, 1)} ·
+              ${
+                analise.posicaoEstimada.posModalidadeMin
+                  ? `Posição estimada na modalidade em 2026: <strong>~${analise.posicaoEstimada.posModalidadeMin}º de ${analise.posicaoEstimada.totalQualificadosMod}</strong> qualificados.`
+                  : "Consulte o detalhamento completo das listas de convocação."
+              }
+            </p>
+          </div>
+          <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
+            <button type="button" class="botao-primario botao-pequeno" id="btn-reabrir-ultimo-sim-topo">
+              Abrir análise completa do último simulado
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    const btnReabrir = document.getElementById("btn-reabrir-ultimo-sim-topo");
+    if (btnReabrir) {
+      btnReabrir.addEventListener("click", () => exibirRelatorioSimulado(ultimo));
+    }
   }
 
   function iniciarSimulado() {
@@ -1812,12 +2271,13 @@
     const tempoFinal = estado.simulado.segundos;
     const questoesSimulado = [...estado.simulado.questoes];
     const respostasSimulado = { ...estado.simulado.respostas };
-    const { ano, prova, idioma } = estado.simulado;
+    const { ano, prova, integrado, idioma } = estado.simulado;
 
     let acertos = 0;
     let erros = 0;
     let anuladas = 0;
     const porMateria = new Map();
+    const porAssunto = new Map();
     const hoje = dataHojeISO();
 
     questoesSimulado.forEach((q) => {
@@ -1827,13 +2287,31 @@
       }
 
       if (!porMateria.has(q.materia)) {
-        porMateria.set(q.materia, { acertos: 0, total: 0 });
+        porMateria.set(q.materia, { acertos: 0, erros: 0, branco: 0, total: 0 });
       }
       const statMat = porMateria.get(q.materia);
       statMat.total += 1;
 
+      const chaveAssunto = `${q.materia}|||${q.assunto || "Geral"}`;
+      if (!porAssunto.has(chaveAssunto)) {
+        porAssunto.set(chaveAssunto, {
+          materia: q.materia,
+          assunto: q.assunto || "Geral",
+          acertos: 0,
+          erros: 0,
+          branco: 0,
+          total: 0,
+        });
+      }
+      const statAss = porAssunto.get(chaveAssunto);
+      statAss.total += 1;
+
       const marcada = respostasSimulado[q.id];
-      if (!marcada) return;
+      if (!marcada) {
+        statMat.branco += 1;
+        statAss.branco += 1;
+        return;
+      }
 
       const gabarito = String(q.gabarito || "").toLowerCase();
       const correta = marcada === gabarito;
@@ -1849,11 +2327,14 @@
       if (correta) {
         acertos += 1;
         statMat.acertos += 1;
+        statAss.acertos += 1;
         if (estado.cadernoErros[q.id] && !estado.cadernoErros[q.id].dominada) {
           registrarAcertoEmRevisao(q.id);
         }
       } else {
         erros += 1;
+        statMat.erros += 1;
+        statAss.erros += 1;
         registrarErroNoCaderno(q.id, hoje);
       }
     });
@@ -1863,12 +2344,34 @@
     const totalValidas = validas.length;
     const aproveitamento = totalValidas > 0 ? Math.round((acertos / totalValidas) * 100) : 0;
 
-    // Salvar no histórico de simulados
-    estado.simulados.unshift({
+    const porMateriaObj = {};
+    porMateria.forEach((val, mat) => {
+      porMateriaObj[mat] = val;
+    });
+    const porAssuntoLista = [...porAssunto.values()].map((item) => ({
+      ...item,
+      pct: item.total > 0 ? Math.round((item.acertos / item.total) * 100) : 0,
+    }));
+
+    const stUnif = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null;
+    const integrado120 = Boolean(integrado) && totalValidas + anuladas === 120;
+    const estOficial = window.UFSMCore
+      ? window.UFSMCore.estimarPontuacaoUFSM({
+          acertos,
+          totalValidas,
+          anuladas,
+          notaRedacao: stUnif ? stUnif.metaRedacao : 8.0,
+          integrado120,
+          anoProva: ano,
+        })
+      : { escoreObjetivo120: 0, escoreFinal130: 0 };
+
+    const novoRegistro = {
       idSimulado: `sim_${Date.now()}`,
       data: hoje,
       ano,
       prova,
+      integrado: Boolean(integrado),
       idioma,
       acertos,
       erros,
@@ -1877,86 +2380,1179 @@
       totalValidas,
       aproveitamento,
       tempoSegundos: tempoFinal,
-    });
+      escoreObjetivo120: estOficial.escoreObjetivo120,
+      escoreFinal130: estOficial.escoreFinal130,
+      porMateria: porMateriaObj,
+      porAssunto: porAssuntoLista,
+      respostas: respostasSimulado,
+    };
+
+    estado.simulados.unshift(novoRegistro);
     if (estado.simulados.length > 30) estado.simulados.pop();
     salvarSimulados();
 
-    // Encerrar modo simulado e mostrar tela de resultado
     estado.simulado.ativo = false;
     el.barraSimulado.classList.add("oculto");
+
+    document.dispatchEvent(
+      new CustomEvent("ufsm:simulado-finalizado", { detail: novoRegistro })
+    );
+
+    atualizarResumoGlobal();
+    exibirRelatorioSimulado(novoRegistro);
+  }
+
+  function reconstruirQuestoesDoSimulado(sim) {
+    if (!sim) return [];
+    const idm = sim.idioma === "espanhol" ? "espanhol" : "inglês";
+    const partesProva = String(sim.prova || "1").split("+");
+    const lista = [];
+    partesProva.forEach((p) => {
+      lista.push(...obterQuestoesExatasProva(sim.ano, p, idm));
+    });
+    return lista;
+  }
+
+  function exibirRelatorioSimulado(sim) {
+    if (!sim) return;
+    estado.relatorioSimuladoAtivo = sim;
+
+    el.barraSimulado.classList.add("oculto");
     el.secaoEstudo.classList.add("oculto");
+    if (el.secaoSimulados) el.secaoSimulados.classList.add("oculto");
+    el.secaoCaderno.classList.add("oculto");
+    el.secaoPerfil.classList.add("oculto");
     el.painelResultadoSimulado.classList.remove("oculto");
 
-    el.resultadoTitulo.textContent = `Resultado — ${ano} • Prova ${prova} (P${prova})`;
-    el.resultadoSubtitulo.textContent = `${totalValidas} questões válidas${anuladas > 0 ? ` · ${anuladas} anulada(s)` : ""} · Finalizado em ${formatarDataBR(hoje)}`;
+    const rotuloProva = String(sim.prova).includes("+")
+      ? `Vestibular Integrado (${sim.prova})`
+      : `Prova ${sim.prova} (P${sim.prova})`;
 
-    el.resAcertos.textContent = String(acertos);
-    el.resErros.textContent = String(erros);
-    el.resBranco.textContent = String(emBranco);
-    el.resAproveitamento.textContent = `${aproveitamento}%`;
-    el.resTempo.textContent = formatarTempo(tempoFinal);
+    el.resultadoTitulo.textContent = `Resultado — UFSM ${sim.ano} • ${rotuloProva}`;
+    el.resultadoSubtitulo.textContent = `${sim.totalValidas} questões válidas${sim.anuladas > 0 ? ` · ${sim.anuladas} anulada(s)` : ""} · Realizado em ${formatarDataBR(sim.data)}`;
 
-    // Barras por matéria
+    el.resAcertos.textContent = String(sim.acertos);
+    el.resErros.textContent = String(sim.erros);
+    el.resBranco.textContent = String(sim.emBranco ?? Math.max(0, sim.totalValidas - sim.acertos - sim.erros));
+    el.resAproveitamento.textContent = `${sim.aproveitamento}%`;
+    el.resTempo.textContent = formatarTempo(sim.tempoSegundos || 0);
+
+    // 1. Análise completa de Pontuação Oficial UFSM, Evolução e Chances nas 3 Listas 2026
+    if (el.resAnaliseAprovacaoContainer) {
+      const integrado120 =
+        (Boolean(sim.integrado) || String(sim.prova).includes("+")) &&
+        sim.totalValidas + (sim.anuladas || 0) === 120;
+      renderizarPainelAnaliseIngresso(el.resAnaliseAprovacaoContainer, {
+        prefixo: "simres",
+        contextoTitulo: `UFSM ${sim.ano} • ${rotuloProva}`,
+        acertos: sim.acertos,
+        totalValidas: sim.totalValidas,
+        anuladas: sim.anuladas || 0,
+        integrado120,
+        anoProva: sim.ano,
+        simAtual: sim,
+      });
+    }
+
+    // Reconstruir porMateria e porAssunto caso seja um simulado antigo salvo sem esses mapas
+    const questoesSimulado = reconstruirQuestoesDoSimulado(sim);
+    let porMateriaObj = sim.porMateria || null;
+    let porAssuntoLista = sim.porAssunto || null;
+
+    if ((!porMateriaObj || !porAssuntoLista) && questoesSimulado.length > 0 && sim.respostas) {
+      const mapMat = new Map();
+      const mapAss = new Map();
+      questoesSimulado.forEach((q) => {
+        if (ehAnulada(q)) return;
+        if (!mapMat.has(q.materia)) mapMat.set(q.materia, { acertos: 0, erros: 0, branco: 0, total: 0 });
+        const sm = mapMat.get(q.materia);
+        sm.total++;
+        const ch = `${q.materia}|||${q.assunto || "Geral"}`;
+        if (!mapAss.has(ch)) {
+          mapAss.set(ch, { materia: q.materia, assunto: q.assunto || "Geral", acertos: 0, erros: 0, branco: 0, total: 0 });
+        }
+        const sa = mapAss.get(ch);
+        sa.total++;
+        const m = sim.respostas[q.id];
+        if (!m) {
+          sm.branco++;
+          sa.branco++;
+        } else if (m.toLowerCase() === String(q.gabarito || "").toLowerCase()) {
+          sm.acertos++;
+          sa.acertos++;
+        } else {
+          sm.erros++;
+          sa.erros++;
+        }
+      });
+      porMateriaObj = Object.fromEntries(mapMat.entries());
+      porAssuntoLista = [...mapAss.values()].map((x) => ({
+        ...x,
+        pct: x.total > 0 ? Math.round((x.acertos / x.total) * 100) : 0,
+      }));
+    }
+
+    // 2. Diagnóstico de Conteúdos Dominados vs. Reforço Prioritário e Assuntos
+    if (el.resDiagnosticoConteudosContainer) {
+      renderizarDiagnosticoConteudos(el.resDiagnosticoConteudosContainer, {
+        porMateriaObj,
+        porAssuntoLista,
+        tituloEscopo: "neste simulado",
+      });
+    }
+
+    // 3. Barras por matéria
     el.resPorMateria.innerHTML = "";
-    [...porMateria.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0], "pt-BR"))
-      .forEach(([materia, dados]) => {
-        const pct = dados.total > 0 ? Math.round((dados.acertos / dados.total) * 100) : 0;
-        const linha = document.createElement("div");
-        linha.className = "linha-barra-materia";
-        linha.innerHTML = `
-          <div class="linha-barra-topo">
-            <strong>${materia}</strong>
-            <span>${dados.acertos}/${dados.total} (${pct}%)</span>
-          </div>
-          <div class="trilha-progresso">
-            <div class="preenchimento-progresso ${pct >= 70 ? "meta-atingida" : ""}" style="width: ${pct}%"></div>
-          </div>
-        `;
-        el.resPorMateria.appendChild(linha);
+    if (porMateriaObj && Object.keys(porMateriaObj).length > 0) {
+      Object.entries(porMateriaObj)
+        .sort((a, b) => a[0].localeCompare(b[0], "pt-BR"))
+        .forEach(([materia, dados]) => {
+          const pct = dados.total > 0 ? Math.round((dados.acertos / dados.total) * 100) : 0;
+          const linha = document.createElement("div");
+          linha.className = "linha-barra-materia";
+          linha.innerHTML = `
+            <div class="linha-barra-topo">
+              <strong>${materia}</strong>
+              <span>${dados.acertos}/${dados.total} (${pct}%)${dados.branco > 0 ? ` · ${dados.branco} em branco` : ""}</span>
+            </div>
+            <div class="trilha-progresso">
+              <div class="preenchimento-progresso ${pct >= 70 ? "meta-atingida" : ""}" style="width: ${pct}%"></div>
+            </div>
+          `;
+          el.resPorMateria.appendChild(linha);
+        });
+    } else {
+      el.resPorMateria.innerHTML = `<p class="texto-suave texto-pequeno">Detalhamento por matéria registrado a partir desta atualização.</p>`;
+    }
+
+    // 4. Grade clicável do gabarito detalhado
+    el.resGabaritoLista.innerHTML = "";
+    if (questoesSimulado.length > 0) {
+      const respMap = sim.respostas || null;
+      questoesSimulado.forEach((q) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "item-gabarito-simulado";
+
+        const num = formatarNumeroQuestao(q);
+        if (ehAnulada(q)) {
+          btn.classList.add("anulada");
+          btn.innerHTML = `<strong>${num}</strong><span>Anulada</span>`;
+        } else {
+          const marcada = respMap
+            ? respMap[q.id]
+            : estado.progresso[q.id]
+              ? estado.progresso[q.id].alternativa
+              : null;
+          const gab = String(q.gabarito || "").toUpperCase();
+          if (!marcada) {
+            btn.innerHTML = `<strong>${num}</strong><span>Em branco (Gab: ${gab})</span>`;
+          } else if (marcada.toUpperCase() === gab) {
+            btn.classList.add("acerto");
+            btn.innerHTML = `<strong>${num}</strong><span>✓ ${marcada.toUpperCase()}</span>`;
+          } else {
+            btn.classList.add("erro");
+            btn.innerHTML = `<strong>${num}</strong><span>✗ ${marcada.toUpperCase()} (Gab: ${gab})</span>`;
+          }
+        }
+
+        btn.addEventListener("click", () => {
+          estado.filtros.ano = String(q.ano);
+          estado.filtros.prova = String(q.prova);
+          estado.filtros.statusProva = "todas";
+          el.filtroAno.value = estado.filtros.ano;
+          atualizarOpcoesProvaDoAno();
+          el.filtroProva.value = estado.filtros.prova;
+          el.filtroStatusProva.value = "todas";
+          alternarModo("prova", { forcar: true, manterIdAtual: q.id });
+        });
+
+        el.resGabaritoLista.appendChild(btn);
+      });
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ------------------------------------------------------------------------
+     MÓDULO: ANÁLISE APROFUNDADA DE DESEMPENHO E CHANCES DE INGRESSO UFSM
+     Integra os 3 documentos oficiais do Vestibular UFSM 2026 + Edital 2027:
+       1) Lista Definitiva dos Classificados (1ª Chamada Regular)
+       2) Lista Definitiva de Suplentes (Aptos à Lista de Espera — desduplicada)
+       3) Classificados na Chamada Oral (Edital 012/2026 — Retificado)
+     Isola rigorosamente a modalidade selecionada (foco padrão: LB_PPI) e o curso.
+     ------------------------------------------------------------------------ */
+
+  let configSimuladorPerfil = {
+    fonte: "auto", // "auto" | "ultimo_sim" | "melhor_sim" | "banco_global" | "manual"
+    acertosManuais120: 72,
+  };
+
+  function escaparAttr(txt) {
+    return String(txt || "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function calcularEvolucaoSimulados(simAtual, notaRedacaoRef) {
+    if (!Array.isArray(estado.simulados) || estado.simulados.length === 0 || !window.UFSMCore) {
+      return null;
+    }
+    const serie = [...estado.simulados]
+      .slice(0, 8)
+      .reverse()
+      .map((s, idx) => {
+        const integ120 =
+          (Boolean(s.integrado) || String(s.prova).includes("+")) &&
+          s.totalValidas + (s.anuladas || 0) === 120;
+        const est = window.UFSMCore.estimarPontuacaoUFSM({
+          acertos: s.acertos,
+          totalValidas: s.totalValidas,
+          anuladas: s.anuladas || 0,
+          notaRedacao: notaRedacaoRef,
+          integrado120: integ120,
+          anoProva: s.ano,
+        });
+        return {
+          idSimulado: s.idSimulado,
+          ordem: idx + 1,
+          rotulo: `${s.ano} P${s.prova}`,
+          data: s.data,
+          aproveitamento: s.aproveitamento,
+          escoreFinal130: est.escoreFinal130,
+          atual: simAtual ? s.idSimulado === simAtual.idSimulado : idx === Math.min(7, estado.simulados.length - 1),
+        };
       });
 
-    // Grade clicável do gabarito detalhado
-    el.resGabaritoLista.innerHTML = "";
-    questoesSimulado.forEach((q) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "item-gabarito-simulado";
+    let anterior = null;
+    if (simAtual) {
+      const idxNoArray = estado.simulados.findIndex((x) => x.idSimulado === simAtual.idSimulado);
+      if (idxNoArray >= 0 && idxNoArray + 1 < estado.simulados.length) {
+        anterior = estado.simulados[idxNoArray + 1];
+      }
+    } else if (estado.simulados.length >= 2) {
+      anterior = estado.simulados[1];
+    }
 
-      const num = formatarNumeroQuestao(q);
-      if (ehAnulada(q)) {
-        btn.classList.add("anulada");
-        btn.innerHTML = `<strong>${num}</strong><span>Anulada</span>`;
-      } else {
-        const marcada = respostasSimulado[q.id];
-        const gab = String(q.gabarito || "").toUpperCase();
-        if (!marcada) {
-          btn.innerHTML = `<strong>${num}</strong><span>Em branco (Gab: ${gab})</span>`;
-        } else if (marcada.toUpperCase() === gab) {
-          btn.classList.add("acerto");
-          btn.innerHTML = `<strong>${num}</strong><span>✓ ${marcada.toUpperCase()}</span>`;
+    let deltaPts = null;
+    let deltaPct = null;
+    if (anterior) {
+      const alvo = simAtual || estado.simulados[0];
+      const estAt = window.UFSMCore.estimarPontuacaoUFSM({
+        acertos: alvo.acertos,
+        totalValidas: alvo.totalValidas,
+        anuladas: alvo.anuladas || 0,
+        notaRedacao: notaRedacaoRef,
+        integrado120: (Boolean(alvo.integrado) || String(alvo.prova).includes("+")) && alvo.totalValidas + (alvo.anuladas || 0) === 120,
+        anoProva: alvo.ano,
+      });
+      const estAnt = window.UFSMCore.estimarPontuacaoUFSM({
+        acertos: anterior.acertos,
+        totalValidas: anterior.totalValidas,
+        anuladas: anterior.anuladas || 0,
+        notaRedacao: notaRedacaoRef,
+        integrado120: (Boolean(anterior.integrado) || String(anterior.prova).includes("+")) && anterior.totalValidas + (anterior.anuladas || 0) === 120,
+        anoProva: anterior.ano,
+      });
+      deltaPts = Number((estAt.escoreFinal130 - estAnt.escoreFinal130).toFixed(1));
+      deltaPct = alvo.aproveitamento - anterior.aproveitamento;
+    }
+
+    const melhorNota130 = Math.max(...serie.map((x) => x.escoreFinal130));
+    return { serie, anterior, deltaPts, deltaPct, melhorNota130 };
+  }
+
+  function gerarTrilhaCandidatos2026HTML(analise) {
+    const fmt = window.UFSMCore.fmtPt;
+    const c1 = analise.oficial2026.chamada1;
+    const supl = analise.oficial2026.suplentes;
+    const oral = analise.oficial2026.chamadaOral;
+    const modCurto = analise.modalidadeCurto;
+
+    if (c1.n === 0 && supl.n === 0) {
+      return `
+        <p class="texto-suave texto-pequeno mt-8">
+          Não houve candidatos classificados nem suplentes habilitados em <strong>${modCurto}</strong> para este curso no Vestibular UFSM 2026.
+        </p>
+      `;
+    }
+
+    const chips = [];
+
+    // 1ª Chamada
+    const notasC1 = Array.isArray(c1.notas) ? c1.notas : [];
+    if (notasC1.length <= 12) {
+      notasC1.forEach((n, idx) => {
+        chips.push(`
+          <span class="chip-cand-2026 chip-cand-c1" title="Classificado(a) na 1ª Chamada Regular em ${modCurto}">
+            <strong>${idx + 1}º C1:</strong> ${fmt(n, 1)}
+          </span>
+        `);
+      });
+    } else {
+      chips.push(`<span class="chip-cand-2026 chip-cand-c1"><strong>1º C1:</strong> ${fmt(notasC1[0], 1)}</span>`);
+      chips.push(`<span class="chip-cand-2026 chip-cand-c1"><strong>Mediana C1:</strong> ${fmt(c1.mediana, 1)}</span>`);
+      chips.push(`<span class="chip-cand-2026 chip-cand-c1"><strong>${notasC1.length}º C1 (Corte):</strong> ${fmt(c1.min, 1)}</span>`);
+    }
+
+    // Mapear ordens de suplentes convocados na Chamada Oral (na própria cota ou em outra cota)
+    const mapaOralDireto = new Map();
+    (oral.convocados || []).forEach((cv) => mapaOralDireto.set(cv.ordemSupl, cv));
+    const mapaOralOutra = new Map();
+    (oral.emOutraMod || []).forEach((om) => mapaOralOutra.set(om.ordemSupl, om));
+
+    const notasSupl = Array.isArray(supl.notas) ? supl.notas : [];
+    if (notasSupl.length > 0) {
+      const limiteExibir = notasSupl.length <= 20 ? notasSupl.length : 10;
+      for (let i = 0; i < limiteExibir; i++) {
+        const ordem = i + 1;
+        const pts = notasSupl[i];
+        if (mapaOralDireto.has(ordem)) {
+          const cv = mapaOralDireto.get(ordem);
+          chips.push(`
+            <span class="chip-cand-2026 chip-cand-oral" title="Efetivamente classificado(a) na Chamada Oral (Edital 012/2026) na vaga ${cv.cotaPos}º de ${modCurto}">
+              <strong>✓ ${ordem}º Supl. (Oral):</strong> ${fmt(pts, 1)}
+            </span>
+          `);
+        } else if (mapaOralOutra.has(ordem)) {
+          const om = mapaOralOutra.get(ordem);
+          chips.push(`
+            <span class="chip-cand-2026 chip-cand-outra" title="Inscrito(a) em ${modCurto}, convocado(a) na Chamada Oral via modalidade concomitante ${om.modConvocada}">
+              <strong>↗ ${ordem}º Supl. (via ${om.modConvocada}):</strong> ${fmt(pts, 1)}
+            </span>
+          `);
         } else {
-          btn.classList.add("erro");
-          btn.innerHTML = `<strong>${num}</strong><span>✗ ${marcada.toUpperCase()} (Gab: ${gab})</span>`;
+          chips.push(`
+            <span class="chip-cand-2026 chip-cand-espera" title="Apto(a) à lista de espera em ${modCurto}, sem convocação registrada até o Edital 012/2026">
+              <strong>${ordem}º Supl.:</strong> ${fmt(pts, 1)}
+            </span>
+          `);
         }
       }
 
-      btn.addEventListener("click", () => {
-        estado.filtros.ano = String(q.ano);
-        estado.filtros.prova = String(q.prova);
-        estado.filtros.statusProva = "todas";
-        el.filtroAno.value = estado.filtros.ano;
-        atualizarOpcoesProvaDoAno();
-        el.filtroProva.value = estado.filtros.prova;
-        el.filtroStatusProva.value = "todas";
-        alternarModo("prova", { forcar: true, manterIdAtual: q.id });
-      });
+      // Se a lista de suplentes for longa, garantir que convocados em posições mais distantes (por abstenção) apareçam explicitamente
+      if (notasSupl.length > limiteExibir) {
+        (oral.convocados || []).forEach((cv) => {
+          if (cv.ordemSupl > limiteExibir) {
+            chips.push(`
+              <span class="chip-cand-2026 chip-cand-oral" title="Convocado(a) na Chamada Oral após abstenções de suplentes anteriores">
+                <strong>✓ ${cv.ordemSupl}º Supl. (Oral):</strong> ${fmt(cv.pts, 1)}
+              </span>
+            `);
+          }
+        });
+        chips.push(`
+          <span class="chip-cand-2026 chip-cand-espera">
+            … até <strong>${notasSupl.length}º Supl.:</strong> ${fmt(supl.min, 1)}
+          </span>
+        `);
+      }
+    }
 
-      el.resGabaritoLista.appendChild(btn);
+    return `
+      <div class="trilha-candidatos-2026-wrap mt-10">
+        <div class="trilha-candidatos-legenda">
+          <span><strong>Candidatos reais de ${modCurto} em 2026 (desduplicados por inscrição):</strong></span>
+          <span class="leg-item"><i class="dot-c1"></i>1ª Chamada</span>
+          <span class="leg-item"><i class="dot-oral"></i>Convocado Chamada Oral (Edital 012/2026)</span>
+          ${oral.nOutraMod > 0 ? `<span class="leg-item"><i class="dot-outra"></i>Absorvido em outra cota</span>` : ""}
+          <span class="leg-item"><i class="dot-espera"></i>Apto à Espera (não convocado)</span>
+        </div>
+        <div class="trilha-candidatos-chips">${chips.join("")}</div>
+      </div>
+    `;
+  }
+
+  function renderizarPainelAnaliseIngresso(container, opcoes = {}) {
+    if (!container || !window.UFSMCore) return;
+    const st = window.UFSMCore.loadUnifiedState();
+    const fmt = window.UFSMCore.fmtPt;
+    const prefixo = opcoes.prefixo || "analise";
+
+    const est = window.UFSMCore.estimarPontuacaoUFSM({
+      acertos: opcoes.acertos ?? 0,
+      totalValidas: opcoes.totalValidas ?? 40,
+      anuladas: opcoes.anuladas ?? 0,
+      notaRedacao: st.metaRedacao,
+      integrado120: Boolean(opcoes.integrado120),
+      anoProva: opcoes.anoProva || null,
     });
 
-    atualizarResumoGlobal();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const analise = window.UFSMCore.analyzeAdmissionChances({
+      curso: st.curso,
+      modalidade: st.modalidade,
+      escoreFinal130: est.escoreFinal130,
+      escoreObjetivo120: est.escoreObjetivo120,
+      notaRedacao: est.notaRedacao,
+      eliminadoRedacao: est.eliminadoRedacao,
+    });
+
+    const of = analise.oficial2026;
+    const c1 = of.chamada1;
+    const supl = of.suplentes;
+    const oral = of.chamadaOral;
+    const pos = analise.posicaoEstimada;
+    const cen = analise.cenarios;
+    const evo = opcoes.ocultarEvolucaoSimulados
+      ? null
+      : calcularEvolucaoSimulados(opcoes.simAtual || null, est.notaRedacao);
+
+    // Escala horizontal inteligente da régua comparativa (zoom na faixa útil de notas)
+    const referenciasNotas = [
+      est.escoreFinal130,
+      c1.min,
+      c1.med,
+      c1.max,
+      supl.min,
+      supl.max,
+      oral.min,
+      oral.max,
+    ].filter((v) => typeof v === "number" && !isNaN(v) && v > 0);
+
+    const minRef = referenciasNotas.length ? Math.min(...referenciasNotas) : 35;
+    const maxRef = referenciasNotas.length ? Math.max(...referenciasNotas) : 100;
+    const minEscala = Math.max(0, Math.floor((minRef - 8) / 5) * 5);
+    const maxEscala = Math.min(130, Math.ceil((maxRef + 8) / 5) * 5);
+    const amplitude = Math.max(15, maxEscala - minEscala);
+    const pctEscala = (valor) =>
+      Math.max(0, Math.min(100, ((valor - minEscala) / amplitude) * 100));
+
+    const pinAlunoLeft = pctEscala(est.escoreFinal130).toFixed(1);
+    const temFaixaC1 = c1.n > 0 && c1.min !== null && c1.max !== null;
+    const c1Left = temFaixaC1 ? pctEscala(c1.min).toFixed(1) : 0;
+    const c1Width = temFaixaC1 ? Math.max(1.2, pctEscala(c1.max) - pctEscala(c1.min)).toFixed(1) : 0;
+    const c1MedLeft = temFaixaC1 && c1.med !== null ? pctEscala(c1.med).toFixed(1) : null;
+
+    const temFaixaOral = oral.n > 0 && oral.min !== null && oral.max !== null;
+    const oralLeft = temFaixaOral ? pctEscala(oral.min).toFixed(1) : 0;
+    const oralWidth = temFaixaOral ? Math.max(1.0, pctEscala(oral.max) - pctEscala(oral.min)).toFixed(1) : 0;
+
+    const temFaixaSupl = supl.n > 0 && supl.min !== null && supl.max !== null;
+    const suplLeft = temFaixaSupl ? pctEscala(supl.min).toFixed(1) : 0;
+    const suplWidth = temFaixaSupl ? Math.max(1.0, pctEscala(supl.max) - pctEscala(supl.min)).toFixed(1) : 0;
+
+    const cursos = window.UFSMCore.listCourses();
+    const mods = Object.values(window.UFSMCore.MODALIDADES_META);
+
+    // Posição textual
+    let textoPosicaoMod = "Sem base de candidatos em 2026 nesta cota";
+    let subPosicaoMod = "O curso/modalidade não registrou classificados nem suplentes em 2026.";
+    if (pos.posModalidadeMin !== null) {
+      const faixaEmpate =
+        pos.temEmpate && pos.posModalidadeMax > pos.posModalidadeMin
+          ? `${pos.posModalidadeMin}º–${pos.posModalidadeMax}º`
+          : `~${pos.posModalidadeMin}º`;
+      textoPosicaoMod = `${faixaEmpate} de ${pos.totalQualificadosMod}`;
+      subPosicaoMod = `Entre os ${c1.n} classificado(s) da 1ª Chamada + ${supl.n} suplente(s) único(s) de ${analise.modalidadeCurto} em 2026${
+        pos.temEmpate ? ` (${pos.empatadosCount} empate(s) — desempate por Redação/Linguagens)` : ""
+      }.`;
+    }
+
+    // Explicação de vagas e migrações
+    let notaVagasEdital =
+      typeof of.vagasEdital2027 === "number"
+        ? `Edital UFSM prevê ${of.vagasEdital2027} vaga(s) diretas em ${analise.modalidadeCurto}`
+        : ` Modalidade ${analise.modalidadeCurto}`;
+    if (of.vagasMigradasParaCota > 0) {
+      notaVagasEdital += ` (+${of.vagasMigradasParaCota} absorvida(s) por migração de cotas em 2026)`;
+    } else if (of.vagasNaoPreenchidasNaCota > 0) {
+      notaVagasEdital += ` (${of.vagasNaoPreenchidasNaCota} vaga(s) migrou/aram por falta de habilitados em 2026)`;
+    }
+
+    // Gráfico comparativo de simulados
+    let htmlEvolucao = "";
+    if (evo && evo.serie.length > 0) {
+      const tetoGrafico = Math.max(
+        100,
+        c1.max || 0,
+        evo.melhorNota130 || 0,
+        c1.min || 0
+      );
+      const pctAlt = (v) => Math.max(6, Math.min(100, Math.round((v / Math.min(130, tetoGrafico + 8)) * 100)));
+      const altCorte1a = c1.min ? pctAlt(c1.min) : null;
+      const altCorteOral = oral.min ? pctAlt(oral.min) : null;
+
+      const deltaBadge =
+        evo.deltaPts !== null
+          ? `<span class="pill ${evo.deltaPts >= 0 ? "green" : "amber"}">
+               ${evo.deltaPts >= 0 ? "+" : ""}${fmt(evo.deltaPts, 1)} pt(s) vs. simulado anterior (${evo.deltaPct >= 0 ? "+" : ""}${evo.deltaPct}% acerto)
+             </span>`
+          : `<span class="pill">1º simulado registrado · Referência inicial criada</span>`;
+
+      htmlEvolucao = `
+        <div class="analise-evolucao-simulados mt-14">
+          <div class="cabecalho-secao-cartao" style="margin-bottom:8px">
+            <div>
+              <h4 class="subtitulo-analise">Evolução dos seus Simulados vs. Notas de Corte (${analise.modalidadeCurto})</h4>
+              <p class="texto-suave texto-pequeno">Pontuação estimada na escala oficial (0–130 pts) mantendo Redação de ${fmt(est.notaRedacao, 1)} pts.</p>
+            </div>
+            ${deltaBadge}
+          </div>
+          <div class="evo-barras-container">
+            ${altCorte1a !== null ? `<div class="evo-linha-corte evo-corte-c1" style="bottom:${altCorte1a}%" title="Corte 1ª Chamada 2026: ${fmt(c1.min, 1)} pts"><span>Corte 1ª Ch. (${fmt(c1.min, 1)})</span></div>` : ""}
+            ${altCorteOral !== null ? `<div class="evo-linha-corte evo-corte-oral" style="bottom:${altCorteOral}%" title="Menor nota Chamada Oral 2026: ${fmt(oral.min, 1)} pts"><span>Oral (${fmt(oral.min, 1)})</span></div>` : ""}
+            <div class="evo-colunas-grid">
+              ${evo.serie
+                .map((item) => {
+                  const h = pctAlt(item.escoreFinal130);
+                  const superaC1 = c1.min !== null && item.escoreFinal130 >= c1.min - 1e-6;
+                  const superaOral = oral.min !== null && item.escoreFinal130 >= oral.min - 1e-6;
+                  const corBarra = superaC1 ? "barra-evo-green" : superaOral ? "barra-evo-amber" : "barra-evo-accent";
+                  return `
+                    <div class="evo-coluna-item ${item.atual ? "evo-atual" : ""}" title="${item.rotulo} (${formatarDataBR(item.data)}): ${fmt(item.escoreFinal130, 1)} pts (${item.aproveitamento}%)">
+                      <span class="evo-coluna-nota">${fmt(item.escoreFinal130, 1)}</span>
+                      <div class="evo-coluna-trilha">
+                        <div class="evo-coluna-fill ${corBarra}" style="height:${h}%"></div>
+                      </div>
+                      <span class="evo-coluna-rotulo">${item.rotulo}</span>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    container.innerHTML = `
+      <div class="painel-analise-ufsm">
+        <!-- Topo e Seletores ao Vivo (Curso/Campus + Modalidade Isolada + Redação) -->
+        <div class="analise-ufsm-cabecalho">
+          <div>
+            <div class="flex-linha" style="gap:8px;flex-wrap:wrap;margin-bottom:4px">
+              <span class="pill accent">Análise Oficial UFSM 2026 · 3 Listas Cruzadas</span>
+              <span class="pill green">Modalidade isolada: ${analise.modalidadeCurto}</span>
+              <span class="pill">Campus ${analise.campus} · ${analise.turno}</span>
+              ${
+                analise.modalidade !== "LB_PPI"
+                  ? `<button type="button" class="botao-texto btn-focar-lbppi" id="${prefixo}-btn-lbppi" style="font-size:0.78rem">Alternar para LB_PPI →</button>`
+                  : ""
+              }
+            </div>
+            <h3>Perspectivas de Classificação e Convocação — ${analise.curso}</h3>
+            <p class="texto-suave texto-pequeno">
+              Comparação exclusiva com candidatos de <strong>${analise.modalidadeLabel}</strong> no mesmo curso e campus (sem misturar modalidades e sem dupla contagem de inscrições).
+            </p>
+          </div>
+        </div>
+
+        <div class="analise-controles-grid">
+          <div class="ufsm-goal-field">
+            <label for="${prefixo}-curso-input">Curso e Campus (${cursos.length} opções)</label>
+            <input id="${prefixo}-curso-input" list="ufsm-cursos-datalist" value="${escaparAttr(analise.curso)}" placeholder="Buscar curso...">
+          </div>
+          <div class="ufsm-goal-field">
+            <label for="${prefixo}-mod-select">Modalidade de Concorrência</label>
+            <select id="${prefixo}-mod-select">
+              ${mods.map((m) => `<option value="${m.id}" ${analise.modalidade === m.id ? "selected" : ""}>${m.label}</option>`).join("")}
+            </select>
+          </div>
+          <div class="ufsm-goal-field">
+            <label for="${prefixo}-red-range">
+              Nota de Redação simulada: <strong>${fmt(est.notaRedacao, 1)} / 10,0 pts</strong>
+              ${est.eliminadoRedacao ? `<span class="pill rose" style="margin-left:6px">Eliminado (&lt; 3,0)</span>` : ""}
+            </label>
+            <input id="${prefixo}-red-range" type="range" min="0.0" max="10.0" step="0.2" value="${est.notaRedacao.toFixed(1)}">
+          </div>
+        </div>
+
+        <!-- KPIs Principais: Escala Oficial 0-130 + Posição Estimada + Distância ao Corte -->
+        <div class="analise-kpis-grid">
+          <div class="analise-kpi-card kpi-destaque">
+            <span class="analise-kpi-rotulo">Pontuação Estimada (Escala Oficial UFSM)</span>
+            <div class="analise-kpi-valor">${fmt(est.escoreFinal130, 1)} <small>/ 130 pts</small></div>
+            <p class="analise-kpi-detalhe">
+              Objetiva: <strong>${fmt(est.escoreObjetivo120, 1)}/120</strong> + Redação: <strong>${fmt(est.notaRedacao, 1)}/10</strong>.<br>
+              <span>${est.descricaoMetodo}</span>
+            </p>
+          </div>
+
+          <div class="analise-kpi-card">
+            <span class="analise-kpi-rotulo">Posição Estimada em ${analise.modalidadeCurto} (Ref. 2026)</span>
+            <div class="analise-kpi-valor">${textoPosicaoMod}</div>
+            <p class="analise-kpi-detalhe">${subPosicaoMod}</p>
+          </div>
+
+          <div class="analise-kpi-card">
+            <span class="analise-kpi-rotulo">Referências de Corte em ${analise.modalidadeCurto} (2026)</span>
+            <div class="analise-kpi-valor">
+              ${c1.min !== null ? `${fmt(c1.min, 1)} <small>1ª Ch.</small>` : "—"}
+              ${oral.min !== null ? ` · <span class="cor-accent">${fmt(oral.min, 1)}</span> <small>Oral</small>` : ""}
+            </div>
+            <p class="analise-kpi-detalhe">
+              ${notaVagasEdital}.
+              ${c1.med !== null ? ` Média da 1ª Chamada: <strong>${fmt(c1.med, 2)} pts</strong>.` : ""}
+            </p>
+          </div>
+        </div>
+
+        <!-- Régua Visual da Concorrência UFSM 2026 na Modalidade -->
+        <div class="regua-concorrencia-card">
+          <div class="regua-topo">
+            <strong>Posição na Régua Histórica de ${analise.modalidadeCurto} (Escala ${minEscala} a ${maxEscala} pts)</strong>
+            <span class="texto-suave texto-pequeno">Sua estimativa: <strong>${fmt(est.escoreFinal130, 1)} pts</strong></span>
+          </div>
+          <div class="regua-trilha-outer">
+            <div class="regua-trilha">
+              ${temFaixaSupl ? `<div class="regua-faixa faixa-suplentes" style="left:${suplLeft}%;width:${suplWidth}%" title="Suplentes Aptos à Lista de Espera (${supl.n}): ${fmt(supl.min, 1)} a ${fmt(supl.max, 1)} pts"></div>` : ""}
+              ${temFaixaOral ? `<div class="regua-faixa faixa-oral" style="left:${oralLeft}%;width:${oralWidth}%" title="Convocados na Chamada Oral Edital 012/2026 (${oral.n}): ${fmt(oral.min, 1)} a ${fmt(oral.max, 1)} pts"></div>` : ""}
+              ${temFaixaC1 ? `<div class="regua-faixa faixa-c1" style="left:${c1Left}%;width:${c1Width}%" title="Classificados na 1ª Chamada (${c1.n}): ${fmt(c1.min, 1)} a ${fmt(c1.max, 1)} pts"></div>` : ""}
+              ${c1MedLeft !== null ? `<div class="regua-marcador-corte marcador-med" style="left:${c1MedLeft}%" title="Média 1ª Chamada: ${fmt(c1.med, 2)} pts"><span>Méd. ${fmt(c1.med, 1)}</span></div>` : ""}
+              <div class="regua-pino-estudante" style="left:${pinAlunoLeft}%" title="Sua estimativa: ${fmt(est.escoreFinal130, 1)} pts">
+                <span class="pino-bolinha"></span>
+                <span class="pino-rotulo">Você (${fmt(est.escoreFinal130, 1)})</span>
+              </div>
+            </div>
+            <div class="regua-escala-base">
+              <span>${minEscala} pts</span>
+              ${supl.min !== null ? `<span>Min. Espera: ${fmt(supl.min, 1)}</span>` : ""}
+              ${oral.min !== null ? `<span>Min. Oral: ${fmt(oral.min, 1)}</span>` : ""}
+              ${c1.min !== null ? `<span>Corte 1ª Ch.: ${fmt(c1.min, 1)}</span>` : ""}
+              <span>${maxEscala} pts</span>
+            </div>
+          </div>
+          ${gerarTrilhaCandidatos2026HTML(analise)}
+        </div>
+
+        <!-- Percurso Reconstruído pelas 3 Listas Oficiais de 2026 -->
+        <div class="percurso-listas-grid">
+          <div class="etapa-lista-card">
+            <span class="etapa-lista-num">1 · Quadro de Vagas (Edital)</span>
+            <strong>${typeof of.vagasEdital2027 === "number" ? `${of.vagasEdital2027} vaga(s) em ${analise.modalidadeCurto}` : "Cota Oficial"}</strong>
+            <p class="texto-suave texto-pequeno">
+              Curso oferta ${of.vagasTotalCursoEdital ?? "—"} vagas totais no vestibular.
+              ${
+                of.vagasMigradasParaCota > 0
+                  ? `Em 2026, ${analise.modalidadeCurto} recebeu +${of.vagasMigradasParaCota} vaga(s) migrada(s) de cotas sem inscritos habilitados.`
+                  : "Vagas seguem a Lei nº 14.723/2023 (item 10.3.1.8)."
+              }
+            </p>
+          </div>
+
+          <div class="etapa-lista-card">
+            <span class="etapa-lista-num">2 · 1ª Chamada Regular</span>
+            <strong>${c1.n} classificado(s)</strong>
+            <p class="texto-suave texto-pequeno">
+              ${
+                c1.n > 0
+                  ? `Notas de <strong>${fmt(c1.min, 1)}</strong> (corte) a <strong>${fmt(c1.max, 1)} pts</strong> (1º da cota), com média de <strong>${fmt(c1.med, 2)} pts</strong>.`
+                  : `Nenhum candidato classificado diretamente nesta modalidade na 1ª chamada de 2026.`
+              }
+            </p>
+          </div>
+
+          <div class="etapa-lista-card">
+            <span class="etapa-lista-num">3 · Aptos à Lista de Espera</span>
+            <strong>${supl.n} suplente(s) único(s)</strong>
+            <p class="texto-suave texto-pequeno">
+              ${
+                supl.n > 0
+                  ? `Faixa de <strong>${fmt(supl.max, 1)}</strong> a <strong>${fmt(supl.min, 1)} pts</strong> (desduplicados por inscrição). Estar nesta lista significa aptidão à espera, <em>não</em> convocação garantida.`
+                  : `Sem candidatos remanescentes na lista de espera desta modalidade em 2026.`
+              }
+            </p>
+          </div>
+
+          <div class="etapa-lista-card">
+            <span class="etapa-lista-num">4 · Chamada Oral (Edital 012/2026)</span>
+            <strong>${oral.n} convocado(s) na cota${oral.nOutraMod > 0 ? ` (+${oral.nOutraMod} noutra)` : ""}</strong>
+            <p class="texto-suave texto-pequeno">
+              ${
+                oral.n > 0
+                  ? `Avançou até o <strong>${oral.maxOrdemSupl}º suplente</strong> (${oral.maxCotaPos}º da cota · <strong>${fmt(oral.min, 1)} pts</strong>). ${
+                      oral.saltosAbstencao > 0
+                        ? `Houve ${oral.saltosAbstencao} ausência(s) na habilitação oral${oral.corteContinuo ? ` (corte contínuo sem faltas: ${fmt(oral.corteContinuo, 1)} pts)` : ""}.`
+                        : `Convocação contínua do 1º ao ${oral.maxOrdemSupl}º suplente.`
+                    }`
+                  : oral.nOutraMod > 0
+                    ? `Zero vagas diretas na cota, mas ${oral.nOutraMod} suplente(s) de ${analise.modalidadeCurto} ingressou(ram) via cota concomitante.`
+                    : `Nenhuma convocação registrada nesta modalidade na Chamada Oral de 2026.`
+              }
+            </p>
+          </div>
+        </div>
+
+        <!-- Avaliação dos 3 Cenários de Ingresso (Sem Probabilidades Inventadas) -->
+        <div class="cenarios-ingresso-grid">
+          <div class="cenario-card tom-${cen.primeiraChamada.tom}">
+            <div class="cenario-card-topo">
+              <span class="cenario-etapa-rotulo">Cenário A · 1ª Chamada Regular</span>
+              <span class="pill ${cen.primeiraChamada.tom}">${cen.primeiraChamada.selo}</span>
+            </div>
+            <p>${cen.primeiraChamada.resumo}</p>
+          </div>
+
+          <div class="cenario-card tom-${cen.chamadaOral.tom}">
+            <div class="cenario-card-topo">
+              <span class="cenario-etapa-rotulo">Cenário B · Chamada Oral (Edital 012/2026)</span>
+              <span class="pill ${cen.chamadaOral.tom === "neutral" ? "" : cen.chamadaOral.tom}">${cen.chamadaOral.selo}</span>
+            </div>
+            <p>${cen.chamadaOral.resumo}</p>
+          </div>
+
+          <div class="cenario-card tom-${cen.listaEspera.tom}">
+            <div class="cenario-card-topo">
+              <span class="cenario-etapa-rotulo">Cenário C · Lista de Espera (Suplentes)</span>
+              <span class="pill ${cen.listaEspera.tom === "neutral" ? "" : cen.listaEspera.tom}">${cen.listaEspera.selo}</span>
+            </div>
+            <p>${cen.listaEspera.resumo}</p>
+          </div>
+        </div>
+
+        ${htmlEvolucao}
+
+        <!-- Transparência Metodológica: Dados Oficiais x Estimativa x Limitações -->
+        <details class="transparencia-metodologica-box mt-12">
+          <summary>
+            <span>Transparência Metodológica: O que é dado oficial, o que é estimativa e limitações dos documentos</span>
+            <span class="pill">Ver critérios</span>
+          </summary>
+          <div class="transparencia-colunas">
+            <div>
+              <strong>1. Dados Oficiais (UFSM 2026 / Edital 2027)</strong>
+              <ul>
+                ${analise.transparencia.dadosOficiais.map((li) => `<li>${li}</li>`).join("")}
+              </ul>
+            </div>
+            <div>
+              <strong>2. Estimativas do Sistema</strong>
+              <ul>
+                ${analise.transparencia.estimativasSistema.map((li) => `<li>${li}</li>`).join("")}
+              </ul>
+            </div>
+            <div>
+              <strong>3. Limitações &amp; O que não pode ser determinado</strong>
+              <ul>
+                ${analise.transparencia.limitacoes.map((li) => `<li>${li}</li>`).join("")}
+              </ul>
+            </div>
+          </div>
+        </details>
+      </div>
+    `;
+
+    // Conectar controles interativos
+    const btnLbppi = document.getElementById(`${prefixo}-btn-lbppi`);
+    if (btnLbppi) {
+      btnLbppi.addEventListener("click", () => {
+        window.UFSMCore.saveUnifiedState({ modalidade: "LB_PPI" });
+        sincronizarAposMudancaObjetivo();
+      });
+    }
+
+    const inpCurso = document.getElementById(`${prefixo}-curso-input`);
+    if (inpCurso) {
+      inpCurso.addEventListener("change", () => {
+        const val = inpCurso.value.trim();
+        if (window.UFSMCore.getCursosCatalog()[val]) {
+          window.UFSMCore.saveUnifiedState({ curso: val });
+          sincronizarAposMudancaObjetivo();
+        }
+      });
+    }
+
+    const selMod = document.getElementById(`${prefixo}-mod-select`);
+    if (selMod) {
+      selMod.addEventListener("change", () => {
+        window.UFSMCore.saveUnifiedState({ modalidade: selMod.value });
+        sincronizarAposMudancaObjetivo();
+      });
+    }
+
+    const rngRed = document.getElementById(`${prefixo}-red-range`);
+    if (rngRed) {
+      rngRed.addEventListener("change", () => {
+        window.UFSMCore.saveUnifiedState({ metaRedacao: Number(rngRed.value) });
+        sincronizarAposMudancaObjetivo();
+      });
+    }
+  }
+
+  function sincronizarAposMudancaObjetivo() {
+    document.dispatchEvent(new CustomEvent("ufsm:perfil"));
+    renderizarPainelMetas();
+    atualizarAnalisesVisiveis();
+  }
+
+  function renderizarDiagnosticoConteudos(container, { porMateriaObj, porAssuntoLista, tituloEscopo = "nesta bateria" } = {}) {
+    if (!container) return;
+    if (!porAssuntoLista || porAssuntoLista.length === 0) {
+      container.innerHTML = "";
+      return;
+    }
+
+    const dominados = porAssuntoLista
+      .filter((a) => a.total > 0 && a.pct >= 75)
+      .sort((a, b) => b.pct - a.pct || b.total - a.total);
+    const consolidando = porAssuntoLista
+      .filter((a) => a.total > 0 && a.pct >= 50 && a.pct < 75)
+      .sort((a, b) => a.pct - b.pct);
+    const reforco = porAssuntoLista
+      .filter((a) => a.total > 0 && a.pct < 50)
+      .sort((a, b) => (b.erros + b.branco) - (a.erros + a.branco) || a.pct - b.pct);
+
+    // Matérias onde há mais pontos perdidos para recuperar
+    const alavancasMateria = Object.entries(porMateriaObj || {})
+      .map(([materia, d]) => ({
+        materia,
+        perdidos: (d.erros || 0) + (d.branco || 0),
+        acertos: d.acertos || 0,
+        total: d.total || 0,
+        pct: d.total > 0 ? Math.round((d.acertos / d.total) * 100) : 0,
+      }))
+      .filter((m) => m.perdidos > 0)
+      .sort((a, b) => b.perdidos - a.perdidos || a.pct - b.pct)
+      .slice(0, 5);
+
+    const renderItemAssunto = (item, mostrarAcaoReforco) => `
+      <div class="diag-assunto-item">
+        <div>
+          <strong>${item.materia} — ${item.assunto}</strong>
+          <span class="texto-suave texto-pequeno">
+            ${item.acertos}/${item.total} acerto(s) (${item.pct}%)${item.erros > 0 ? ` · ${item.erros} erro(s)` : ""}${item.branco > 0 ? ` · ${item.branco} em branco` : ""}
+          </span>
+        </div>
+        ${
+          mostrarAcaoReforco
+            ? `<button type="button" class="botao-secundario botao-pequeno btn-treinar-assunto-diag" data-materia="${escaparAttr(item.materia)}" data-assunto="${escaparAttr(item.assunto)}">
+                 Praticar assunto →
+               </button>`
+            : `<span class="pill green">${item.pct}%</span>`
+        }
+      </div>
+    `;
+
+    container.innerHTML = `
+      <div class="diagnostico-conteudos-painel">
+        <div class="cabecalho-secao-cartao">
+          <div>
+            <h3>Diagnóstico por Assunto e Prioridades para Subir Nota (${tituloEscopo})</h3>
+            <p class="texto-suave texto-pequeno">
+              Cada questão objetiva na UFSM vale <strong>1,0 ponto direto</strong> no escore final (0–130). Priorize os tópicos abaixo para ganhar posições reais na sua modalidade.
+            </p>
+          </div>
+        </div>
+
+        ${
+          alavancasMateria.length > 0
+            ? `
+          <div class="alavancas-pontos-strip mt-10">
+            <span class="alavanca-titulo">Maiores oportunidades de ganho imediato:</span>
+            <div class="alavancas-chips">
+              ${alavancasMateria
+                .map(
+                  (m) => `
+                <button type="button" class="chip-alavanca-mat" data-materia="${escaparAttr(m.materia)}" title="Estudar ${escaparAttr(m.materia)} ou fazer Prova de Domínio">
+                  <strong>${m.materia}:</strong> +${m.perdidos} pt(s) em jogo (${m.acertos}/${m.total}) →
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+          </div>
+        `
+            : ""
+        }
+
+        <div class="diag-tres-colunas mt-12">
+          <div class="diag-coluna diag-col-reforco">
+            <div class="diag-col-topo">
+              <span class="pill rose">Reforço Prioritário (&lt; 50%)</span>
+              <strong>${reforco.length} assunto(s)</strong>
+            </div>
+            <div class="diag-lista-assuntos">
+              ${
+                reforco.length > 0
+                  ? reforco.slice(0, 8).map((it) => renderItemAssunto(it, true)).join("")
+                  : `<p class="texto-suave texto-pequeno">Nenhum assunto abaixo de 50% ${tituloEscopo}!</p>`
+              }
+            </div>
+          </div>
+
+          <div class="diag-coluna diag-col-consolidando">
+            <div class="diag-col-topo">
+              <span class="pill amber">Em Consolidação (50–74%)</span>
+              <strong>${consolidando.length} assunto(s)</strong>
+            </div>
+            <div class="diag-lista-assuntos">
+              ${
+                consolidando.length > 0
+                  ? consolidando.slice(0, 8).map((it) => renderItemAssunto(it, true)).join("")
+                  : `<p class="texto-suave texto-pequeno">Nenhum assunto na faixa intermediária.</p>`
+              }
+            </div>
+          </div>
+
+          <div class="diag-coluna diag-col-dominados">
+            <div class="diag-col-topo">
+              <span class="pill green">Conteúdos Dominados (≥ 75%)</span>
+              <strong>${dominados.length} assunto(s)</strong>
+            </div>
+            <div class="diag-lista-assuntos">
+              ${
+                dominados.length > 0
+                  ? dominados.slice(0, 8).map((it) => renderItemAssunto(it, false)).join("")
+                  : `<p class="texto-suave texto-pequeno">Avance nos acertos para consolidar tópicos ≥ 75%.</p>`
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll(".btn-treinar-assunto-diag").forEach((btn) => {
+      btn.addEventListener("click", () => estudarAssunto(btn.dataset.materia, btn.dataset.assunto));
+    });
+    container.querySelectorAll(".chip-alavanca-mat").forEach((btn) => {
+      btn.addEventListener("click", () => estudarMateria(btn.dataset.materia));
+    });
+  }
+
+  /* ---------- Análise de Bloco / Questionário Filtrado no Modo Estudo ---------- */
+  function renderizarAnaliseBlocoAtual() {
+    if (!el.painelAnaliseBloco) return;
+    const respondidasLista = estado.questoesFiltradas.filter(
+      (q) => !ehAnulada(q) && Boolean(estado.progresso[q.id])
+    );
+    const totalValidasBloco = estado.questoesFiltradas.filter((q) => !ehAnulada(q)).length;
+
+    if (respondidasLista.length === 0) {
+      el.painelAnaliseBloco.innerHTML = `
+        <div class="analise-bloco-vazio">
+          <div>
+            <strong>Análise deste bloco de questões</strong>
+            <p class="texto-suave texto-pequeno">
+              Responda ao menos 1 questão neste filtro (${totalValidasBloco} questões válidas disponíveis) para visualizar o diagnóstico por matéria/assunto e a projeção na sua modalidade UFSM.
+            </p>
+          </div>
+          <button type="button" class="botao-texto" id="btn-fechar-analise-bloco">Fechar</button>
+        </div>
+      `;
+      const bf = document.getElementById("btn-fechar-analise-bloco");
+      if (bf) bf.addEventListener("click", () => el.painelAnaliseBloco.classList.add("oculto"));
+      return;
+    }
+
+    const mapMat = new Map();
+    const mapAss = new Map();
+    let acertos = 0;
+    let erros = 0;
+
+    respondidasLista.forEach((q) => {
+      const reg = estado.progresso[q.id];
+      if (!mapMat.has(q.materia)) mapMat.set(q.materia, { acertos: 0, erros: 0, branco: 0, total: 0 });
+      const sm = mapMat.get(q.materia);
+      sm.total++;
+
+      const ch = `${q.materia}|||${q.assunto || "Geral"}`;
+      if (!mapAss.has(ch)) {
+        mapAss.set(ch, { materia: q.materia, assunto: q.assunto || "Geral", acertos: 0, erros: 0, branco: 0, total: 0 });
+      }
+      const sa = mapAss.get(ch);
+      sa.total++;
+
+      if (reg && reg.correta) {
+        acertos++;
+        sm.acertos++;
+        sa.acertos++;
+      } else {
+        erros++;
+        sm.erros++;
+        sa.erros++;
+      }
+    });
+
+    const porMateriaObj = Object.fromEntries(mapMat.entries());
+    const porAssuntoLista = [...mapAss.values()].map((x) => ({
+      ...x,
+      pct: x.total > 0 ? Math.round((x.acertos / x.total) * 100) : 0,
+    }));
+    const pctBloco = Math.round((acertos / respondidasLista.length) * 100);
+
+    el.painelAnaliseBloco.innerHTML = `
+      <div class="analise-bloco-header">
+        <div>
+          <span class="pill accent">Diagnóstico do Questionário / Filtro Atual</span>
+          <strong style="margin-left:8px">${acertos} acerto(s) em ${respondidasLista.length} respondida(s) (${pctBloco}%) · Total no bloco: ${totalValidasBloco}q</strong>
+        </div>
+        <button type="button" class="botao-texto" id="btn-fechar-analise-bloco">Ocultar análise ×</button>
+      </div>
+      <div id="bloco-sub-diagnostico" class="mt-10"></div>
+      <div id="bloco-sub-ingresso" class="mt-12"></div>
+    `;
+
+    const bf = document.getElementById("btn-fechar-analise-bloco");
+    if (bf) bf.addEventListener("click", () => el.painelAnaliseBloco.classList.add("oculto"));
+
+    renderizarDiagnosticoConteudos(document.getElementById("bloco-sub-diagnostico"), {
+      porMateriaObj,
+      porAssuntoLista,
+      tituloEscopo: `nas ${respondidasLista.length} questões respondidas deste filtro`,
+    });
+
+    renderizarPainelAnaliseIngresso(document.getElementById("bloco-sub-ingresso"), {
+      prefixo: "bloco",
+      acertos,
+      totalValidas: respondidasLista.length,
+      anuladas: 0,
+      integrado120: false,
+      ocultarEvolucaoSimulados: true,
+    });
+  }
+
+  /* ---------- Sub-aba do Perfil: Simulador e Análise Completa de Aprovação ---------- */
+  function renderizarPainelPerfilAprovacao() {
+    const root = el.painelPerfilAnaliseAprovacao;
+    if (!root || !window.UFSMCore) return;
+
+    const temSimulados = estado.simulados.length > 0;
+    const statsBanco = calcularEstatisticas(estado.bancoQuestoes);
+    const temBanco = statsBanco.respondidas >= 5;
+
+    let fonteEfetiva = configSimuladorPerfil.fonte;
+    if (fonteEfetiva === "auto") {
+      fonteEfetiva = temSimulados ? "ultimo_sim" : temBanco ? "banco_global" : "manual";
+    } else if ((fonteEfetiva === "ultimo_sim" || fonteEfetiva === "melhor_sim") && !temSimulados) {
+      fonteEfetiva = temBanco ? "banco_global" : "manual";
+    }
+
+    let acertosBase = configSimuladorPerfil.acertosManuais120;
+    let totalValidasBase = 120;
+    let anuladasBase = 0;
+    let integrado120 = true;
+    let anoRef = 2026;
+    let simRef = null;
+    let descFonte = "";
+
+    if (fonteEfetiva === "ultimo_sim" && temSimulados) {
+      simRef = estado.simulados[0];
+      acertosBase = simRef.acertos;
+      totalValidasBase = simRef.totalValidas;
+      anuladasBase = simRef.anuladas || 0;
+      integrado120 = (Boolean(simRef.integrado) || String(simRef.prova).includes("+")) && totalValidasBase + anuladasBase === 120;
+      anoRef = simRef.ano;
+      descFonte = `Baseado no seu último simulado: UFSM ${simRef.ano} • P${simRef.prova} (${simRef.acertos}/${simRef.totalValidas} — ${simRef.aproveitamento}%).`;
+    } else if (fonteEfetiva === "melhor_sim" && temSimulados) {
+      simRef = [...estado.simulados].sort((a, b) => (b.aproveitamento || 0) - (a.aproveitamento || 0))[0];
+      acertosBase = simRef.acertos;
+      totalValidasBase = simRef.totalValidas;
+      anuladasBase = simRef.anuladas || 0;
+      integrado120 = (Boolean(simRef.integrado) || String(simRef.prova).includes("+")) && totalValidasBase + anuladasBase === 120;
+      anoRef = simRef.ano;
+      descFonte = `Baseado no seu melhor simulado: UFSM ${simRef.ano} • P${simRef.prova} (${simRef.acertos}/${simRef.totalValidas} — ${simRef.aproveitamento}%).`;
+    } else if (fonteEfetiva === "banco_global" && statsBanco.respondidas > 0) {
+      acertosBase = statsBanco.acertos;
+      totalValidasBase = statsBanco.respondidas;
+      anuladasBase = 0;
+      integrado120 = false;
+      descFonte = `Projeção proporcional a partir de todas as ${statsBanco.respondidas} questões que você já respondeu no banco (${statsBanco.acertos} acertos · ${statsBanco.aproveitamento}%).`;
+    } else {
+      fonteEfetiva = "manual";
+      acertosBase = Math.max(0, Math.min(120, Number(configSimuladorPerfil.acertosManuais120) || 72));
+      totalValidasBase = 120;
+      anuladasBase = 0;
+      integrado120 = true;
+      descFonte = `Simulação direta de acertos nas 120 questões objetivas (P1 + P2 + P3). Ajuste o controle ao lado para testar diferentes cenários.`;
+    }
+
+    root.innerHTML = `
+      <div class="cartao mb-12">
+        <div class="cabecalho-secao-cartao">
+          <div>
+            <h2 class="titulo-cartao">Análise Histórica de Classificação, Chamada Oral e Lista de Espera</h2>
+            <p class="texto-suave texto-pequeno">
+              Cruzamento integral da 1ª Chamada Regular, Lista Definitiva de Suplentes e Chamada Oral (Edital 012/2026) do Vestibular UFSM 2026.
+            </p>
+          </div>
+        </div>
+
+        <div class="fonte-simulacao-barra mt-10">
+          <div class="abas-rapidas-missoes" style="margin-bottom:8px">
+            <button type="button" class="aba-rapida-missao ${fonteEfetiva === "ultimo_sim" ? "ativa" : ""}" data-fonte="ultimo_sim" ${!temSimulados ? "disabled" : ""}>
+              Último Simulado ${temSimulados ? "" : "(nenhum)"}
+            </button>
+            <button type="button" class="aba-rapida-missao ${fonteEfetiva === "melhor_sim" ? "ativa" : ""}" data-fonte="melhor_sim" ${!temSimulados ? "disabled" : ""}>
+              Melhor Simulado
+            </button>
+            <button type="button" class="aba-rapida-missao ${fonteEfetiva === "banco_global" ? "ativa" : ""}" data-fonte="banco_global" ${statsBanco.respondidas === 0 ? "disabled" : ""}>
+              Desempenho Global (${statsBanco.respondidas}q)
+            </button>
+            <button type="button" class="aba-rapida-missao ${fonteEfetiva === "manual" ? "ativa" : ""}" data-fonte="manual">
+              Simulador de Acertos (/120)
+            </button>
+          </div>
+          ${
+            fonteEfetiva === "manual"
+              ? `
+            <div class="simulador-manual-linha">
+              <label for="perfil-sim-acertos-range">
+                Acertos simulados (P1 + P2 + P3): <strong id="perfil-sim-acertos-lbl">${acertosBase} / 120 questões</strong> (${Math.round((acertosBase / 120) * 100)}%)
+              </label>
+              <input type="range" id="perfil-sim-acertos-range" min="15" max="120" step="1" value="${acertosBase}">
+            </div>
+          `
+              : `<p class="texto-suave texto-pequeno">${descFonte}</p>`
+          }
+        </div>
+      </div>
+
+      <div id="perfil-analise-ingresso-inner"></div>
+    `;
+
+    root.querySelectorAll("[data-fonte]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        configSimuladorPerfil.fonte = btn.dataset.fonte;
+        renderizarPainelPerfilAprovacao();
+      });
+    });
+
+    const rngManual = document.getElementById("perfil-sim-acertos-range");
+    if (rngManual) {
+      rngManual.addEventListener("change", () => {
+        configSimuladorPerfil.acertosManuais120 = Number(rngManual.value);
+        renderizarPainelPerfilAprovacao();
+      });
+      rngManual.addEventListener("input", () => {
+        const lbl = document.getElementById("perfil-sim-acertos-lbl");
+        if (lbl) {
+          const v = Number(rngManual.value);
+          lbl.textContent = `${v} / 120 questões`;
+        }
+      });
+    }
+
+    renderizarPainelAnaliseIngresso(document.getElementById("perfil-analise-ingresso-inner"), {
+      prefixo: "perfilaprov",
+      acertos: acertosBase,
+      totalValidas: totalValidasBase,
+      anuladas: anuladasBase,
+      integrado120,
+      anoProva: anoRef,
+      simAtual: simRef,
+    });
+  }
+
+  function atualizarAnalisesVisiveis() {
+    if (
+      el.painelResultadoSimulado &&
+      !el.painelResultadoSimulado.classList.contains("oculto") &&
+      estado.relatorioSimuladoAtivo
+    ) {
+      exibirRelatorioSimulado(estado.relatorioSimuladoAtivo);
+    }
+    if (el.painelAnaliseBloco && !el.painelAnaliseBloco.classList.contains("oculto")) {
+      renderizarAnaliseBlocoAtual();
+    }
+    const abaPerfilAprov = document.getElementById("perfil-aba-analise-aprovacao");
+    if (abaPerfilAprov && !abaPerfilAprov.classList.contains("oculto")) {
+      renderizarPainelPerfilAprovacao();
+    }
+    if (el.secaoSimulados && !el.secaoSimulados.classList.contains("oculto")) {
+      renderizarResumoSimuladosTopo();
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -2378,28 +3974,52 @@
     if (estado.simulados.length === 0) {
       el.listaSimuladosPerfil.innerHTML = `
         <p class="texto-suave texto-pequeno">
-          Nenhum simulado finalizado ainda. Acesse "Estudar por prova" e clique em "Iniciar simulado".
+          Nenhum simulado finalizado ainda. Acesse "Simulados" ou "Estudar por prova" para iniciar um simulado oficial.
         </p>
       `;
       return;
     }
 
+    const fmt = window.UFSMCore ? window.UFSMCore.fmtPt : (n) => String(n);
+    const st = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : { metaRedacao: 8.0 };
+
     estado.simulados.slice(0, 10).forEach((sim) => {
+      const integ120 =
+        (Boolean(sim.integrado) || String(sim.prova).includes("+")) &&
+        sim.totalValidas + (sim.anuladas || 0) === 120;
+      const est = window.UFSMCore
+        ? window.UFSMCore.estimarPontuacaoUFSM({
+            acertos: sim.acertos,
+            totalValidas: sim.totalValidas,
+            anuladas: sim.anuladas || 0,
+            notaRedacao: st.metaRedacao,
+            integrado120: integ120,
+            anoProva: sim.ano,
+          })
+        : null;
+
       const linha = document.createElement("div");
       linha.className = "item-simulado-historico";
       linha.innerHTML = `
         <div>
           <strong>UFSM ${sim.ano} • P${sim.prova}</strong>
           <div class="texto-suave texto-pequeno">
-            ${formatarDataBR(sim.data)} · Tempo: ${formatarTempo(sim.tempoSegundos)}
+            ${formatarDataBR(sim.data)} · Tempo: ${formatarTempo(sim.tempoSegundos || 0)}
+            ${est ? ` · Est. UFSM: <strong>${fmt(est.escoreFinal130, 1)}/130 pts</strong>` : ""}
           </div>
         </div>
-        <div>
+        <div class="flex-linha" style="gap:8px">
           <span class="etiqueta ${sim.aproveitamento >= 70 ? "etiqueta-acerto" : "etiqueta-materia"}">
             ${sim.acertos}/${sim.totalValidas} (${sim.aproveitamento}%)
           </span>
+          <button type="button" class="botao-secundario botao-pequeno btn-abrir-analise-sim">
+            Ver análise
+          </button>
         </div>
       `;
+      linha
+        .querySelector(".btn-abrir-analise-sim")
+        .addEventListener("click", () => exibirRelatorioSimulado(sim));
       el.listaSimuladosPerfil.appendChild(linha);
     });
   }
@@ -2442,13 +4062,18 @@
 
   function exportarBackupJSON() {
     const pacote = {
-      versao: 1,
+      versao: 2,
       exportadoEm: new Date().toISOString(),
       perfil: estado.perfil,
       progresso: estado.progresso,
       cadernoErros: estado.cadernoErros,
       historicoDiario: estado.historicoDiario,
       simulados: estado.simulados,
+      objetivoUnificado: window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null,
+      gamificacao:
+        window.UFSMGamificacao && typeof window.UFSMGamificacao.exportarEstadoGamificacao === "function"
+          ? window.UFSMGamificacao.exportarEstadoGamificacao()
+          : null,
     };
 
     const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: "application/json" });
@@ -2493,6 +4118,17 @@
         salvarCadernoErros();
         salvarHistoricoDiario();
         salvarSimulados();
+
+        if (dados.objetivoUnificado && window.UFSMCore) {
+          window.UFSMCore.saveUnifiedState(dados.objetivoUnificado);
+        }
+        if (
+          dados.gamificacao &&
+          window.UFSMGamificacao &&
+          typeof window.UFSMGamificacao.importarEstadoGamificacao === "function"
+        ) {
+          window.UFSMGamificacao.importarEstadoGamificacao(dados.gamificacao);
+        }
 
         atualizarResumoGlobal();
         renderizarTelaPerfil();
@@ -2728,7 +4364,14 @@
       aplicarFiltros();
     });
 
-    // Progresso
+    // Progresso e Análise do Bloco Atual
+    if (el.btnAnalisarBloco) {
+      el.btnAnalisarBloco.addEventListener("click", () => {
+        if (!el.painelAnaliseBloco) return;
+        const abriu = !el.painelAnaliseBloco.classList.toggle("oculto");
+        if (abriu) renderizarAnaliseBlocoAtual();
+      });
+    }
     el.btnLimparFiltro.addEventListener("click", limparRespostasDoFiltro);
     el.btnZerarTudo.addEventListener("click", zerarTodoProgresso);
 
@@ -2804,7 +4447,7 @@
       atualizarExibicaoEnunciado(questao);
 
       let registroSalvo = null;
-      if (!estado.simulado.ativo && !ehAnulada(questao)) {
+      if (!estado.simulado.ativo && !emProvaDominioFechada() && !ehAnulada(questao)) {
         if (!(estado.revisaoCaderno.ativa && estado.revisaoCaderno.aguardandoResposta)) {
           registroSalvo = estado.progresso[questao.id] || null;
         }
@@ -2902,12 +4545,48 @@
     if (el.filtroAssunto) el.filtroAssunto.value = "todos";
     if (el.filtroAnoConteudo) el.filtroAnoConteudo.value = "todos";
     if (el.filtroStatusConteudo) el.filtroStatusConteudo.value = "todas";
-    alternarModo("conteudo");
+    alternarModo("conteudo", { forcar: true });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // Expõe o estado e utilitários de navegação para o módulo de gamificação
-  window.UFSM = { estado, estudarMateria, alternarModo, renderizarPainelMetas, atualizarResumoGlobal };
+  function estudarAssunto(materia, assunto) {
+    if (!materia) return;
+    estado.filtros.materia = materia;
+    estado.filtros.anoConteudo = "todos";
+    estado.filtros.statusConteudo = "todas";
+    if (el.filtroMateria) el.filtroMateria.value = materia;
+    popularFiltroAssuntos();
+    estado.filtros.assunto = assunto || "todos";
+    if (el.filtroAssunto) el.filtroAssunto.value = estado.filtros.assunto;
+    if (el.filtroAnoConteudo) el.filtroAnoConteudo.value = "todos";
+    if (el.filtroStatusConteudo) el.filtroStatusConteudo.value = "todas";
+    alternarModo("conteudo", { forcar: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function iniciarRevisaoHoje() {
+    const { paraHoje } = obterListasCaderno();
+    if (paraHoje.length > 0) {
+      abrirRevisaoCaderno(paraHoje.map((e) => e.questao.id));
+    } else {
+      alternarModo("caderno", { forcar: true });
+    }
+  }
+
+  // Expõe o estado e utilitários de navegação para o módulo de gamificação e análises
+  window.UFSM = {
+    estado,
+    estudarMateria,
+    estudarAssunto,
+    iniciarDesafioQuestoes,
+    iniciarRevisaoHoje,
+    alternarModo,
+    exibirRelatorioSimulado,
+    renderizarPainelMetas,
+    renderizarPainelPerfilAprovacao,
+    atualizarAnalisesVisiveis,
+    atualizarResumoGlobal,
+  };
 
   // Inicialização
   carregarDadosSalvos();

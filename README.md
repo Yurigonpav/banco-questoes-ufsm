@@ -36,10 +36,11 @@ Estudar para o **Vestibular da UFSM** fica muito mais eficiente quando você tre
 | :--- | :--- |
 | 📝 **Estudar por Prova** | Resolva as provas oficiais da UFSM (2023 a 2026 — Provas 1, 2 e 3) na íntegra, com gabarito e correção imediata. |
 | 📚 **Estudar por Conteúdo** | Filtre questões por matéria e assunto específico para reforçar exatamente os tópicos que mais caem ou que você tem mais dificuldade. |
-| ⏱️ **Simulados Cronometrados** | Treine gestão de tempo no ritmo real da prova e veja seu desempenho ao final. |
-| 🔁 **Caderno de Erros** | As questões que você errar vão direto para o seu caderno de revisão, com alertas do que revisar no dia. |
+| ⏱️ **Simulados Cronometrados** | Treine gestão de tempo no ritmo real da prova e receba diagnóstico completo por matéria, assunto e evolução histórica. |
+| 📊 **Chances de Aprovação (3 Listas 2026)** | Compare sua nota estimada (0–130 pts) com os resultados oficiais da **1ª Chamada**, **Chamada Oral (Edital 012/2026)** e **Lista de Espera** isolados na sua modalidade/cota nos 108 cursos da UFSM. |
+| 🔁 **Caderno de Erros** | As questões que você errar entram no ciclo de revisão espaçada (1, 7 e 30 dias), com alertas do que revisar no dia. |
 | 🎯 **Metas & Trilhas** | Escolha seu **curso e modalidade na UFSM**, visualize sua meta e organize sua trilha de estudos no painel integrado. |
-| 🏆 **Gamificação & Perfil** | Ganhe **XP**, suba de nível, mantenha sua **ofensiva diária (streak)** acesa e acompanhe a contagem regressiva para o Vestibular UFSM 2027. |
+| 🏆 **Gamificação Pedagógica** | Complete **missões diárias e semanais adaptativas**, **Provas de Domínio (5q)**, **Desafios Temáticos do Edital**, conquiste **24 medalhas** e proteja seu ritmo com o **Escudo de Constância**. |
 
 ---
 

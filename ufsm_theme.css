@@ -277,6 +277,38 @@ h1, h2, h3, h4,
   background: var(--header-bg);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  height: auto;
+  min-height: 62px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.cabecalho.navbar-topo .navbar-interna {
+  max-width: 1380px;
+  padding: 8px 18px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cabecalho.navbar-topo .navbar-abas {
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+}
+
+@media (max-width: 1360px) {
+  .cabecalho.navbar-topo .navbar-abas .aba-principal {
+    padding: 6px 9px;
+    font-size: 0.78rem;
+  }
+  .cabecalho.navbar-topo .navbar-direita {
+    gap: 6px;
+  }
+  .cabecalho.navbar-topo .nav-pill,
+  .cabecalho.navbar-topo .nav-countdown {
+    padding: 5px 9px;
+    font-size: 0.76rem;
+  }
 }
 
 .navbar-abas .aba-principal {
@@ -1651,5 +1683,1118 @@ input[type="number"]:focus {
   .alternativa-corpo {
     flex-direction: column;
     gap: 6px;
+  }
+}
+
+/* ==========================================================================
+   GAMIFICAÇÃO PEDAGÓGICA IMERSIVA & ANÁLISE DE INGRESSO UFSM (3 LISTAS 2026)
+   Visual editorial, maduro, acessível em Tema Claro e Tema Escuro
+   ========================================================================== */
+
+.mt-4 { margin-top: 4px; }
+.mt-6 { margin-top: 6px; }
+.mt-8 { margin-top: 8px; }
+.mt-10 { margin-top: 10px; }
+.mt-12 { margin-top: 12px; }
+.mt-14 { margin-top: 14px; }
+.mb-12 { margin-bottom: 12px; }
+
+.perfil-patamar-texto {
+  margin-top: 8px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--primary);
+  letter-spacing: 0.01em;
+}
+
+.pill-accent-suave {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+}
+
+/* Sub-abas rápidas (Gaveta de Missões e Fonte de Simulação) */
+.abas-rapidas-missoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.aba-rapida-missao {
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.aba-rapida-missao:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--text-0);
+}
+
+.aba-rapida-missao.ativa {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+.aba-rapida-missao:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* Cards de Missões Diárias e Semanais */
+.grade-missoes-2col {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.missao-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.missao-categoria-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+.missao-detalhe-texto {
+  font-size: 0.8rem;
+  color: var(--text-2);
+  line-height: 1.45;
+  margin: 4px 0 8px;
+}
+
+.icone-ok {
+  color: var(--cor-acerto) !important;
+}
+
+.btn-acao-missao {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-acao-missao:hover {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+/* Gaveta compacta de Domínio e Temáticos durante o estudo */
+.gaveta-dominio-destaque {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+}
+
+.grade-tematicos-compacta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card-tematico-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.card-tematico-mini > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.card-tematico-mini strong {
+  font-size: 0.86rem;
+  color: var(--text-0);
+}
+
+/* Barra de Desafio Ativo / Prova de Domínio */
+.barra-desafio-ativo {
+  border: 1.5px solid var(--primary-border);
+  background: var(--surface);
+  margin-bottom: 12px;
+}
+
+.desafio-ativo-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.desafio-ativo-topo.dominio-aprovado {
+  padding: 6px 2px;
+  border-left: 4px solid var(--cor-acerto);
+  padding-left: 12px;
+}
+
+.desafio-ativo-topo.dominio-reprovado {
+  padding: 6px 2px;
+  border-left: 4px solid var(--cor-erro);
+  padding-left: 12px;
+}
+
+/* Central Completa de Gamificação no Perfil */
+.gamif-hero-card {
+  background: linear-gradient(135deg, var(--primary-soft), var(--surface));
+  border-color: var(--primary-border);
+}
+
+.gamif-hero-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.gamif-escudo-card {
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+}
+
+.gamif-escudo-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+}
+
+/* Provas de Domínio por Disciplina */
+.grade-provas-dominio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card-prova-dominio {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.card-prova-dominio.dominada {
+  background: var(--cor-acerto-fundo);
+  border-color: var(--cor-acerto-borda);
+}
+
+.prova-dominio-topo,
+.prova-dominio-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Desafios Temáticos do Edital */
+.grade-desafios-tematicos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.card-desafio-tematico {
+  padding: 15px 16px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-desafio-tematico.tematico-completo {
+  border-color: var(--cor-acerto-borda);
+  background: var(--cor-acerto-fundo);
+}
+
+.tematico-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tematico-cabecalho h4 {
+  font-size: 0.96rem;
+  margin-top: 2px;
+}
+
+.tematico-marcos-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+
+.tematico-marcos-linha span {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.tematico-marcos-linha span.marco-ok {
+  color: var(--cor-acerto);
+  border-color: var(--cor-acerto-borda);
+  background: var(--cor-acerto-fundo);
+  font-weight: 600;
+}
+
+/* Objetivos de Longo Prazo até o Vestibular 2027 */
+.lista-marcos-longo-prazo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item-marco-longo {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.item-marco-longo.concluido {
+  border-color: var(--cor-acerto-borda);
+  background: var(--cor-acerto-fundo);
+}
+
+.marco-etapa-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.marco-etapa-badge.ok {
+  background: var(--cor-acerto);
+  border-color: var(--cor-acerto);
+  color: #FFFFFF;
+}
+
+.marco-longo-corpo {
+  flex: 1;
+  min-width: 0;
+}
+
+.marco-longo-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+
+/* Conquistas Categorizadas + Trilha Selo */
+.filtros-conquistas-categorias {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 12px 0 14px;
+}
+
+.chip-categoria-conquista {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chip-categoria-conquista span {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.chip-categoria-conquista.ativa {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.chip-categoria-conquista.ativa span {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.card-conquista.desbloqueada-safira {
+  background: var(--cor-acerto-fundo);
+  border-color: var(--cor-acerto-borda);
+}
+
+.conquista-topo-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.trilha-conquista-mini {
+  height: 5px;
+  margin: 6px 0 4px;
+}
+
+.selo-dominio-inline {
+  display: block;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--cor-acerto);
+  margin-top: 1px;
+}
+
+.btn-dominio-materia {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--primary-border);
+  background: var(--surface);
+  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-dominio-materia:hover {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+/* ==========================================================================
+   PAINEL DE ANÁLISE DE DESEMPENHO E CHANCES DE APROVAÇÃO (3 LISTAS 2026)
+   ========================================================================== */
+
+.resumo-simulados-banner {
+  border-left: 4px solid var(--primary);
+}
+
+.resumo-simulados-banner-grid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.painel-analise-ufsm {
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-hi);
+}
+
+.analise-ufsm-cabecalho h3 {
+  font-size: 1.08rem;
+  margin-bottom: 3px;
+}
+
+.analise-controles-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1.2fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  align-items: end;
+}
+
+.analise-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.analise-kpi-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.analise-kpi-card.kpi-destaque {
+  border-left: 4px solid var(--primary);
+  background: var(--surface);
+}
+
+.analise-kpi-rotulo {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-2);
+  margin-bottom: 4px;
+}
+
+.analise-kpi-valor {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--text-0);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.analise-kpi-valor small {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.analise-kpi-detalhe {
+  font-size: 0.79rem;
+  color: var(--text-1);
+  line-height: 1.45;
+  margin-top: 6px;
+}
+
+/* Régua Visual da Concorrência Histórica */
+.regua-concorrencia-card {
+  margin-top: 14px;
+  padding: 15px 16px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.regua-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+}
+
+.regua-trilha-outer {
+  margin-top: 26px;
+}
+
+.regua-trilha {
+  position: relative;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hi);
+}
+
+.regua-faixa {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 999px;
+  min-width: 6px;
+}
+
+.faixa-suplentes {
+  background: rgba(132, 148, 171, 0.28);
+  border: 1px dashed var(--border-hi);
+}
+
+.faixa-oral {
+  background: var(--cor-aviso-fundo);
+  border: 1.5px solid var(--cor-aviso-borda);
+  z-index: 2;
+}
+
+.faixa-c1 {
+  background: var(--cor-acerto-fundo);
+  border: 1.5px solid var(--cor-acerto-borda);
+  z-index: 3;
+}
+
+.regua-marcador-corte {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--cor-acerto);
+  z-index: 4;
+}
+
+.regua-marcador-corte span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 3px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--cor-acerto);
+  white-space: nowrap;
+}
+
+.regua-pino-estudante {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pino-bolinha {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2.5px solid var(--surface);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+.pino-rotulo {
+  position: absolute;
+  top: -24px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 0.71rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.regua-escala-base {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 0.74rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chips individuais dos candidatos de 2026 */
+.trilha-candidatos-2026-wrap {
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.trilha-candidatos-legenda {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: var(--text-2);
+  margin-bottom: 8px;
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dot-c1,
+.dot-oral,
+.dot-outra,
+.dot-espera {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.dot-c1 { background: var(--cor-acerto); }
+.dot-oral { background: var(--cor-aviso); }
+.dot-outra { background: var(--primary); }
+.dot-espera { background: var(--text-3); }
+
+.trilha-candidatos-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-cand-2026 {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-1);
+}
+
+.chip-cand-c1 {
+  background: var(--cor-acerto-fundo);
+  border-color: var(--cor-acerto-borda);
+  color: var(--cor-acerto);
+}
+
+.chip-cand-oral {
+  background: var(--cor-aviso-fundo);
+  border-color: var(--cor-aviso-borda);
+  color: var(--cor-aviso);
+}
+
+.chip-cand-outra {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+/* Funil das 4 Etapas Documentais */
+.percurso-listas-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.etapa-lista-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.etapa-lista-num {
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--primary);
+}
+
+.etapa-lista-card > strong {
+  font-size: 0.96rem;
+  color: var(--text-0);
+}
+
+/* 3 Cenários de Ingresso */
+.cenarios-ingresso-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.cenario-card {
+  padding: 14px 15px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top-width: 3px;
+}
+
+.cenario-card.tom-green { border-top-color: var(--cor-acerto); }
+.cenario-card.tom-amber { border-top-color: var(--cor-aviso); }
+.cenario-card.tom-rose { border-top-color: var(--cor-erro); }
+.cenario-card.tom-neutral { border-top-color: var(--border-hi); }
+
+.cenario-card-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.cenario-etapa-rotulo {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.cenario-card p {
+  font-size: 0.82rem;
+  color: var(--text-1);
+  line-height: 1.5;
+}
+
+/* Gráfico de Evolução dos Simulados */
+.analise-evolucao-simulados {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.subtitulo-analise {
+  font-size: 0.92rem;
+  color: var(--text-0);
+}
+
+.evo-barras-container {
+  position: relative;
+  height: 156px;
+  padding: 18px 132px 26px 10px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.evo-linha-corte {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed var(--border-hi);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.evo-linha-corte.evo-corte-c1 {
+  border-top-color: var(--cor-acerto);
+}
+
+.evo-linha-corte.evo-corte-oral {
+  border-top-color: var(--cor-aviso);
+}
+
+.evo-linha-corte span {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--cor-acerto);
+}
+
+.evo-linha-corte.evo-corte-oral span {
+  right: 6px;
+  left: auto;
+  bottom: auto;
+  top: 2px;
+  color: var(--cor-aviso);
+}
+
+.evo-colunas-grid {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  height: 100%;
+  position: relative;
+  z-index: 3;
+}
+
+.evo-coluna-item {
+  flex: 1;
+  max-width: 76px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.evo-coluna-nota {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-0);
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.evo-coluna-trilha {
+  width: 100%;
+  max-width: 38px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: var(--surface-subtle);
+  border-radius: 6px 6px 0 0;
+  overflow: hidden;
+}
+
+.evo-coluna-fill {
+  width: 100%;
+  border-radius: 6px 6px 0 0;
+  transition: height 0.25s ease;
+}
+
+.barra-evo-green { background: var(--cor-acerto); }
+.barra-evo-amber { background: var(--cor-aviso); }
+.barra-evo-accent { background: var(--primary); }
+
+.evo-coluna-item.evo-atual .evo-coluna-trilha {
+  outline: 2px solid var(--primary);
+}
+
+.evo-coluna-rotulo {
+  margin-top: 5px;
+  font-size: 0.72rem;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* Transparência Metodológica */
+.transparencia-metodologica-box {
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 11px 15px;
+}
+
+.transparencia-metodologica-box summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--text-1);
+  list-style: none;
+}
+
+.transparencia-metodologica-box summary::-webkit-details-marker {
+  display: none;
+}
+
+.transparencia-colunas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.79rem;
+  color: var(--text-1);
+}
+
+.transparencia-colunas strong {
+  display: block;
+  color: var(--text-0);
+  margin-bottom: 6px;
+}
+
+.transparencia-colunas ul {
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Diagnóstico de Conteúdos Dominados vs. Reforço por Assunto */
+.diagnostico-conteudos-painel {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.alavancas-pontos-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.alavanca-titulo {
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.alavancas-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chip-alavanca-mat {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: 0.77rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chip-alavanca-mat:hover {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.diag-tres-colunas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.diag-coluna {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.diag-col-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.diag-lista-assuntos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.diag-assunto-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.diag-assunto-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.diag-assunto-item strong {
+  font-size: 0.82rem;
+  color: var(--text-0);
+}
+
+/* Painel de Análise de Bloco no Modo Estudo */
+.painel-analise-bloco {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.analise-bloco-header,
+.analise-bloco-vazio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.simulador-manual-linha {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 460px;
+}
+
+/* Responsividade dos novos componentes */
+@media (max-width: 1040px) {
+  .percurso-listas-grid,
+  .grade-provas-dominio {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analise-controles-grid,
+  .analise-kpis-grid,
+  .cenarios-ingresso-grid,
+  .diag-tres-colunas,
+  .transparencia-colunas {
+    grid-template-columns: 1fr;
+  }
+  .gamif-hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .grade-missoes-2col,
+  .grade-desafios-tematicos,
+  .grade-tematicos-compacta,
+  .percurso-listas-grid,
+  .grade-provas-dominio {
+    grid-template-columns: 1fr !important;
   }
 }

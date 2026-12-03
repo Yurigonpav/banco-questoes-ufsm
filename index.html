@@ -215,6 +215,10 @@
           </div>
         </div>
 
+        <div id="res-analise-aprovacao-container" class="resultado-secao"></div>
+
+        <div id="res-diagnostico-conteudos-container" class="resultado-secao"></div>
+
         <div class="resultado-secao">
           <h3>Desempenho por matéria neste simulado</h3>
           <div id="res-por-materia" class="lista-barras-materia"></div>
@@ -231,16 +235,32 @@
            SEÇÃO DE ESTUDO (MODO 1: POR PROVA | MODO 2: POR CONTEÚDO)
            ================================================================ -->
       <div id="secao-estudo">
-        <!-- Faixa compacta de Missões Diárias durante o estudo (recolhida por padrão para não disputar atenção com a questão) -->
-        <section class="cartao faixa-missoes-estudo" id="faixa-missoes-estudo" aria-label="Missões diárias de hoje">
+        <!-- Barra de Desafio de Domínio / Desafio Temático ativo -->
+        <section id="barra-desafio-ativo" class="cartao barra-desafio-ativo oculto" aria-label="Desafio em andamento"></section>
+
+        <!-- Faixa compacta de Missões e Desafios durante o estudo (recolhida por padrão) -->
+        <section class="cartao faixa-missoes-estudo" id="faixa-missoes-estudo" aria-label="Missões e desafios ativos">
           <div class="faixa-missoes-topo">
             <div class="flex-linha">
-              <span class="pill">Missões de hoje</span>
-              <span class="texto-suave texto-pequeno" id="resumo-missoes-topo">Complete desafios diários para ganhar XP extra</span>
+              <span class="pill violet">Jornada de hoje</span>
+              <span class="texto-suave texto-pequeno" id="resumo-missoes-topo">Complete missões adaptativas e desafios de domínio</span>
+              <span class="pill oculto" id="badge-escudo-estudo" title="Escudos de Constância protegem sua ofensiva se você precisar pausar 1 dia"></span>
             </div>
-            <button type="button" class="botao-texto" id="btn-toggle-missoes-estudo">Ver missões</button>
+            <div class="flex-linha">
+              <button type="button" class="botao-texto" id="btn-abrir-central-missoes">Central de desafios →</button>
+              <button type="button" class="botao-texto" id="btn-toggle-missoes-estudo">Ver missões</button>
+            </div>
           </div>
-          <div id="grade-missoes-estudo" class="grade-missoes oculto"></div>
+          <div id="gaveta-missoes-estudo" class="gaveta-missoes-estudo oculto">
+            <div class="abas-rapidas-missoes" role="tablist">
+              <button type="button" class="aba-rapida-missao ativa" data-gaveta-missao="diarias">Diárias (Hoje)</button>
+              <button type="button" class="aba-rapida-missao" data-gaveta-missao="semanais">Semanais</button>
+              <button type="button" class="aba-rapida-missao" data-gaveta-missao="tematicos">Desafios Temáticos &amp; Domínio</button>
+            </div>
+            <div id="grade-missoes-estudo" class="grade-missoes"></div>
+            <div id="grade-semanais-estudo" class="grade-missoes oculto"></div>
+            <div id="grade-tematicos-estudo" class="oculto"></div>
+          </div>
         </section>
 
         <section class="cartao painel-filtros" id="painel-filtros" aria-label="Filtros de estudo">
@@ -310,6 +330,9 @@
               <button type="button" class="botao-primario botao-pequeno" id="btn-iniciar-simulado">
                 Iniciar simulado
               </button>
+              <button type="button" class="botao-secundario botao-pequeno" id="btn-analisar-bloco">
+                Análise deste bloco
+              </button>
               <button type="button" class="botao-texto" id="btn-limpar-filtro">
                 Limpar respostas deste filtro
               </button>
@@ -318,6 +341,8 @@
               </button>
             </div>
           </div>
+
+          <div id="painel-analise-bloco" class="painel-analise-bloco oculto"></div>
         </section>
 
         <!-- Aviso de revisão ativa vinda do Caderno de Erros -->
@@ -473,6 +498,7 @@
            SEÇÃO 2B: CATÁLOGO DE SIMULADOS OFICIAIS UFSM (POR ANO)
            ================================================================ -->
       <section id="secao-simulados" class="secao-modulo oculto" aria-label="Catálogo de Simulados Oficiais UFSM">
+        <div id="resumo-aprovacao-simulados-topo"></div>
         <div class="cartao">
           <div class="cabecalho-secao-cartao">
             <div>
@@ -694,7 +720,7 @@
                 <p id="status-perfil-salvo" class="texto-suave texto-pequeno"></p>
               </div>
 
-              <!-- Barra de XP e Nível -->
+              <!-- Barra de XP, Patamar Acadêmico e Nível -->
               <div class="perfil-xp-box">
                 <div class="perfil-xp-topo">
                   <span class="perfil-xp-nivel" id="perfil-pill-nivel">
@@ -706,17 +732,22 @@
                 <div class="trilha-progresso">
                   <div class="preenchimento-progresso" id="header-xp-barra" style="width: 0%"></div>
                 </div>
+                <div class="perfil-patamar-texto" id="perfil-titulo-academico">Ingressante na Trilha</div>
               </div>
 
-              <!-- Badges de Ofensiva, Conquistas e Contagem 2027 -->
+              <!-- Badges de Ofensiva, Escudo, Conquistas e Contagem 2027 -->
               <div class="perfil-badges-lista">
                 <div class="perfil-info-item pill-amber-suave">
                   <i data-lucide="flame" class="icone-lucide icone-sm"></i>
                   <span id="perfil-pill-streak">0 dias de ofensiva</span>
                 </div>
+                <div class="perfil-info-item pill-accent-suave" id="perfil-box-escudos" title="Protege sua ofensiva caso você precise pausar por 1 dia">
+                  <i data-lucide="shield" class="icone-lucide icone-sm"></i>
+                  <span id="perfil-pill-escudos">1 escudo de constância</span>
+                </div>
                 <div class="perfil-info-item pill-violet-suave">
                   <i data-lucide="award" class="icone-lucide icone-sm"></i>
-                  <span id="perfil-pill-conquistas">0/8 conquistas</span>
+                  <span id="perfil-pill-conquistas">0/24 conquistas</span>
                 </div>
                 <div class="perfil-info-item pill-green-suave">
                   <i data-lucide="calendar-clock" class="icone-lucide icone-sm"></i>
@@ -751,18 +782,26 @@
             <div class="barra-subabas-perfil-underline" role="tablist" aria-label="Seções do perfil">
               <button type="button" class="subaba-perfil ativa" data-aba-perfil="visao_geral" role="tab" aria-selected="true">
                 <i data-lucide="layout-dashboard" class="icone-lucide icone-sm"></i>
-                Visão geral e metas
+                Visão geral
+              </button>
+              <button type="button" class="subaba-perfil" data-aba-perfil="missoes_desafios" role="tab" aria-selected="false">
+                <i data-lucide="target" class="icone-lucide icone-sm"></i>
+                Missões &amp; Desafios
+              </button>
+              <button type="button" class="subaba-perfil" data-aba-perfil="analise_aprovacao" role="tab" aria-selected="false">
+                <i data-lucide="bar-chart-3" class="icone-lucide icone-sm"></i>
+                Chances de Aprovação
               </button>
               <button type="button" class="subaba-perfil" data-aba-perfil="trilha" role="tab" aria-selected="false">
                 <i data-lucide="compass" class="icone-lucide icone-sm"></i>
-                Trilha de estudo
+                Trilha de domínio
               </button>
               <button type="button" class="subaba-perfil" data-aba-perfil="conquistas" role="tab" aria-selected="false">
                 <i data-lucide="trophy" class="icone-lucide icone-sm"></i>
                 Conquistas
               </button>
               <button type="button" class="botao-secundario botao-pequeno btn-reabrir-guia" id="btn-reabrir-onboarding" title="Abrir configuração rápida e guia de funcionalidades do site">
-                Guia do site &amp; objetivo
+                Guia &amp; objetivo
               </button>
             </div>
 
@@ -843,20 +882,30 @@
               </div>
             </div>
 
+            <!-- SUBABA NOVA: CENTRAL DE MISSÕES, DESAFIOS TEMÁTICOS, DOMÍNIO E LONGO PRAZO -->
+            <div id="perfil-aba-missoes-desafios" class="secao-modulo oculto">
+              <div id="central-gamificacao-perfil"></div>
+            </div>
+
+            <!-- SUBABA NOVA: ANÁLISE COMPLETA DE CHANCES DE APROVAÇÃO (3 DOCUMENTOS 2026) -->
+            <div id="perfil-aba-analise-aprovacao" class="secao-modulo oculto">
+              <div id="painel-perfil-analise-aprovacao"></div>
+            </div>
+
             <!-- SUBABA 2: TRILHA DE ESTUDO POR MATÉRIA -->
             <div id="perfil-aba-trilha" class="secao-modulo oculto">
               <div class="cartao">
                 <div class="cabecalho-secao-cartao">
                   <div>
-                    <h2 class="titulo-cartao">Trilha de estudo por matéria</h2>
+                    <h2 class="titulo-cartao">Trilha de domínio por matéria</h2>
                     <p class="texto-suave texto-pequeno">
-                      Acompanhe seu domínio nas disciplinas do Vestibular UFSM e clique em "Estudar matéria" para praticar.
+                      Acompanhe seu aproveitamento e conquiste o <strong>Selo de Domínio Verificado (≥ 80%)</strong> realizando uma Prova de Domínio de 5 questões sem consulta imediata.
                     </p>
                   </div>
                   <div class="legenda-trilha">
                     <span class="pill rose">&lt; 30% • Reforço</span>
                     <span class="pill amber">30–70% • Evoluindo</span>
-                    <span class="pill green">&gt; 70% • Domínio</span>
+                    <span class="pill green">&gt; 70% • Forte</span>
                   </div>
                 </div>
                 <div id="grade-trilha-materias" class="grade-trilha-materias"></div>
@@ -868,13 +917,14 @@
               <div class="cartao">
                 <div class="cabecalho-secao-cartao">
                   <div>
-                    <h2 class="titulo-cartao">Galeria de conquistas</h2>
+                    <h2 class="titulo-cartao">Galeria de conquistas e marcos</h2>
                     <p class="texto-suave texto-pequeno">
-                      Desbloqueie medalhas conforme avança nos estudos, mantém sua ofensiva e supera suas metas.
+                      Recompensas vinculadas à consistência, revisão espaçada, superação de lacunas, simulados e domínio real do edital UFSM.
                     </p>
                   </div>
-                  <span class="pill violet" id="conquistas-contador-topo">0 de 8 desbloqueadas</span>
+                  <span class="pill violet" id="conquistas-contador-topo">0 de 24 desbloqueadas</span>
                 </div>
+                <div id="filtros-conquistas-categorias" class="filtros-conquistas-categorias"></div>
                 <div id="grade-conquistas" class="grade-conquistas"></div>
               </div>
             </div>
@@ -906,6 +956,7 @@
 
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="cursos_ufsm_2026.js"></script>
+  <script src="convocacoes_ufsm_2026.js"></script>
   <script src="ufsm_core.js"></script>
   <script src="questoes_data.js"></script>
   <script src="classificacao_data.js"></script>
