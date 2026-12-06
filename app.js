@@ -954,6 +954,8 @@
     el.painelResultadoSimulado.classList.add("oculto");
     el.barraSimulado.classList.add("oculto");
     estado.relatorioSimuladoAtivo = null;
+    // Saiu da tela de questão (ou vai recomeçá-la): remove as ferramentas de estudo
+    if (window.FerramentasQuestao) window.FerramentasQuestao.desmontar();
     if (el.painelAnaliseBloco) el.painelAnaliseBloco.classList.add("oculto");
 
     estado.modo = novoModo;
@@ -1428,6 +1430,7 @@
     if (lista.length === 0) {
       el.cartaoQuestao.classList.add("oculto");
       el.estadoVazio.classList.remove("oculto");
+      if (window.FerramentasQuestao) window.FerramentasQuestao.desmontar();
       return;
     }
 
@@ -1682,6 +1685,45 @@
       }
 
       el.listaAlternativas.appendChild(btn);
+    });
+
+    // As alternativas acabaram de ser recriadas: reaplica as ferramentas de estudo
+    montarFerramentasDaQuestao(questao);
+  }
+
+  /**
+   * Liga as ferramentas de estudo (eliminar alternativas e marcar a imagem)
+   * na questão que está na tela. Chamada sempre que as alternativas são
+   * desenhadas, o que cobre: abrir/trocar de questão, responder, refazer e
+   * alternar entre "recorte da prova" e "texto extraído".
+   * O idQuestao é o id da questão (ex.: "2023_p1_q01"), igual em todos os modos
+   * (prova, conteúdo, simulado, caderno de erros e prova de domínio).
+   */
+  function montarFerramentasDaQuestao(questao) {
+    if (!window.FerramentasQuestao || !questao) return;
+
+    // Escolhe a imagem que está visível: recorte completo ou 1ª figura do enunciado.
+    // O idImagem separa os desenhos de cada imagem (a mesma questão tem as duas).
+    let imagem = null;
+    let sufixoImagem = "";
+    if (estado.mostrarRecorte && questao.imagem_questao_completa) {
+      imagem = el.imgRecorteCompleto;
+      sufixoImagem = "|recorte";
+    } else {
+      imagem = el.qImagens.querySelector("img");
+      sufixoImagem = "|figura1";
+    }
+
+    // Questão anulada é só consulta: sem eliminar alternativas
+    const alternativas = ehAnulada(questao)
+      ? []
+      : el.listaAlternativas.querySelectorAll(".alternativa-btn");
+
+    window.FerramentasQuestao.montar({
+      idQuestao: questao.id,
+      idImagem: imagem ? questao.id + sufixoImagem : undefined,
+      elementoImagem: imagem || undefined,
+      elementosAlternativas: alternativas,
     });
   }
 
@@ -2416,6 +2458,8 @@
   function exibirRelatorioSimulado(sim) {
     if (!sim) return;
     estado.relatorioSimuladoAtivo = sim;
+    // Simulado terminou: remove as ferramentas de estudo (as marcações continuam salvas)
+    if (window.FerramentasQuestao) window.FerramentasQuestao.desmontar();
 
     el.barraSimulado.classList.add("oculto");
     el.secaoEstudo.classList.add("oculto");

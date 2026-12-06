@@ -3139,3 +3139,71 @@ h1, h2, h3, h4, .titulo-cartao, .marca h1, .missao-titulo, .trilha-materia-titul
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Ferramentas de estudo da questao (ferramentas_questao.js)
+   Eliminar alternativas + marcar a imagem. Funciona nos temas claro e escuro.
+   ========================================================================== */
+:root {
+  /* Cor de destaque das ferramentas: acompanha a cor de destaque do tema */
+  --fq-destaque: var(--accent, #14305f);
+}
+
+/* Abre espaco para o botao "X" nao ficar por cima do texto da alternativa */
+.alternativa-btn.fq-alternativa,
+.alternativa-btn:has(.fq-botao-eliminar) {
+  padding-right: 58px;
+}
+
+/* Questao ja respondida (alternativas travadas): nao ha mais o que eliminar */
+.alternativa-btn:disabled .fq-botao-eliminar {
+  display: none;
+}
+
+/* Borda do botao de eliminar visivel nos dois temas */
+.fq-botao-eliminar {
+  color: var(--cor-texto, inherit);
+  background: var(--cor-superficie, transparent);
+}
+
+/* Barra de ferramentas: usa as cores do site e quebra em varias linhas */
+.fq-barra {
+  color: var(--cor-texto, inherit);
+  padding: 8px;
+  border: 1px solid var(--cor-borda, rgba(127, 127, 127, 0.35));
+  border-radius: 10px;
+  background: var(--cor-superficie, transparent);
+}
+
+.fq-botao {
+  color: var(--cor-texto, inherit);
+}
+
+.fq-botao[aria-pressed="true"],
+.fq-botao--perigo {
+  color: #fff;
+}
+
+/* Celular: alvos de toque de pelo menos 44px */
+@media (max-width: 640px) {
+  .fq-botao {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .fq-cor {
+    width: 36px;
+    height: 36px;
+  }
+
+  .fq-botao-eliminar {
+    width: 40px;
+    height: 40px;
+    right: 8px;
+  }
+
+  .alternativa-btn.fq-alternativa,
+  .alternativa-btn:has(.fq-botao-eliminar) {
+    padding-right: 56px;
+  }
+}
