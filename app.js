@@ -239,6 +239,8 @@
     btnRefazer: document.getElementById("btn-refazer"),
     feedbackResposta: document.getElementById("feedback-resposta"),
     btnAnterior: document.getElementById("btn-anterior"),
+    btnEnviarRevisao: document.getElementById("btn-enviar-revisao"),
+    blocoEnviarRevisao: document.getElementById("bloco-enviar-revisao"),
     btnProxima: document.getElementById("btn-proxima"),
 
     // Caderno de Erros
@@ -555,6 +557,46 @@
       dominada: false,
     };
     salvarCadernoErros();
+  }
+
+  // Envia manualmente a questão atual para o Caderno de Erros (revisão posterior)
+  function enviarQuestaoParaRevisao(idQuestao) {
+    const atual = estado.cadernoErros[idQuestao];
+    if (atual && !atual.dominada) return false;
+    const hoje = dataHojeISO();
+    estado.cadernoErros[idQuestao] = {
+      dataUltimoErro: hoje,
+      proximaRevisao: hoje,
+      estagio: 0,
+      totalErros: atual ? atual.totalErros || 0 : 0,
+      totalRevisoes: atual ? atual.totalRevisoes || 0 : 0,
+      ultimaRevisao: atual ? atual.ultimaRevisao : null,
+      dominada: false,
+      manual: true,
+    };
+    salvarCadernoErros();
+    atualizarBadgeCaderno();
+    if (typeof renderizarCadernoDeErros === "function") renderizarCadernoDeErros();
+    return true;
+  }
+
+  function atualizarBotaoEnviarRevisao(questao) {
+    if (!el.btnEnviarRevisao) return;
+    const oculto =
+      !questao ||
+      estado.simulado.ativo ||
+      emProvaDominioFechada() ||
+      estado.revisaoCaderno.ativa ||
+      ehAnulada(questao);
+    el.blocoEnviarRevisao.classList.toggle("oculto", oculto);
+    if (oculto) return;
+    const item = estado.cadernoErros[questao.id];
+    const jaNaFila = Boolean(item && !item.dominada);
+    el.btnEnviarRevisao.classList.toggle("na-revisao", jaNaFila);
+    el.btnEnviarRevisao.setAttribute("aria-disabled", String(jaNaFila));
+    el.btnEnviarRevisao.textContent = jaNaFila
+      ? "✓ Na revisão (Caderno de Erros)"
+      : "🔖 Enviar para revisão";
   }
 
   function registrarAcertoEmRevisao(idQuestao) {
@@ -1502,6 +1544,7 @@
 
     el.btnAnterior.disabled = estado.indiceAtual === 0;
     el.btnProxima.disabled = estado.indiceAtual >= lista.length - 1;
+    atualizarBotaoEnviarRevisao(questao);
   }
 
   function renderizarTextoBase(questao) {
@@ -4519,6 +4562,14 @@
 
     el.btnResponder.addEventListener("click", responderQuestaoAtual);
     el.btnRefazer.addEventListener("click", refazerQuestaoAtual);
+
+    el.btnEnviarRevisao.addEventListener("click", () => {
+      const lista = estado.simulado.ativo ? estado.simulado.questoes : estado.questoesFiltradas;
+      const questao = lista[estado.indiceAtual];
+      if (!questao) return;
+      enviarQuestaoParaRevisao(questao.id);
+      atualizarBotaoEnviarRevisao(questao);
+    });
 
     el.btnAnterior.addEventListener("click", () => {
       if (estado.indiceAtual > 0) {

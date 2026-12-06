@@ -1453,6 +1453,18 @@ input[type="number"]:focus {
   color: var(--cor-texto-suave);
 }
 
+.questao-revisar-mais-tarde {
+  display: flex;
+  justify-content: center;
+  padding-top: 14px;
+}
+
+.questao-revisar-mais-tarde button.na-revisao {
+  color: var(--cor-sucesso, #0b6b4a);
+  border-color: currentColor;
+  cursor: default;
+}
+
 /* --------------------------------------------------------------------------
    Caderno de Erros
    -------------------------------------------------------------------------- */
