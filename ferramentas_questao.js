@@ -3,8 +3,8 @@
  * ----------------------------------------------------------------------------
  * Duas ferramentas de estudo para o banco de questões:
  *
- *   1. ELIMINAR ALTERNATIVAS: botão "✕" em cada alternativa que a deixa riscada
- *      (e "↩" para restaurar). Não seleciona a alternativa por engano.
+ *   1. ELIMINAR ALTERNATIVAS: botão com ícone de X em cada alternativa que a deixa riscada
+ *      (e ícone de seta para restaurar). Não seleciona a alternativa por engano.
  *
  *   2. MARCAR A IMAGEM DA QUESTÃO: marca-texto, caneta, borracha, linha reta
  *      (ótima para sublinhar), desfazer e limpar.
@@ -44,7 +44,7 @@
   const FERRAMENTAS = {
     marcaTexto: {
       rotulo: 'Marca-texto',
-      icone: '🖍️',
+      icone: 'marcaTexto',
       espessura: 0.024,
       espessuraMinimaPx: 12,
       dica: 'Arraste sobre o texto para destacar. Use "Linha reta" para sublinhar.',
@@ -56,7 +56,7 @@
     },
     caneta: {
       rotulo: 'Caneta',
-      icone: '✏️',
+      icone: 'caneta',
       espessura: 0.004,
       espessuraMinimaPx: 2,
       dica: 'Arraste para escrever ou circular algo na questão.',
@@ -68,7 +68,7 @@
     },
     borracha: {
       rotulo: 'Borracha',
-      icone: '🧽',
+      icone: 'borracha',
       dica: 'Toque ou arraste sobre um traço para apagá-lo.'
     }
   };
@@ -113,6 +113,43 @@
     } catch (erro) {
       // Armazenamento cheio ou bloqueado: o recurso segue funcionando, só não salva
     }
+  }
+
+  // ==========================================================================
+  // Ícones (SVG embutido, traço no estilo Lucide, herdam a cor do texto)
+  // ==========================================================================
+
+  const CAMINHOS_ICONES = {
+    marcaTexto: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+    caneta: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+    borracha: '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
+    linhaReta: '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>',
+    desfazer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+    limpar: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+    eliminar: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    restaurar: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>'
+  };
+
+  function criarIcone(nome) {
+    const espacoSvg = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(espacoSvg, 'svg');
+    svg.setAttribute('class', 'fq-icone');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = CAMINHOS_ICONES[nome] || '';
+    return svg;
+  }
+
+  // Troca o conteúdo do botão por "ícone + texto"
+  function definirConteudoDoBotao(botao, nomeIcone, texto) {
+    botao.textContent = '';
+    botao.appendChild(criarIcone(nomeIcone));
+    botao.appendChild(document.createTextNode(texto));
   }
 
   // ==========================================================================
@@ -200,6 +237,9 @@
       .fq-cor[aria-pressed="true"] { outline: 2px solid var(--fq-destaque, #14305f); outline-offset: 2px; }
       .fq-cor:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
 
+      .fq-icone { width: 1.2em; height: 1.2em; flex: none; }
+      .fq-botao-eliminar .fq-icone { width: 18px; height: 18px; }
+
       .fq-dica { flex-basis: 100%; margin: 0; font-size: 12px; opacity: .75; }
 
       /* ---------- Camada de desenho sobre a imagem ---------- */
@@ -246,7 +286,8 @@
       function atualizarAparencia() {
         const eliminada = letrasEliminadas.has(letra);
         alternativa.classList.toggle('fq-eliminada', eliminada);
-        botao.textContent = eliminada ? '↩' : '✕';
+        botao.textContent = '';
+        botao.appendChild(criarIcone(eliminada ? 'restaurar' : 'eliminar'));
         const texto = eliminada
           ? 'Restaurar alternativa ' + letra
           : 'Eliminar alternativa ' + letra;
@@ -536,7 +577,7 @@
       const botao = document.createElement('button');
       botao.type = 'button';
       botao.className = 'fq-botao';
-      botao.textContent = icone + ' ' + rotulo;
+      definirConteudoDoBotao(botao, icone, rotulo);
       botao.addEventListener('click', aoClicar);
       return botao;
     }
@@ -559,16 +600,16 @@
     const grupoCores = document.createElement('div');
     grupoCores.className = 'fq-grupo';
 
-    const botaoLinhaReta = criarBotao('📏', 'Linha reta', function () {
+    const botaoLinhaReta = criarBotao('linhaReta', 'Linha reta', function () {
       preferencias.linhaReta = !preferencias.linhaReta;
       atualizarInterface();
     });
 
     const grupoAcoes = document.createElement('div');
     grupoAcoes.className = 'fq-grupo';
-    const botaoDesfazer = criarBotao('↩', 'Desfazer', desfazer);
+    const botaoDesfazer = criarBotao('desfazer', 'Desfazer', desfazer);
 
-    const botaoLimpar = criarBotao('🗑️', 'Limpar tudo', function () {
+    const botaoLimpar = criarBotao('limpar', 'Limpar tudo', function () {
       // Pede confirmação com um segundo clique, para não perder as marcações sem querer
       if (!aguardandoConfirmacaoDeLimpar) {
         aguardandoConfirmacaoDeLimpar = true;
@@ -615,9 +656,11 @@
       botaoLimpar.disabled = tracos.length === 0;
 
       botaoLimpar.classList.toggle('fq-botao--perigo', aguardandoConfirmacaoDeLimpar);
-      botaoLimpar.textContent = aguardandoConfirmacaoDeLimpar
-        ? '🗑️ Clique para confirmar'
-        : '🗑️ Limpar tudo';
+      definirConteudoDoBotao(
+        botaoLimpar,
+        'limpar',
+        aguardandoConfirmacaoDeLimpar ? 'Clique para confirmar' : 'Limpar tudo'
+      );
     }
 
     function atualizarCores() {
