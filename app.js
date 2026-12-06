@@ -594,9 +594,9 @@
     const jaNaFila = Boolean(item && !item.dominada);
     el.btnEnviarRevisao.classList.toggle("na-revisao", jaNaFila);
     el.btnEnviarRevisao.setAttribute("aria-disabled", String(jaNaFila));
-    el.btnEnviarRevisao.textContent = jaNaFila
+    el.btnEnviarRevisao.innerHTML = jaNaFila
       ? "✓ Na revisão (Caderno de Erros)"
-      : "🔖 Enviar para revisão";
+      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>Enviar para revisão';
   }
 
   function registrarAcertoEmRevisao(idQuestao) {
