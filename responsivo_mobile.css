@@ -1,0 +1,1131 @@
+/* ==========================================================================
+   RESPONSIVIDADE MOBILE — Banco de Questões UFSM (index.html + medtrack.html)
+   --------------------------------------------------------------------------
+   Carregado DEPOIS de style.css e ufsm_theme.css.
+   Pontos de quebra: base (360px+) · 480px · 768px · 1024px
+
+   Organização:
+   1. Variáveis e base (mobile-first, vale para todas as larguras)
+   2. Componentes novos (menu, barra inferior, recolhíveis) — mobile-first
+   3. ≤ 767px: ajustes do index.html (cabeçalho, barra inferior, cartão da questão)
+   4. ≤ 767px: ajustes do medtrack.html (cabeçalho, topbar, painéis, modais)
+   5. ≥ 480px, ≥ 768px e ≥ 1024px: refinamentos
+   ========================================================================== */
+
+/* ===== RESPONSIVIDADE MOBILE ===== */
+
+/* --------------------------------------------------------------------------
+   1. Variáveis e base
+   -------------------------------------------------------------------------- */
+:root {
+  --altura-cabecalho-mobile: calc(52px + env(safe-area-inset-top, 0px));
+  --altura-barra-inferior: 64px;
+  --espaco-barra-inferior: calc(var(--altura-barra-inferior) + env(safe-area-inset-bottom, 0px));
+  --alvo-toque: 44px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: rgba(59, 130, 246, 0.18);
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* Foco visível em teclado e toque (todas as larguras) */
+:is(a, button, select, input, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 3px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Feedback de toque: o botão "afunda" levemente ao ser pressionado */
+:is(button, .botao-primario, .botao-secundario, .btn, .tab-btn, .aba-principal):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* --------------------------------------------------------------------------
+   2. Componentes novos (mobile-first)
+   -------------------------------------------------------------------------- */
+
+/* --- Botão de menu e painel do cabeçalho (index.html) --- */
+.botao-menu-mobile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--alvo-toque);
+  height: var(--alvo-toque);
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.botao-menu-mobile .icone-menu {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.painel-menu-mobile {
+  /* Sobreposição intencional: painel que flutua abaixo do cabeçalho */
+  position: absolute;
+  top: 100%;
+  left: 8px;
+  right: 8px;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 0 0 14px 14px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-hi, #bcc8da);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.35);
+}
+
+.painel-menu-mobile[hidden] {
+  display: none;
+}
+
+.painel-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: var(--alvo-toque);
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #d8e0ec);
+  background: var(--surface-soft, #f7f9fc);
+  color: var(--text-0, #141e30);
+  font: 600 1rem/1.3 var(--font-sans, system-ui, sans-serif);
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* --- Ícones e rótulos curtos das abas (só aparecem no mobile) --- */
+.aba-icone {
+  display: none;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aba-rotulo-curto {
+  display: none;
+}
+
+/* --- Seções recolhíveis (botão inserido por responsivo_mobile.js) --- */
+.recolhivel-botao {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--alvo-toque);
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hi, #bcc8da);
+  background: var(--surface, #ffffff);
+  color: var(--text-0, #141e30);
+  font: 600 0.95rem/1.2 var(--font-sans, system-ui, sans-serif);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recolhivel-botao::after {
+  content: "▾";
+  font-size: 1rem;
+  transition: transform 0.15s ease;
+}
+
+.recolhivel-botao[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+
+/* --- Lightbox com zoom por pinça (index.html) --- */
+.modal-imagem {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.modal-imagem img {
+  transform-origin: 0 0;
+  will-change: transform;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.modal-fechar {
+  width: var(--alvo-toque);
+  height: var(--alvo-toque);
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  z-index: 2;
+  border: 2px solid rgba(15, 23, 42, 0.55);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.modal-dica-zoom {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  font: 500 0.85rem/1.2 var(--font-sans, system-ui, sans-serif);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   3. Mobile (< 768px) — index.html
+   -------------------------------------------------------------------------- */
+@media (max-width: 767.98px) {
+
+  body {
+    font-size: 1rem;
+    line-height: 1.55;
+    padding-bottom: var(--espaco-barra-inferior);
+  }
+
+  /* ---- Cabeçalho compacto: logo + título + menu (linha 1) e chips (linha 2) ---- */
+  .cabecalho.navbar-topo {
+    height: auto;
+    min-height: 0;
+    padding: env(safe-area-inset-top, 0px) 0 0;
+  }
+
+  .cabecalho.navbar-topo .navbar-interna {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 8px;
+    flex-wrap: nowrap;
+    padding: 4px 12px 6px;
+  }
+
+  .cabecalho.navbar-topo .marca {
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .cabecalho.navbar-topo .marca-selo {
+    width: 38px;
+    height: 38px;
+  }
+
+  .cabecalho.navbar-topo .marca h1 {
+    font-size: 1.05rem;
+    white-space: normal;
+    line-height: 1.15;
+  }
+
+  /* Faixa fina de chips com rolagem horizontal interna */
+  .cabecalho.navbar-topo .navbar-direita {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cabecalho.navbar-topo .navbar-direita::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cabecalho.navbar-topo .navbar-direita > * {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .cabecalho.navbar-topo .nav-pill,
+  .cabecalho.navbar-topo .nav-countdown {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  /* O botão de tema vai para o painel do menu */
+  .cabecalho.navbar-topo .btn-tema-toggle {
+    display: none;
+  }
+
+  /* Área de toque ampliada do chip de nível (botão) sem aumentar a faixa */
+  .cabecalho.navbar-topo .nivel-pill {
+    position: relative;
+  }
+
+  .cabecalho.navbar-topo .nivel-pill::before {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  /* ---- Navegação principal: barra inferior fixa ---- */
+  .cabecalho.navbar-topo .navbar-abas {
+    /* Sobreposição intencional: barra de navegação fixa na base da tela */
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 8px;
+    overflow: visible;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--header-bg, #132a4e);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.25);
+  }
+
+  .cabecalho.navbar-topo .navbar-abas .aba-principal {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .cabecalho.navbar-topo .navbar-abas .aba-principal.ativa {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .cabecalho.navbar-topo .navbar-abas #link-medtrack,
+  .cabecalho.navbar-topo .navbar-abas .aba-rotulo-completo {
+    display: none;
+  }
+
+  .aba-icone,
+  .aba-rotulo-curto {
+    display: block;
+  }
+
+  /* Selo de contagem sobre o ícone da aba (sobreposição intencional) */
+  .cabecalho.navbar-topo .navbar-abas .contador-aba {
+    position: absolute;
+    top: 2px;
+    right: calc(50% - 22px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 0.7rem;
+    line-height: 18px;
+  }
+
+  .toast-stack {
+    bottom: calc(var(--espaco-barra-inferior) + 12px);
+  }
+
+  /* ---- Conteúdo ---- */
+  .container.principal,
+  .principal {
+    padding: 12px 8px 16px;
+  }
+
+  .cartao,
+  .faixa-missoes-estudo,
+  .painel-mapa,
+  .ufsm-goal-strip {
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  #aplicacao,
+  #secao-estudo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* O mapa de questões fica depois da questão: a questão aparece primeiro, sem rolar */
+  #secao-estudo > .cartao-questao {
+    order: 10;
+  }
+
+  #secao-estudo > #painel-mapa,
+  #secao-estudo > .recolhivel-botao[aria-controls="painel-mapa"] {
+    order: 20;
+  }
+
+  .cartao,
+  .ufsm-goal-strip,
+  .painel-mapa {
+    margin-bottom: 0;
+  }
+
+  /* Seções recolhíveis: o botão aparece e o conteúdo some até o toque */
+  .recolhivel-botao {
+    display: flex;
+  }
+
+  [data-recolhivel].recolhido {
+    display: none;
+  }
+
+  /* Faixa de missões: só o essencial */
+  .faixa-missoes-topo {
+    gap: 8px;
+  }
+
+  #resumo-missoes-topo {
+    display: none;
+  }
+
+  /* ---- Filtros e formulários: um campo por linha, rótulo acima ---- */
+  .grade-filtros,
+  .ufsm-goal-strip-grid,
+  .onboarding-form-grid,
+  .onboarding-etapas-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .campo-filtro,
+  .ufsm-goal-field,
+  .campo-filtro select,
+  .ufsm-goal-field select,
+  .ufsm-goal-field input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  select,
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  input[type="email"],
+  textarea,
+  .campo-select-sm {
+    min-height: var(--alvo-toque);
+    font-size: 1rem; /* 16px: evita o zoom automático do iPhone */
+  }
+
+  label,
+  .rotulo-campo {
+    font-size: 0.9rem;
+  }
+
+  /* ---- Botões: alvo de toque de 44px e espaçamento de 8px ---- */
+  .botao-primario,
+  .botao-secundario,
+  .botao-pequeno,
+  .botao-texto,
+  .botao-colapsar,
+  .subaba-caderno,
+  .subaba-perfil,
+  .aba-rapida-missao,
+  .item-mapa {
+    min-height: var(--alvo-toque);
+  }
+
+  .item-mapa {
+    min-width: var(--alvo-toque);
+  }
+
+  .grade-mapa {
+    gap: 8px;
+  }
+
+  .botao-primario,
+  .botao-secundario,
+  .botao-pequeno {
+    padding: 8px 14px;
+    font-size: 0.95rem;
+  }
+
+  .acoes-progresso,
+  .acoes-principais,
+  .resultado-acoes,
+  .simulado-controles,
+  .barra-resumo-filtro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .acoes-principais > *,
+  .resultado-acoes > * {
+    flex: 1 1 100%;
+  }
+
+  /* ---- Cartão da questão: sem caixas aninhadas ---- */
+  .cartao-questao {
+    padding: 12px;
+    gap: 12px;
+    border-radius: 12px;
+  }
+
+  .questao-cabecalho {
+    display: grid;
+    gap: 8px;
+    padding-bottom: 10px;
+  }
+
+  .questao-etiquetas {
+    gap: 6px;
+  }
+
+  .questao-etiquetas .pill {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    white-space: normal;
+    max-width: 100%;
+  }
+
+  .questao-controles-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .questao-controles-topo .botao-secundario {
+    flex: 1 1 auto;
+  }
+
+  .questao-subassunto {
+    margin: 0;
+    font-size: 0.9rem;
+  }
+
+  .bloco-texto-base {
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--border, #d8e0ec);
+    border-radius: 0;
+    padding-top: 10px;
+  }
+
+  .texto-base-cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 0 8px;
+    background: none;
+    border: 0;
+  }
+
+  /* Botões do cartão com o mesmo visual, a mesma altura e alinhados */
+  .texto-base-cabecalho > button,
+  .questao-controles-topo > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--alvo-toque);
+    padding: 8px 14px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    color: var(--text-0, #141e30);
+    background: var(--surface-soft, #f7f9fc);
+    border: 1px solid var(--border-hi, #bcc8da);
+    border-radius: 8px;
+  }
+
+  .texto-base-cabecalho > button {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .texto-base-corpo {
+    padding: 0;
+    font-size: 1rem;
+  }
+
+  .questao-enunciado,
+  .texto-base-corpo p,
+  .alternativa-btn,
+  .alternativa-texto {
+    font-size: 1rem;
+  }
+
+  /* Imagem da prova ocupa toda a largura útil, sem molduras redundantes */
+  .figura-questao {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  .figura-questao img,
+  .texto-base-corpo img,
+  .galeria-imagens img,
+  .tabela-periodica-corpo img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    padding: 0;
+    border-radius: 4px;
+  }
+
+  .figura-questao figcaption {
+    margin-top: 6px;
+    font-size: 0.8rem;
+  }
+
+  .bloco-tabela-periodica {
+    padding: 10px 12px;
+  }
+
+  /* ---- Alternativas ---- */
+  .lista-alternativas {
+    gap: 8px;
+  }
+
+  .alternativa-btn {
+    min-height: 56px;
+    padding: 12px 14px;
+  }
+
+  .alternativa-btn.fq-alternativa,
+  .alternativa-btn:has(.fq-botao-eliminar) {
+    padding-right: 60px;
+  }
+
+  /* Ferramentas de marca-texto/eliminação (classes criadas por ferramentas_questao.js) */
+  html .fq-botao {
+    min-height: var(--alvo-toque);
+    font-size: 0.9rem;
+  }
+
+  html .fq-barra {
+    gap: 8px;
+  }
+
+  html .fq-grupo {
+    gap: 8px;
+  }
+
+  html .fq-cor {
+    box-sizing: content-box;
+    width: 28px;
+    height: 28px;
+    padding: 8px;
+    border-width: 2px;
+    background-clip: content-box;
+  }
+
+  html .fq-botao-eliminar {
+    width: var(--alvo-toque);
+    height: var(--alvo-toque);
+    right: 8px;
+  }
+
+  /* ---- Rodapé da questão ---- */
+  .questao-rodape {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .questao-rodape .dica-teclado {
+    display: none;
+  }
+
+  .questao-rodape button {
+    width: 100%;
+  }
+
+  .questao-revisar-mais-tarde .botao-secundario {
+    width: 100%;
+  }
+
+  /* ---- Demais telas do index.html ---- */
+  .barra-simulado {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .cabecalho-secao-cartao,
+  .caderno-cabecalho,
+  .resultado-cabecalho,
+  .barra-revisao-caderno,
+  .barra-desafio-ativo,
+  .mapa-cabecalho {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .subabas-caderno,
+  .subabas-perfil {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tabela-rolavel,
+  .evo-barras-container {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  /* Subabas do perfil: faixa com rolagem horizontal interna (nunca da página) */
+  .barra-subabas-perfil-underline {
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .barra-subabas-perfil-underline::-webkit-scrollbar {
+    display: none;
+  }
+
+  .barra-subabas-perfil-underline > * {
+    flex: none;
+    white-space: nowrap;
+    min-height: var(--alvo-toque);
+  }
+
+  .btn-acao-missao {
+    min-height: var(--alvo-toque);
+    padding: 8px 14px;
+  }
+  /* Lightbox: imagem em tela cheia */
+  .modal-imagem {
+    padding: 0;
+  }
+
+  .modal-imagem img {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 100dvh;
+    object-fit: contain;
+    border-radius: 0;
+  }
+
+  .modal-redacao-caixa {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100dvh;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Mobile (< 768px) — medtrack.html
+   -------------------------------------------------------------------------- */
+@media (max-width: 767.98px) {
+
+  /* ---- Barra global: logo + título curto + atalho + tema (uma linha) ---- */
+  .ufsm-global-nav {
+    height: var(--altura-cabecalho-mobile);
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .ufsm-global-nav-inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .ufsm-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .ufsm-brand-crest {
+    width: 38px;
+    height: 38px;
+  }
+
+  .ufsm-brand-sub,
+  .ufsm-brand .titulo-completo,
+  .ufsm-mod-link .titulo-completo {
+    display: none;
+  }
+
+  .ufsm-brand .titulo-curto,
+  .ufsm-mod-link .titulo-curto {
+    display: inline;
+  }
+
+  .ufsm-brand-title {
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .ufsm-module-switch {
+    padding: 0;
+    background: none;
+    flex: none;
+  }
+
+  /* Só o atalho para o outro módulo; o módulo atual não precisa de botão */
+  .ufsm-mod-link.ativo {
+    display: none;
+  }
+
+  .ufsm-mod-link {
+    min-height: var(--alvo-toque);
+    padding: 6px 12px;
+    font-size: 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .ufsm-nav-actions .btn-tema-toggle {
+    min-width: var(--alvo-toque);
+    min-height: var(--alvo-toque);
+    justify-content: center;
+    padding: 0;
+  }
+
+  .ufsm-nav-actions .tema-rotulo {
+    display: none;
+  }
+
+  /* ---- Estrutura da página ---- */
+  .app-shell {
+    min-height: calc(100dvh - var(--altura-cabecalho-mobile));
+  }
+
+  .sidebar {
+    top: var(--altura-cabecalho-mobile);
+    height: calc(100dvh - var(--altura-cabecalho-mobile));
+    width: min(300px, 86vw);
+    left: calc(-1 * min(300px, 86vw) - 20px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .sidebar .nav-item {
+    min-height: var(--alvo-toque);
+    font-size: 1rem;
+  }
+
+  /* ---- Painel de Progresso: coluna única, sem sobreposição ---- */
+  .topbar {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .topbar-left {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .mobile-menu-btn {
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--alvo-toque);
+    height: var(--alvo-toque);
+    padding: 0;
+  }
+
+  .page-title {
+    font-size: 1.2rem;
+    line-height: 1.25;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .page-meta {
+    margin-top: 2px;
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Etiquetas em grade de 2 colunas; as duas primeiras (mais longas) ocupam a linha toda */
+  .topbar-right {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .topbar-right .pill {
+    min-height: 32px;
+    justify-content: center;
+    padding: 5px 10px;
+    font-size: 0.82rem;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .topbar-right .pill:nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+
+  /* ---- Conteúdo ---- */
+  .content {
+    padding: 12px 12px 32px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .grid,
+  .g-2,
+  .g-3,
+  .g-4,
+  .reverse-grid,
+  .countdown-grid {
+    gap: 10px;
+  }
+
+  /* minmax(0, 1fr) impede que gráficos/tabelas largos estiquem a coluna além da tela */
+  .g-2,
+  .g-3,
+  .g-4,
+  .reverse-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card,
+  .grid > * {
+    min-width: 0;
+  }
+
+  .countdown-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-val {
+    font-size: 1.5rem;
+  }
+
+  .card-sub,
+  .card p,
+  .card li,
+  td,
+  th {
+    font-size: 1rem;
+  }
+
+  .card-title {
+    font-size: 1.05rem;
+  }
+
+  /* ---- Botões, abas e campos ---- */
+  .btn,
+  .btn-sm,
+  .tab-btn {
+    min-height: var(--alvo-toque);
+    padding: 8px 14px;
+    font-size: 0.95rem;
+  }
+
+  .tabs {
+    gap: 8px;
+  }
+
+  .input,
+  .select,
+  .textarea,
+  .ufsm-goal-field input,
+  .ufsm-goal-field select {
+    min-height: var(--alvo-toque);
+    font-size: 1rem; /* 16px: evita o zoom automático do iPhone */
+  }
+
+  .field label,
+  .ufsm-goal-field label {
+    font-size: 0.9rem;
+  }
+
+  .field {
+    gap: 6px;
+  }
+
+  .range-slider {
+    min-height: var(--alvo-toque);
+  }
+
+  .q-map {
+    gap: 8px;
+  }
+
+  .q-dot {
+    width: var(--alvo-toque);
+    height: var(--alvo-toque);
+  }
+
+  .alt-btn {
+    min-height: 56px;
+    font-size: 1rem;
+  }
+
+  .check-item,
+  .chk-row {
+    min-height: var(--alvo-toque);
+    align-items: center;
+  }
+
+  .check-item input[type="checkbox"],
+  .chk-row input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+  }
+
+  .table-wrap,
+  .evo-svg-wrap {
+    max-width: 100%;
+  }
+
+  /* ---- Modais: quase tela cheia, respeitando áreas seguras ---- */
+  .modal-backdrop {
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .modal-box {
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+
+  .modal-head,
+  .modal-body,
+  .modal-foot {
+    padding: 14px;
+  }
+
+  .modal-head {
+    flex-wrap: wrap;
+  }
+
+  .modal-foot > * {
+    flex: 1 1 auto;
+  }
+
+  .toast-stack {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-width: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. Refinamentos por largura
+   -------------------------------------------------------------------------- */
+
+/* ≥ 480px: celulares grandes — filtros em duas colunas */
+@media (min-width: 480px) and (max-width: 767.98px) {
+  .grade-filtros,
+  .ufsm-goal-strip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .acoes-principais > *,
+  .resultado-acoes > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* ≥ 768px: tablet e desktop — esconde os componentes exclusivos do mobile */
+@media (min-width: 768px) {
+  .botao-menu-mobile,
+  .painel-menu-mobile,
+  .recolhivel-botao {
+    display: none !important;
+  }
+
+  .ufsm-brand .titulo-curto,
+  .ufsm-mod-link .titulo-curto {
+    display: none;
+  }
+}
+
+/* 768px–1023px: tablet — cabeçalho em duas linhas já existente, apenas aperta o espaço */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .cabecalho.navbar-topo .navbar-interna {
+    padding: 8px 16px;
+  }
+
+  .ufsm-module-switch {
+    flex: none;
+  }
+
+  .ufsm-brand-sub {
+    display: none;
+  }
+}
+
+/* Telas de toque maiores (tablet): alvos de 44px sem alterar o desktop com mouse */
+@media (min-width: 768px) and (pointer: coarse) {
+  .cabecalho.navbar-topo .navbar-abas .aba-principal,
+  .cabecalho.navbar-topo .nav-pill,
+  .botao-primario,
+  .botao-secundario,
+  .botao-pequeno,
+  .botao-texto,
+  .subaba-caderno,
+  .subaba-perfil,
+  .btn,
+  .btn-sm,
+  .tab-btn,
+  .nav-item,
+  .mobile-menu-btn,
+  .btn-tema-toggle,
+  .btn-acao-missao,
+  select,
+  input[type="text"],
+  input[type="number"] {
+    min-height: var(--alvo-toque);
+  }
+
+  .mobile-menu-btn {
+    min-width: var(--alvo-toque);
+  }
+}
+
+/* ≥ 1024px: desktop — nenhum ajuste; o layout original permanece */
+@media (min-width: 1024px) {
+  .modal-dica-zoom {
+    display: none;
+  }
+}
+
+/* Preferência por menos movimento */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

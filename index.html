@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Caderno de Questões — Vestibular UFSM</title>
   <script>
     (function () {
@@ -21,6 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="ufsm_theme.css">
+  <link rel="stylesheet" href="responsivo_mobile.css">
 </head>
 <body>
   <!-- Barra de navegação principal limpa (64px) -->
@@ -36,7 +37,12 @@
         </div>
       </div>
 
-      <!-- Centro: Abas principais -->
+      <!-- Botão de menu (somente mobile): abre o painel com os itens secundários -->
+      <button type="button" class="botao-menu-mobile" id="btn-menu-mobile" aria-expanded="false" aria-controls="painel-menu-mobile" aria-label="Abrir menu">
+        <svg class="icone-menu" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+      </button>
+
+      <!-- Centro: Abas principais (barra inferior no mobile) -->
       <nav class="navbar-abas" aria-label="Navegação principal" role="tablist">
         <button
           type="button"
@@ -46,7 +52,7 @@
           aria-selected="true"
           data-modo="prova"
         >
-          Estudar por prova
+          <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="aba-rotulo-completo">Estudar por prova</span><span class="aba-rotulo-curto">Prova</span>
         </button>
         <button
           type="button"
@@ -56,7 +62,7 @@
           aria-selected="false"
           data-modo="conteudo"
         >
-          Estudar por conteúdo
+          <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span class="aba-rotulo-completo">Estudar por conteúdo</span><span class="aba-rotulo-curto">Conteúdo</span>
         </button>
         <button
           type="button"
@@ -66,7 +72,7 @@
           aria-selected="false"
           data-modo="simulados"
         >
-          Simulados
+          <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg><span class="aba-rotulo-completo">Simulados</span><span class="aba-rotulo-curto">Simulados</span>
         </button>
         <button
           type="button"
@@ -76,7 +82,7 @@
           aria-selected="false"
           data-modo="caderno"
         >
-          Caderno de erros
+          <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg><span class="aba-rotulo-completo">Caderno de erros</span><span class="aba-rotulo-curto">Erros</span>
           <span class="contador-aba oculto" id="badge-revisao-hoje">0</span>
         </button>
         <button
@@ -87,7 +93,7 @@
           aria-selected="false"
           data-modo="perfil"
         >
-          Meu perfil
+          <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="aba-rotulo-completo">Meu perfil</span><span class="aba-rotulo-curto">Perfil</span>
           <span class="contador-aba contador-aba-violeta oculto" id="badge-conquistas">0</span>
         </button>
         <a href="medtrack.html" class="aba-principal" id="link-medtrack" title="Abrir Painel de Metas, Trilhas e Simulados">
@@ -130,6 +136,11 @@
         </button>
       </div>
     </div>
+    <!-- Painel do menu (somente mobile) -->
+    <div class="painel-menu-mobile" id="painel-menu-mobile" hidden>
+      <a href="medtrack.html" class="painel-menu-item">Metas &amp; Trilhas</a>
+      <button type="button" class="painel-menu-item" id="btn-menu-tema">Alternar tema claro/escuro</button>
+    </div>
   </header>
 
   <main class="container principal">
@@ -141,7 +152,7 @@
     <!-- Conteúdo principal -->
     <div id="aplicacao" class="oculto">
       <!-- Barra Unificada de Objetivo (Curso, Modalidade, Meta Exata vs Aproximada) -->
-      <section id="barra-objetivo-unificado" class="ufsm-goal-strip" aria-label="Objetivo ativo no Vestibular UFSM"></section>
+      <section id="barra-objetivo-unificado" class="ufsm-goal-strip" data-recolhivel="Objetivo e meta" aria-label="Objetivo ativo no Vestibular UFSM"></section>
 
       <!-- ================================================================
            BARRA DO SIMULADO CRONOMETRADO ATIVO
@@ -239,7 +250,7 @@
         <section id="barra-desafio-ativo" class="cartao barra-desafio-ativo oculto" aria-label="Desafio em andamento"></section>
 
         <!-- Faixa compacta de Missões e Desafios durante o estudo (recolhida por padrão) -->
-        <section class="cartao faixa-missoes-estudo" id="faixa-missoes-estudo" aria-label="Missões e desafios ativos">
+        <section class="cartao faixa-missoes-estudo" id="faixa-missoes-estudo" data-recolhivel="Missões de hoje" aria-label="Missões e desafios ativos">
           <div class="faixa-missoes-topo">
             <div class="flex-linha">
               <span class="pill violet">Jornada de hoje</span>
@@ -263,7 +274,7 @@
           </div>
         </section>
 
-        <section class="cartao painel-filtros" id="painel-filtros" aria-label="Filtros de estudo">
+        <section class="cartao painel-filtros" id="painel-filtros" data-recolhivel="Filtros" aria-label="Filtros de estudo">
           <!-- Filtros do Modo 1: Por prova -->
           <div id="filtros-prova" class="grade-filtros">
             <div class="campo-filtro">
@@ -357,7 +368,7 @@
         </section>
 
         <!-- Mapa rápido de navegação -->
-        <section class="cartao painel-mapa" id="painel-mapa" aria-label="Mapa de questões">
+        <section class="cartao painel-mapa" id="painel-mapa" data-recolhivel="Mapa de questões" aria-label="Mapa de questões">
           <div class="mapa-cabecalho">
             <span class="mapa-titulo" id="mapa-titulo">Caderno de prova — navegação</span>
             <div class="legenda-mapa" id="legenda-mapa">
@@ -971,5 +982,6 @@
   <script src="ferramentas_questao.js?v=2"></script>
   <script src="app.js"></script>
   <script src="gamificacao.js"></script>
+  <script src="responsivo_mobile.js"></script>
 </body>
 </html>
