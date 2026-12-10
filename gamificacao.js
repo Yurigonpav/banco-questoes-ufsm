@@ -2141,7 +2141,7 @@ const DATA_ALVO_VESTIBULAR =
     if (cursoInput) {
       cursoInput.addEventListener("change", () => {
         const val = cursoInput.value.trim();
-        if (window.UFSMCore.getCursosCatalog()[val]) {
+        if (window.UFSMCore.listCourses().includes(val)) {
           window.UFSMCore.saveUnifiedState({ curso: val });
           notificarAtualizacaoMetas();
           toast("ok", `Curso atualizado: ${val}`);

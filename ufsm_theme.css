@@ -2798,3 +2798,317 @@ input[type="number"]:focus {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* ==========================================================================
+   FLUXO PÓS-SIMULADO & ANÁLISE HISTÓRICA MULTI-ANO (2023–2026)
+   ========================================================================== */
+.pos-sim-redacao-card {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--primary-border);
+  margin-bottom: 14px;
+}
+
+.pos-sim-redacao-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pos-sim-redacao-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.pos-sim-redacao-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 190px;
+}
+
+.pos-sim-redacao-campo label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.pos-sim-redacao-campo input {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hi);
+  background: var(--surface-soft);
+  color: var(--text-0);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.pos-sim-redacao-campo input[aria-invalid="true"] {
+  border-color: var(--cor-erro);
+}
+
+.pos-sim-redacao-erro {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--cor-erro);
+}
+
+.alerta-eliminacao-redacao {
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: rgba(225, 29, 72, 0.1);
+  border: 1.5px solid var(--cor-erro);
+  color: var(--text-0);
+  margin-bottom: 14px;
+  font-size: 0.88rem;
+}
+
+.alerta-eliminacao-redacao strong {
+  color: var(--cor-erro);
+  display: block;
+  margin-bottom: 3px;
+}
+
+.hist-controles-4col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.hist-visao-geral-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.hist-kpi-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hist-kpi-rotulo {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-2);
+}
+
+.hist-kpi-valor {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-0);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-kpi-sub {
+  font-size: 0.77rem;
+  color: var(--text-2);
+  line-height: 1.35;
+}
+
+.hist-grafico-card {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.hist-grafico-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.hist-grafico-legenda {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: var(--text-1);
+}
+
+.hist-leg-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+
+.hist-leg-dot.aluno { background: var(--primary); }
+.hist-leg-dot.corte { background: var(--cor-aviso); }
+.hist-leg-dot.passou { background: var(--cor-acerto); }
+
+.hist-barras-anos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+}
+
+.hist-ano-col {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hist-ano-col-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hist-barras-par {
+  height: 128px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 8px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hist-barra-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  width: 44px;
+}
+
+.hist-barra-val {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-0);
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hist-barra-trilha {
+  width: 100%;
+  height: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px 6px 0 0;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.hist-barra-fill {
+  width: 100%;
+  border-radius: 5px 5px 0 0;
+  transition: height 0.25s ease;
+}
+
+.hist-barra-fill.aluno { background: var(--primary); }
+.hist-barra-fill.aluno.passou { background: var(--cor-acerto); }
+.hist-barra-fill.aluno.eliminado { background: var(--cor-erro); }
+.hist-barra-fill.corte { background: var(--cor-aviso); }
+
+.hist-barra-sub {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: var(--text-2);
+}
+
+.hist-tabela-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.hist-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.hist-tabela th,
+.hist-tabela td {
+  padding: 9px 11px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-tabela th {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-2);
+  background: var(--surface-soft);
+}
+
+.hist-tabela tr:last-child td {
+  border-bottom: none;
+}
+
+.hist-criterios-box {
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--text-1);
+}
+
+.hist-criterios-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 6px;
+}
+
+.aviso-estimativa-box {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: rgba(217, 119, 6, 0.09);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  color: var(--text-1);
+  font-size: 0.81rem;
+}
+
+@media (max-width: 960px) {
+  .hist-controles-4col,
+  .hist-visao-geral-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .hist-controles-4col,
+  .hist-visao-geral-grid {
+    grid-template-columns: 1fr;
+  }
+}

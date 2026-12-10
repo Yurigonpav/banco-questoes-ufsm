@@ -2265,22 +2265,56 @@
 
     const ultimo = estado.simulados[0];
     const integrado120 = Boolean(ultimo.integrado) && (ultimo.totalValidas + (ultimo.anuladas || 0)) === 120;
+    const redUltInfo = resolverEstadoRedacaoSim(ultimo, st);
     const est = window.UFSMCore.estimarPontuacaoUFSM({
       acertos: ultimo.acertos,
       totalValidas: ultimo.totalValidas,
       anuladas: ultimo.anuladas || 0,
-      notaRedacao: st.metaRedacao,
+      notaRedacao: redUltInfo.notaRedacao,
+      pularRedacao: redUltInfo.pulada || redUltInfo.pendente,
       integrado120,
       anoProva: ultimo.ano,
     });
+    const cursoAlvo = ultimo.cursoAnalise || st.curso;
+    const modAlvo = ultimo.modalidadeAnalise || st.modalidade;
+    const histResumo = window.UFSMCore.analisarChancesHistoricas({
+      curso: cursoAlvo,
+      modalidade: modAlvo,
+      anoReferencia: "todos",
+      escoreFinal130: est.escoreFinal130,
+      escoreObjetivo120: est.escoreObjetivo120,
+      notaRedacao: est.notaRedacao,
+      pularRedacao: est.apenasObjetiva,
+      eliminadoRedacao: est.eliminadoRedacao,
+    });
     const analise = window.UFSMCore.analyzeAdmissionChances({
-      curso: st.curso,
-      modalidade: st.modalidade,
+      curso: cursoAlvo,
+      modalidade: modAlvo,
       escoreFinal130: est.escoreFinal130,
       escoreObjetivo120: est.escoreObjetivo120,
       notaRedacao: est.notaRedacao,
       eliminadoRedacao: est.eliminadoRedacao,
     });
+
+    const badgePrincipal = est.apenasObjetiva
+      ? `<span class="pill amber">${redUltInfo.pendente ? "Redação pendente" : "Somente nota objetiva"}</span>`
+      : histResumo.visaoGeral.faixaGeral
+        ? `<span class="pill ${histResumo.visaoGeral.faixaGeral.tom}">${histResumo.visaoGeral.faixaGeral.rotulo} (${histResumo.visaoGeral.anosAprovadoCount}/${histResumo.visaoGeral.anosDisponiveisCount} anos)</span>`
+        : `<span class="pill ${analise.cenarios.primeiraChamada.tom}">${analise.cenarios.primeiraChamada.selo}</span>`;
+
+    const tituloNotaTopo = est.apenasObjetiva
+      ? `Nota objetiva: ${fmt(est.escoreObjetivo120, 1)} / 120 pts · ${histResumo.curso} (${histResumo.modalidadeCurto})`
+      : `Nota final: ${fmt(est.escoreFinal130, 1)} / 130 pts em ${histResumo.curso} (${histResumo.modalidadeCurto})`;
+
+    const detalheTopo = est.apenasObjetiva
+      ? `${ultimo.acertos}/${ultimo.totalValidas} válidas (${ultimo.aproveitamento}%) · Abra a análise para informar a redação e calcular a nota final.`
+      : `${ultimo.acertos}/${ultimo.totalValidas} válidas (${ultimo.aproveitamento}%) + Redação ${fmt(est.notaRedacao, 1)} · ${
+          est.eliminadoRedacao
+            ? `<strong class="cor-rose">Eliminado na Redação (&lt; 3,0 pts)</strong>`
+            : histResumo.visaoGeral.anosDisponiveisCount > 0
+              ? `Passaria em <strong>${histResumo.visaoGeral.anosAprovadoCount} de ${histResumo.visaoGeral.anosDisponiveisCount}</strong> edições históricas com dados nesta cota.`
+              : "Consulte o detalhamento completo das edições históricas."
+        }`;
 
     el.resumoAprovacaoSimuladosTopo.innerHTML = `
       <div class="cartao resumo-simulados-banner mb-12">
@@ -2288,19 +2322,10 @@
           <div>
             <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
               <span class="pill accent">Último Simulado: UFSM ${ultimo.ano} • P${ultimo.prova}</span>
-              <span class="pill ${analise.cenarios.primeiraChamada.tom}">${analise.cenarios.primeiraChamada.selo}</span>
+              ${badgePrincipal}
             </div>
-            <h3 class="titulo-cartao mt-6">
-              Nota estimada: ${fmt(est.escoreFinal130, 1)} / 130 pts em ${analise.curso} (${analise.modalidadeCurto})
-            </h3>
-            <p class="texto-suave texto-pequeno">
-              ${ultimo.acertos}/${ultimo.totalValidas} válidas (${ultimo.aproveitamento}%) + Redação ${fmt(est.notaRedacao, 1)} ·
-              ${
-                analise.posicaoEstimada.posModalidadeMin
-                  ? `Posição estimada na modalidade em 2026: <strong>~${analise.posicaoEstimada.posModalidadeMin}º de ${analise.posicaoEstimada.totalQualificadosMod}</strong> qualificados.`
-                  : "Consulte o detalhamento completo das listas de convocação."
-              }
-            </p>
+            <h3 class="titulo-cartao mt-6">${tituloNotaTopo}</h3>
+            <p class="texto-suave texto-pequeno">${detalheTopo}</p>
           </div>
           <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
             <button type="button" class="botao-primario botao-pequeno" id="btn-reabrir-ultimo-sim-topo">
@@ -2440,16 +2465,16 @@
 
     const stUnif = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null;
     const integrado120 = Boolean(integrado) && totalValidas + anuladas === 120;
-    const estOficial = window.UFSMCore
+    const estObjetivo = window.UFSMCore
       ? window.UFSMCore.estimarPontuacaoUFSM({
           acertos,
           totalValidas,
           anuladas,
-          notaRedacao: stUnif ? stUnif.metaRedacao : 8.0,
+          pularRedacao: true,
           integrado120,
           anoProva: ano,
         })
-      : { escoreObjetivo120: 0, escoreFinal130: 0 };
+      : { escoreObjetivo120: 0 };
 
     const novoRegistro = {
       idSimulado: `sim_${Date.now()}`,
@@ -2465,8 +2490,14 @@
       totalValidas,
       aproveitamento,
       tempoSegundos: tempoFinal,
-      escoreObjetivo120: estOficial.escoreObjetivo120,
-      escoreFinal130: estOficial.escoreFinal130,
+      escoreObjetivo120: estObjetivo.escoreObjetivo120,
+      notaRedacao: null,
+      redacaoStatus: "pendente", // "pendente" | "informada" | "pulada"
+      escoreFinal130: null,
+      eliminadoRedacao: false,
+      cursoAnalise: stUnif ? stUnif.curso : "Medicina",
+      modalidadeAnalise: stUnif ? stUnif.modalidade : "LB_PPI",
+      anoReferenciaAnalise: "todos",
       porMateria: porMateriaObj,
       porAssunto: porAssuntoLista,
       respostas: respostasSimulado,
@@ -2531,6 +2562,7 @@
         sim.totalValidas + (sim.anuladas || 0) === 120;
       renderizarPainelAnaliseIngresso(el.resAnaliseAprovacaoContainer, {
         prefixo: "simres",
+        modoPosSimulado: true,
         contextoTitulo: `UFSM ${sim.ano} • ${rotuloProva}`,
         acertos: sim.acertos,
         totalValidas: sim.totalValidas,
@@ -2673,7 +2705,38 @@
   let configSimuladorPerfil = {
     fonte: "auto", // "auto" | "ultimo_sim" | "melhor_sim" | "banco_global" | "manual"
     acertosManuais120: 72,
+    anoReferencia: "todos", // "todos" | "2026" | "2025" | "2024" | "2023"
+    editandoRedacaoSimId: null,
   };
+
+  function resolverEstadoRedacaoSim(sim, st) {
+    if (!sim) {
+      return {
+        status: "simulada",
+        pendente: false,
+        pulada: false,
+        notaRedacao: st ? Number(st.metaRedacao ?? 8.0) : 8.0,
+      };
+    }
+    if (sim.redacaoStatus === "pulada") {
+      return { status: "pulada", pendente: false, pulada: true, notaRedacao: null };
+    }
+    if (sim.redacaoStatus === "pendente") {
+      return { status: "pendente", pendente: true, pulada: false, notaRedacao: null };
+    }
+    if (sim.redacaoStatus === "informada" && sim.notaRedacao !== null && sim.notaRedacao !== undefined && !isNaN(sim.notaRedacao)) {
+      return { status: "informada", pendente: false, pulada: false, notaRedacao: Number(sim.notaRedacao) };
+    }
+    if (typeof sim.notaRedacao === "number" && !isNaN(sim.notaRedacao)) {
+      return { status: "informada", pendente: false, pulada: false, notaRedacao: Number(sim.notaRedacao) };
+    }
+    return {
+      status: "legado",
+      pendente: false,
+      pulada: false,
+      notaRedacao: st ? Number(st.metaRedacao ?? 8.0) : 8.0,
+    };
+  }
 
   function escaparAttr(txt) {
     return String(txt || "")
@@ -2683,32 +2746,341 @@
       .replace(/>/g, "&gt;");
   }
 
-  function calcularEvolucaoSimulados(simAtual, notaRedacaoRef) {
+  function gerarSecaoHistoricaHTML(hist, est, fmt, opts = {}) {
+    if (!hist) return "";
+    const vg = hist.visaoGeral || {};
+    const temNota = !hist.pularRedacao && hist.notaFinal130 !== null;
+    const isAnoUnico = hist.anoReferencia !== "todos";
+
+    const fmtSinal = (n, dec = 1, suf = "") => {
+      if (n === null || n === undefined || isNaN(n)) return "—";
+      return `${n >= 0 ? "+" : ""}${fmt(n, dec)}${suf}`;
+    };
+
+    const htmlAlertaElim = hist.eliminadoRedacao
+      ? `
+        <div class="alerta-eliminacao-redacao" role="alert">
+          <strong>Atenção: Eliminação pela nota de Redação (&lt; 3,0 pts)</strong>
+          Você informou <b>${fmt(hist.notaRedacao, 1)} / 10,0</b> na Redação. Pelos critérios oficiais do Edital UFSM (item 10.2.3), notas abaixo de <b>3,0 pontos</b> eliminam o candidato automaticamente, independentemente da pontuação objetiva (${fmt(est.escoreObjetivo120, 1)}/120 pts).
+        </div>
+      `
+      : "";
+
+    let htmlVisaoGeral = "";
+    if (temNota && vg.anosDisponiveisCount > 0) {
+      const passouStr = `${vg.anosAprovadoCount} de ${vg.anosDisponiveisCount} ano(s)`;
+      const subPassou = vg.faixaGeral
+        ? `<span class="pill ${vg.faixaGeral.tom}">${vg.faixaGeral.rotulo}</span>`
+        : "Sem referência";
+      const mediaCorteStr =
+        vg.mediaCortePct !== null
+          ? `${fmt(vg.mediaCortePct, 1)}%`
+          : "Indisponível";
+      const mediaSubStr =
+        vg.mediaCortePtsRef !== null
+          ? `Equiv. a <strong>${fmt(vg.mediaCortePtsRef, 1)} / ${vg.escalaRefResumo} pts</strong>${hist.inclui2023 ? " (média calculada em %)" : ""}`
+          : "Sem anos com dados";
+      const margemStr =
+        vg.margemMediaPtsRef !== null
+          ? `${fmtSinal(vg.margemMediaPtsRef, 1)} pts`
+          : "—";
+      const margemSubStr =
+        vg.margemMediaPct !== null
+          ? `${fmtSinal(vg.margemMediaPct, 1)} p.p. em % da nota máxima vs. média de corte`
+          : "Sem referência";
+
+      htmlVisaoGeral = `
+        <div class="hist-visao-geral-grid">
+          <div class="hist-kpi-card">
+            <span class="hist-kpi-rotulo">Aprovações históricas</span>
+            <div class="hist-kpi-valor">${passouStr}</div>
+            <div class="hist-kpi-sub">${subPassou} ${hist.eliminadoRedacao ? "· Eliminado Redação" : ""}</div>
+          </div>
+          <div class="hist-kpi-card">
+            <span class="hist-kpi-rotulo">Média das notas de corte</span>
+            <div class="hist-kpi-valor">${mediaCorteStr}</div>
+            <div class="hist-kpi-sub">${mediaSubStr}</div>
+          </div>
+          <div class="hist-kpi-card">
+            <span class="hist-kpi-rotulo">Tendência do corte</span>
+            <div class="hist-kpi-valor">
+              <span class="pill ${vg.tendencia.tom === "neutral" ? "" : vg.tendencia.tom}">${vg.tendencia.rotulo}</span>
+            </div>
+            <div class="hist-kpi-sub">${vg.tendencia.descricao}</div>
+          </div>
+          <div class="hist-kpi-card">
+            <span class="hist-kpi-rotulo">Margem até a média</span>
+            <div class="hist-kpi-valor">${margemStr}</div>
+            <div class="hist-kpi-sub">${margemSubStr}</div>
+          </div>
+        </div>
+      `;
+    } else if (temNota && vg.anosDisponiveisCount === 0) {
+      htmlVisaoGeral = `
+        <div class="aviso-estimativa-box mt-10">
+          Nenhum ano selecionado possui dados disponíveis para <strong>${escaparAttr(hist.curso)}</strong> na cota <strong>${hist.modalidadeCurto}</strong> (combinações marcadas como "indisponível" nos documentos oficiais).
+        </div>
+      `;
+    } else {
+      htmlVisaoGeral = `
+        <div class="hist-visao-geral-grid">
+          <div class="hist-kpi-card">
+            <span class="hist-kpi-rotulo">Nota Objetiva (sem Redação)</span>
+            <div class="hist-kpi-valor">${fmt(est.escoreObjetivo120, 1)} <small>/ 120 pts</small></div>
+            <div class="hist-kpi-sub">${fmt((est.escoreObjetivo120 / 120) * 100, 1)}% da prova objetiva</div>
+          </div>
+          <div class="hist-kpi-card">
+            <span class="hist-kpi-rotulo">Média das notas de corte</span>
+            <div class="hist-kpi-valor">${vg.mediaCortePct !== null ? `${fmt(vg.mediaCortePct, 1)}%` : "Indisponível"}</div>
+            <div class="hist-kpi-sub">${vg.mediaCortePtsRef !== null ? `Equiv. a ${fmt(vg.mediaCortePtsRef, 1)} / ${vg.escalaRefResumo} pts (com redação)` : "Sem dados"}</div>
+          </div>
+          <div class="hist-kpi-card">
+            <span class="hist-kpi-rotulo">Tendência do corte</span>
+            <div class="hist-kpi-valor">
+              <span class="pill ${vg.tendencia.tom === "neutral" ? "" : vg.tendencia.tom}">${vg.tendencia.rotulo}</span>
+            </div>
+            <div class="hist-kpi-sub">${vg.tendencia.descricao}</div>
+          </div>
+          <div class="hist-kpi-card">
+            <span class="hist-kpi-rotulo">Cálculo de Chance</span>
+            <div class="hist-kpi-valor">Pendente Redação</div>
+            <div class="hist-kpi-sub">Informe a nota de Redação para somar e calcular sua chance por ano.</div>
+          </div>
+        </div>
+      `;
+    }
+
+    const htmlBarras = `
+      <div class="hist-grafico-card">
+        <div class="hist-grafico-topo">
+          <div>
+            <h4 class="subtitulo-analise">Comparativo por Edição — ${temNota ? "Sua Nota × Nota de Corte" : "Notas de Corte Históricas"}</h4>
+            <p class="texto-suave texto-pequeno">
+              ${
+                temNota && !isAnoUnico
+                  ? "Barras proporcionais ao % da nota máxima de cada edição (valores nativos exibidos sobre as barras)."
+                  : isAnoUnico && hist.porAno[0]
+                    ? `Comparação na escala oficial de ${hist.porAno[0].ano} (0 a ${hist.porAno[0].escalaMaxima} pts).`
+                    : "Informe a nota de redação acima para visualizar sua barra comparativa em cada edição."
+              }
+            </p>
+          </div>
+          <div class="hist-grafico-legenda">
+            ${temNota ? `<span><i class="hist-leg-dot aluno"></i>Sua nota</span><span><i class="hist-leg-dot passou"></i>Acima do corte</span>` : ""}
+            <span><i class="hist-leg-dot corte"></i>Último classificado (corte)</span>
+          </div>
+        </div>
+        <div class="hist-barras-anos">
+          ${hist.porAno
+            .map((item) => {
+              const rotAno = item.escalaDiferente ? `${item.ano}*` : String(item.ano);
+              if (!item.disponivel) {
+                return `
+                  <div class="hist-ano-col">
+                    <div class="hist-ano-col-topo">
+                      <strong>${rotAno}</strong>
+                      <span class="pill">Indisponível</span>
+                    </div>
+                    <p class="texto-suave texto-pequeno" style="margin:auto 0;text-align:center;padding:18px 4px">
+                      Sem classificados registrados nesta cota nos documentos de ${item.ano}.
+                    </p>
+                    <div class="hist-barra-sub" style="text-align:center">Escala 0–${item.escalaMaxima} pts</div>
+                  </div>
+                `;
+              }
+              const altCorte = Math.max(8, Math.min(100, Math.round(item.cortePct)));
+              const altAluno = temNota && item.pctAluno !== null
+                ? Math.max(8, Math.min(100, Math.round(item.pctAluno)))
+                : 0;
+              const clsAluno = hist.eliminadoRedacao
+                ? "eliminado"
+                : item.passou
+                  ? "passou"
+                  : "";
+              const seloAno = temNota
+                ? hist.eliminadoRedacao
+                  ? `<span class="pill rose">Eliminado</span>`
+                  : item.faixa
+                    ? `<span class="pill ${item.faixa.tom}">${item.faixa.rotulo}</span>`
+                    : ""
+                : `<span class="pill">${item.vagas} vaga(s)</span>`;
+
+              return `
+                <div class="hist-ano-col">
+                  <div class="hist-ano-col-topo">
+                    <strong>${rotAno}${item.escalaDiferente ? ` <small class="texto-suave">(esc. 100)</small>` : ""}</strong>
+                    ${seloAno}
+                  </div>
+                  <div class="hist-barras-par">
+                    ${
+                      temNota
+                        ? `
+                      <div class="hist-barra-wrap" title="Sua nota em ${item.ano}: ${fmt(item.notaAlunoNaEscala, 1)} / ${item.escalaMaxima} pts (${fmt(item.pctAluno, 1)}%)">
+                        <span class="hist-barra-val">${fmt(item.notaAlunoNaEscala, 1)}</span>
+                        <div class="hist-barra-trilha">
+                          <div class="hist-barra-fill aluno ${clsAluno}" style="height:${altAluno}%"></div>
+                        </div>
+                        <span class="hist-barra-sub">Você (${fmt(item.pctAluno, 0)}%)</span>
+                      </div>
+                    `
+                        : ""
+                    }
+                    <div class="hist-barra-wrap" title="Corte em ${item.ano}: ${fmt(item.notaUltimo, 1)} / ${item.escalaMaxima} pts (${fmt(item.cortePct, 1)}%)">
+                      <span class="hist-barra-val">${fmt(item.notaUltimo, 1)}</span>
+                      <div class="hist-barra-trilha">
+                        <div class="hist-barra-fill corte" style="height:${altCorte}%"></div>
+                      </div>
+                      <span class="hist-barra-sub">Corte (${fmt(item.cortePct, 0)}%)</span>
+                    </div>
+                  </div>
+                  <div class="hist-barra-sub" style="display:flex;justify-content:space-between">
+                    <span>Escala 0–${item.escalaMaxima}</span>
+                    <span>${temNota ? fmtSinal(item.diffEscala, 1, " pts") : `1º: ${fmt(item.notaPrimeiro, 1)}`}</span>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+        ${
+          hist.notaEscala2023
+            ? `<p class="texto-suave texto-pequeno mt-10">${hist.notaEscala2023}</p>`
+            : ""
+        }
+      </div>
+    `;
+
+    const htmlTabela = `
+      <div class="hist-tabela-wrap">
+        <table class="hist-tabela">
+          <thead>
+            <tr>
+              <th>Ano</th>
+              <th>Vagas</th>
+              <th>1º Classificado</th>
+              <th>Último (Corte)</th>
+              <th>Sua Nota na Escala</th>
+              <th>Margem</th>
+              <th>Resultado</th>
+              <th>Chance</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${hist.porAno
+              .map((item) => {
+                const rotAno = item.escalaDiferente
+                  ? `<strong>${item.ano}*</strong> <span class="pill" title="Vestibular Extraordinário 2023 — escala 0 a 100 pts">escala diferente (0–100)</span>`
+                  : `<strong>${item.ano}</strong> <span class="texto-suave">(0–${item.escalaMaxima})</span>`;
+                if (!item.disponivel) {
+                  return `
+                    <tr>
+                      <td>${rotAno}</td>
+                      <td colspan="7" class="texto-suave">Indisponível — sem classificados registrados nesta cota em ${item.ano}.</td>
+                    </tr>
+                  `;
+                }
+                const suaNotaTd = temNota
+                  ? `<strong>${fmt(item.notaAlunoNaEscala, 1)}</strong>/${item.escalaMaxima} (${fmt(item.pctAluno, 1)}%)`
+                  : "—";
+                const margemTd = temNota
+                  ? `<strong style="color:${item.diffEscala >= 0 ? "var(--cor-acerto)" : "var(--cor-erro)"}">${fmtSinal(item.diffEscala, 1)} pts</strong> (${fmtSinal(item.diffPct, 1)} p.p.)`
+                  : "—";
+                const resTd = temNota
+                  ? hist.eliminadoRedacao
+                    ? `<span class="pill rose">Eliminado (Red. &lt; 3,0)</span>`
+                    : item.passou
+                      ? `<span class="pill green">Passaria</span>`
+                      : `<span class="pill rose">Abaixo do corte</span>`
+                  : `<span class="pill">Só objetiva</span>`;
+                const faixaTd = temNota && item.faixa
+                  ? `<span class="pill ${item.faixa.tom}">${item.faixa.rotulo}</span>`
+                  : "—";
+
+                return `
+                  <tr>
+                    <td>${rotAno}</td>
+                    <td>${item.vagas}</td>
+                    <td>${fmt(item.notaPrimeiro, 1)} <span class="texto-suave">(${fmt(item.primeiroPct, 1)}%)</span></td>
+                    <td><strong>${fmt(item.notaUltimo, 1)}</strong> <span class="texto-suave">(${fmt(item.cortePct, 1)}%)</span></td>
+                    <td>${suaNotaTd}</td>
+                    <td>${margemTd}</td>
+                    <td>${resTd}</td>
+                    <td>${faixaTd}</td>
+                  </tr>
+                `;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const htmlCriterios = `
+      <div class="hist-criterios-box">
+        <div><strong>Como funciona a classificação por faixas de chance:</strong> ${hist.explicacaoUmaFrase}</div>
+        <div class="hist-criterios-lista">
+          ${(hist.criteriosFaixas || [])
+            .map((f) => `<span><span class="pill ${f.tom}">${f.rotulo}</span> ${f.regra}</span>`)
+            .join("")}
+          <span><span class="pill rose">Eliminado</span> Redação &lt; 3,0 pts (Edital UFSM)</span>
+        </div>
+      </div>
+      <div class="aviso-estimativa-box">
+        <strong>${hist.avisoEstimativa}</strong> Os dados históricos utilizam exclusivamente os classificados publicados pela UFSM (sem inventar valores para combinações indisponíveis).
+      </div>
+    `;
+
+    return `
+      <div class="hist-multi-ano-bloco mt-12">
+        ${htmlAlertaElim}
+        ${htmlVisaoGeral}
+        ${htmlBarras}
+        ${htmlTabela}
+        ${htmlCriterios}
+      </div>
+    `;
+  }
+
+  function calcularEvolucaoSimulados(simAtual, notaRedacaoFallback) {
     if (!Array.isArray(estado.simulados) || estado.simulados.length === 0 || !window.UFSMCore) {
       return null;
     }
+    const st = window.UFSMCore.loadUnifiedState();
+    const avaliarSim = (s) => {
+      const integ120 =
+        (Boolean(s.integrado) || String(s.prova).includes("+")) &&
+        s.totalValidas + (s.anuladas || 0) === 120;
+      const redInfo = resolverEstadoRedacaoSim(s, st);
+      const redUsar = redInfo.pendente || redInfo.pulada ? null : (redInfo.notaRedacao ?? notaRedacaoFallback);
+      const est = window.UFSMCore.estimarPontuacaoUFSM({
+        acertos: s.acertos,
+        totalValidas: s.totalValidas,
+        anuladas: s.anuladas || 0,
+        notaRedacao: redUsar,
+        pularRedacao: redInfo.pendente || redInfo.pulada,
+        integrado120: integ120,
+        anoProva: s.ano,
+      });
+      return { est, redInfo };
+    };
+
     const serie = [...estado.simulados]
       .slice(0, 8)
       .reverse()
       .map((s, idx) => {
-        const integ120 =
-          (Boolean(s.integrado) || String(s.prova).includes("+")) &&
-          s.totalValidas + (s.anuladas || 0) === 120;
-        const est = window.UFSMCore.estimarPontuacaoUFSM({
-          acertos: s.acertos,
-          totalValidas: s.totalValidas,
-          anuladas: s.anuladas || 0,
-          notaRedacao: notaRedacaoRef,
-          integrado120: integ120,
-          anoProva: s.ano,
-        });
+        const { est, redInfo } = avaliarSim(s);
+        const notaExibicao = est.apenasObjetiva ? est.escoreObjetivo120 : est.escoreFinal130;
         return {
           idSimulado: s.idSimulado,
           ordem: idx + 1,
           rotulo: `${s.ano} P${s.prova}`,
           data: s.data,
           aproveitamento: s.aproveitamento,
-          escoreFinal130: est.escoreFinal130,
+          apenasObjetiva: est.apenasObjetiva,
+          statusRedacao: redInfo.status,
+          eliminadoRedacao: est.eliminadoRedacao,
+          escoreFinal130: notaExibicao,
+          escoreObjetivo120: est.escoreObjetivo120,
           atual: simAtual ? s.idSimulado === simAtual.idSimulado : idx === Math.min(7, estado.simulados.length - 1),
         };
       });
@@ -2727,23 +3099,11 @@
     let deltaPct = null;
     if (anterior) {
       const alvo = simAtual || estado.simulados[0];
-      const estAt = window.UFSMCore.estimarPontuacaoUFSM({
-        acertos: alvo.acertos,
-        totalValidas: alvo.totalValidas,
-        anuladas: alvo.anuladas || 0,
-        notaRedacao: notaRedacaoRef,
-        integrado120: (Boolean(alvo.integrado) || String(alvo.prova).includes("+")) && alvo.totalValidas + (alvo.anuladas || 0) === 120,
-        anoProva: alvo.ano,
-      });
-      const estAnt = window.UFSMCore.estimarPontuacaoUFSM({
-        acertos: anterior.acertos,
-        totalValidas: anterior.totalValidas,
-        anuladas: anterior.anuladas || 0,
-        notaRedacao: notaRedacaoRef,
-        integrado120: (Boolean(anterior.integrado) || String(anterior.prova).includes("+")) && anterior.totalValidas + (anterior.anuladas || 0) === 120,
-        anoProva: anterior.ano,
-      });
-      deltaPts = Number((estAt.escoreFinal130 - estAnt.escoreFinal130).toFixed(1));
+      const avAt = avaliarSim(alvo).est;
+      const avAnt = avaliarSim(anterior).est;
+      const nAt = avAt.apenasObjetiva ? avAt.escoreObjetivo120 : avAt.escoreFinal130;
+      const nAnt = avAnt.apenasObjetiva ? avAnt.escoreObjetivo120 : avAnt.escoreFinal130;
+      deltaPts = Number((nAt - nAnt).toFixed(1));
       deltaPct = alvo.aproveitamento - anterior.aproveitamento;
     }
 
@@ -2857,22 +3217,57 @@
     const st = window.UFSMCore.loadUnifiedState();
     const fmt = window.UFSMCore.fmtPt;
     const prefixo = opcoes.prefixo || "analise";
+    const simAtual = opcoes.simAtual || null;
+    const modoPosSimulado = Boolean(opcoes.modoPosSimulado && simAtual);
+
+    const redInfo = modoPosSimulado
+      ? resolverEstadoRedacaoSim(simAtual, st)
+      : {
+          status: "simulada",
+          pendente: false,
+          pulada: false,
+          notaRedacao: Number(st.metaRedacao ?? 8.0),
+        };
+
+    const pularRedacao = modoPosSimulado && (redInfo.pendente || redInfo.pulada);
+    const mostrarFormRedacao =
+      modoPosSimulado &&
+      (redInfo.pendente || configSimuladorPerfil.editandoRedacaoSimId === simAtual.idSimulado);
 
     const est = window.UFSMCore.estimarPontuacaoUFSM({
       acertos: opcoes.acertos ?? 0,
       totalValidas: opcoes.totalValidas ?? 40,
       anuladas: opcoes.anuladas ?? 0,
-      notaRedacao: st.metaRedacao,
+      notaRedacao: pularRedacao ? null : redInfo.notaRedacao,
+      pularRedacao,
       integrado120: Boolean(opcoes.integrado120),
       anoProva: opcoes.anoProva || null,
     });
 
-    const analise = window.UFSMCore.analyzeAdmissionChances({
-      curso: st.curso,
-      modalidade: st.modalidade,
+    const cursoSelecionado = (modoPosSimulado && simAtual.cursoAnalise) ? simAtual.cursoAnalise : st.curso;
+    const modSelecionada = (modoPosSimulado && simAtual.modalidadeAnalise) ? simAtual.modalidadeAnalise : st.modalidade;
+    const anoReferenciaSelecionado = modoPosSimulado
+      ? (simAtual.anoReferenciaAnalise || "todos")
+      : (configSimuladorPerfil.anoReferencia || "todos");
+
+    const hist = window.UFSMCore.analisarChancesHistoricas({
+      curso: cursoSelecionado,
+      modalidade: modSelecionada,
+      anoReferencia: anoReferenciaSelecionado,
       escoreFinal130: est.escoreFinal130,
       escoreObjetivo120: est.escoreObjetivo120,
       notaRedacao: est.notaRedacao,
+      pularRedacao: est.apenasObjetiva,
+      eliminadoRedacao: est.eliminadoRedacao,
+    });
+
+    const notaRefPara2026 = est.apenasObjetiva ? est.escoreObjetivo120 : est.escoreFinal130;
+    const analise = window.UFSMCore.analyzeAdmissionChances({
+      curso: hist.curso,
+      modalidade: hist.modalidade,
+      escoreFinal130: notaRefPara2026,
+      escoreObjetivo120: est.escoreObjetivo120,
+      notaRedacao: est.notaRedacao ?? 0,
       eliminadoRedacao: est.eliminadoRedacao,
     });
 
@@ -2884,11 +3279,11 @@
     const cen = analise.cenarios;
     const evo = opcoes.ocultarEvolucaoSimulados
       ? null
-      : calcularEvolucaoSimulados(opcoes.simAtual || null, est.notaRedacao);
+      : calcularEvolucaoSimulados(simAtual, st.metaRedacao);
 
     // Escala horizontal inteligente da régua comparativa (zoom na faixa útil de notas)
     const referenciasNotas = [
-      est.escoreFinal130,
+      notaRefPara2026,
       c1.min,
       c1.med,
       c1.max,
@@ -2906,7 +3301,7 @@
     const pctEscala = (valor) =>
       Math.max(0, Math.min(100, ((valor - minEscala) / amplitude) * 100));
 
-    const pinAlunoLeft = pctEscala(est.escoreFinal130).toFixed(1);
+    const pinAlunoLeft = pctEscala(notaRefPara2026).toFixed(1);
     const temFaixaC1 = c1.n > 0 && c1.min !== null && c1.max !== null;
     const c1Left = temFaixaC1 ? pctEscala(c1.min).toFixed(1) : 0;
     const c1Width = temFaixaC1 ? Math.max(1.2, pctEscala(c1.max) - pctEscala(c1.min)).toFixed(1) : 0;
@@ -2922,8 +3317,11 @@
 
     const cursos = window.UFSMCore.listCourses();
     const mods = Object.values(window.UFSMCore.MODALIDADES_META);
+    const formulaDesc = window.UFSMCore.FORMULA_UFSM_OFICIAL
+      ? window.UFSMCore.FORMULA_UFSM_OFICIAL.descricao
+      : "Nota Final = Nota Objetiva (0–120) + Redação (0–10), máximo 130 pts.";
 
-    // Posição textual
+    // Posição textual 2026
     let textoPosicaoMod = "Sem base de candidatos em 2026 nesta cota";
     let subPosicaoMod = "O curso/modalidade não registrou classificados nem suplentes em 2026.";
     if (pos.posModalidadeMin !== null) {
@@ -2937,18 +3335,112 @@
       }.`;
     }
 
-    // Explicação de vagas e migrações
+    // Explicação de vagas e migrações 2026
     let notaVagasEdital =
       typeof of.vagasEdital2027 === "number"
         ? `Edital UFSM prevê ${of.vagasEdital2027} vaga(s) diretas em ${analise.modalidadeCurto}`
-        : ` Modalidade ${analise.modalidadeCurto}`;
+        : `Modalidade ${analise.modalidadeCurto}`;
     if (of.vagasMigradasParaCota > 0) {
       notaVagasEdital += ` (+${of.vagasMigradasParaCota} absorvida(s) por migração de cotas em 2026)`;
     } else if (of.vagasNaoPreenchidasNaCota > 0) {
       notaVagasEdital += ` (${of.vagasNaoPreenchidasNaCota} vaga(s) migrou/aram por falta de habilitados em 2026)`;
     }
 
-    // Gráfico comparativo de simulados
+    // Card Pós-Simulado: Etapa 1 (Objetiva) + Etapa 2 (Nota de Redação / Pular)
+    let htmlPosSimuladoRedacao = "";
+    if (modoPosSimulado) {
+      const valorPrefill =
+        redInfo.notaRedacao !== null && redInfo.notaRedacao !== undefined
+          ? fmt(redInfo.notaRedacao, 1)
+          : "";
+
+      if (mostrarFormRedacao) {
+        htmlPosSimuladoRedacao = `
+          <div class="pos-sim-redacao-card">
+            <div class="pos-sim-redacao-topo">
+              <div>
+                <div class="flex-linha" style="gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                  <span class="pill accent">Etapa 1 · Nota Objetiva: ${fmt(est.escoreObjetivo120, 1)} / 120 pts</span>
+                  <span class="pill">${simAtual.acertos}/${simAtual.totalValidas} acertos (${simAtual.aproveitamento}%)</span>
+                </div>
+                <h3 style="margin:4px 0 2px">Informe sua nota de Redação (0,0 a 10,0)</h3>
+                <p class="texto-suave texto-pequeno">
+                  ${est.descricaoMetodo} · Fórmula oficial: <strong>${formulaDesc}</strong>
+                </p>
+              </div>
+              ${
+                !redInfo.pendente
+                  ? `<button type="button" class="botao-texto" id="${prefixo}-btn-cancelar-redacao">Cancelar</button>`
+                  : ""
+              }
+            </div>
+            <form class="pos-sim-redacao-form" id="${prefixo}-form-redacao" novalidate>
+              <div class="pos-sim-redacao-campo">
+                <label for="${prefixo}-input-redacao">Nota da Redação (0,0 a 10,0)</label>
+                <input id="${prefixo}-input-redacao" type="text" inputmode="decimal" placeholder="Ex.: 8,2" value="${escaparAttr(valorPrefill)}">
+              </div>
+              <button type="submit" class="botao-primario" id="${prefixo}-btn-calcular-redacao">
+                Calcular pontuação final
+              </button>
+              <button type="button" class="botao-secundario" id="${prefixo}-btn-pular-redacao">
+                Pular e ver só a nota objetiva
+              </button>
+            </form>
+            <div class="pos-sim-redacao-erro oculto" id="${prefixo}-erro-redacao" role="alert"></div>
+          </div>
+        `;
+      } else if (redInfo.pulada) {
+        htmlPosSimuladoRedacao = `
+          <div class="pos-sim-redacao-card">
+            <div class="pos-sim-redacao-topo">
+              <div>
+                <div class="flex-linha" style="gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                  <span class="pill amber">Somente nota objetiva</span>
+                  <span class="pill accent">${simAtual.acertos}/${simAtual.totalValidas} acertos (${simAtual.aproveitamento}%)</span>
+                </div>
+                <h3 style="margin:4px 0 2px">Pontuação Objetiva: ${fmt(est.escoreObjetivo120, 1)} / 120 pts</h3>
+                <p class="texto-suave texto-pequeno">
+                  ${est.descricaoMetodo}. Você optou por pular a Redação; informe uma nota abaixo quando quiser calcular sua pontuação final (0–130) e ver a chance por edição.
+                </p>
+              </div>
+              <button type="button" class="botao-primario botao-pequeno" id="${prefixo}-btn-editar-redacao">
+                Informar nota de Redação →
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        htmlPosSimuladoRedacao = `
+          <div class="pos-sim-redacao-card">
+            <div class="pos-sim-redacao-topo">
+              <div>
+                <div class="flex-linha" style="gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                  <span class="pill ${est.eliminadoRedacao ? "rose" : "green"}">
+                    ${est.eliminadoRedacao ? "Eliminado na Redação (&lt; 3,0)" : "Pontuação Final Calculada"}
+                  </span>
+                  <span class="pill">Objetiva: ${fmt(est.escoreObjetivo120, 1)}/120</span>
+                  <span class="pill">Redação: ${fmt(est.notaRedacao, 1)}/10</span>
+                </div>
+                <h3 style="margin:4px 0 2px">Pontuação Final Oficial UFSM: ${fmt(est.escoreFinal130, 1)} / 130 pts (${fmt(hist.pctAluno, 1)}%)</h3>
+                <p class="texto-suave texto-pequeno">
+                  <strong>Fórmula oficial aplicada:</strong> ${formulaDesc} (${est.descricaoMetodo})
+                </p>
+              </div>
+              <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
+                <button type="button" class="botao-secundario botao-pequeno" id="${prefixo}-btn-editar-redacao">
+                  Editar Redação
+                </button>
+                <button type="button" class="botao-texto" id="${prefixo}-btn-pular-redacao" style="font-size:0.8rem">
+                  Ver só objetiva
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Gráfico comparativo de simulados salvos no localStorage
     let htmlEvolucao = "";
     if (evo && evo.serie.length > 0) {
       const tetoGrafico = Math.max(
@@ -2972,8 +3464,8 @@
         <div class="analise-evolucao-simulados mt-14">
           <div class="cabecalho-secao-cartao" style="margin-bottom:8px">
             <div>
-              <h4 class="subtitulo-analise">Evolução dos seus Simulados vs. Notas de Corte (${analise.modalidadeCurto})</h4>
-              <p class="texto-suave texto-pequeno">Pontuação estimada na escala oficial (0–130 pts) mantendo Redação de ${fmt(est.notaRedacao, 1)} pts.</p>
+              <h4 class="subtitulo-analise">Evolução dos seus Simulados no Histórico (${hist.modalidadeCurto})</h4>
+              <p class="texto-suave texto-pequeno">Cada simulado usa sua própria nota final salva (ou apenas a objetiva /120 quando sem redação).</p>
             </div>
             ${deltaBadge}
           </div>
@@ -2984,16 +3476,17 @@
               ${evo.serie
                 .map((item) => {
                   const h = pctAlt(item.escoreFinal130);
-                  const superaC1 = c1.min !== null && item.escoreFinal130 >= c1.min - 1e-6;
-                  const superaOral = oral.min !== null && item.escoreFinal130 >= oral.min - 1e-6;
+                  const superaC1 = !item.apenasObjetiva && !item.eliminadoRedacao && c1.min !== null && item.escoreFinal130 >= c1.min - 1e-6;
+                  const superaOral = !item.apenasObjetiva && !item.eliminadoRedacao && oral.min !== null && item.escoreFinal130 >= oral.min - 1e-6;
                   const corBarra = superaC1 ? "barra-evo-green" : superaOral ? "barra-evo-amber" : "barra-evo-accent";
+                  const tagSub = item.apenasObjetiva ? " (obj.)" : "";
                   return `
-                    <div class="evo-coluna-item ${item.atual ? "evo-atual" : ""}" title="${item.rotulo} (${formatarDataBR(item.data)}): ${fmt(item.escoreFinal130, 1)} pts (${item.aproveitamento}%)">
+                    <div class="evo-coluna-item ${item.atual ? "evo-atual" : ""}" title="${item.rotulo} (${formatarDataBR(item.data)}): ${fmt(item.escoreFinal130, 1)} pts${tagSub} (${item.aproveitamento}%)">
                       <span class="evo-coluna-nota">${fmt(item.escoreFinal130, 1)}</span>
                       <div class="evo-coluna-trilha">
                         <div class="evo-coluna-fill ${corBarra}" style="height:${h}%"></div>
                       </div>
-                      <span class="evo-coluna-rotulo">${item.rotulo}</span>
+                      <span class="evo-coluna-rotulo">${item.rotulo}${tagSub}</span>
                     </div>
                   `;
                 })
@@ -3004,215 +3497,260 @@
       `;
     }
 
+    const difereDoPerfil =
+      modoPosSimulado &&
+      (hist.curso !== st.curso || hist.modalidade !== st.modalidade);
+
+    const htmlDetalhes2026 = `
+      <div class="analise-kpis-grid">
+        <div class="analise-kpi-card kpi-destaque">
+          <span class="analise-kpi-rotulo">Pontuação Referenciada em 2026</span>
+          <div class="analise-kpi-valor">${fmt(notaRefPara2026, 1)} <small>/ ${est.apenasObjetiva ? "120 obj" : "130 pts"}</small></div>
+          <p class="analise-kpi-detalhe">
+            ${
+              est.apenasObjetiva
+                ? `Apenas objetiva: <strong>${fmt(est.escoreObjetivo120, 1)}/120</strong> (sem redação).`
+                : `Objetiva: <strong>${fmt(est.escoreObjetivo120, 1)}/120</strong> + Redação: <strong>${fmt(est.notaRedacao, 1)}/10</strong>.`
+            }<br>
+            <span>${est.descricaoMetodo}</span>
+          </p>
+        </div>
+
+        <div class="analise-kpi-card">
+          <span class="analise-kpi-rotulo">Posição Estimada em ${analise.modalidadeCurto} (Ref. 2026)</span>
+          <div class="analise-kpi-valor">${textoPosicaoMod}</div>
+          <p class="analise-kpi-detalhe">${subPosicaoMod}</p>
+        </div>
+
+        <div class="analise-kpi-card">
+          <span class="analise-kpi-rotulo">Referências de Corte em ${analise.modalidadeCurto} (2026)</span>
+          <div class="analise-kpi-valor">
+            ${c1.min !== null ? `${fmt(c1.min, 1)} <small>1ª Ch.</small>` : "—"}
+            ${oral.min !== null ? ` · <span class="cor-accent">${fmt(oral.min, 1)}</span> <small>Oral</small>` : ""}
+          </div>
+          <p class="analise-kpi-detalhe">
+            ${notaVagasEdital}.
+            ${c1.med !== null ? ` Média da 1ª Chamada: <strong>${fmt(c1.med, 2)} pts</strong>.` : ""}
+          </p>
+        </div>
+      </div>
+
+      <div class="regua-concorrencia-card">
+        <div class="regua-topo">
+          <strong>Posição na Régua de ${analise.modalidadeCurto} em 2026 (Escala ${minEscala} a ${maxEscala} pts)</strong>
+          <span class="texto-suave texto-pequeno">Sua referência: <strong>${fmt(notaRefPara2026, 1)} pts</strong></span>
+        </div>
+        <div class="regua-trilha-outer">
+          <div class="regua-trilha">
+            ${temFaixaSupl ? `<div class="regua-faixa faixa-suplentes" style="left:${suplLeft}%;width:${suplWidth}%" title="Suplentes Aptos à Lista de Espera (${supl.n}): ${fmt(supl.min, 1)} a ${fmt(supl.max, 1)} pts"></div>` : ""}
+            ${temFaixaOral ? `<div class="regua-faixa faixa-oral" style="left:${oralLeft}%;width:${oralWidth}%" title="Convocados na Chamada Oral Edital 012/2026 (${oral.n}): ${fmt(oral.min, 1)} a ${fmt(oral.max, 1)} pts"></div>` : ""}
+            ${temFaixaC1 ? `<div class="regua-faixa faixa-c1" style="left:${c1Left}%;width:${c1Width}%" title="Classificados na 1ª Chamada (${c1.n}): ${fmt(c1.min, 1)} a ${fmt(c1.max, 1)} pts"></div>` : ""}
+            ${c1MedLeft !== null ? `<div class="regua-marcador-corte marcador-med" style="left:${c1MedLeft}%" title="Média 1ª Chamada: ${fmt(c1.med, 2)} pts"><span>Méd. ${fmt(c1.med, 1)}</span></div>` : ""}
+            <div class="regua-pino-estudante" style="left:${pinAlunoLeft}%" title="Sua referência: ${fmt(notaRefPara2026, 1)} pts">
+              <span class="pino-bolinha"></span>
+              <span class="pino-rotulo">Você (${fmt(notaRefPara2026, 1)})</span>
+            </div>
+          </div>
+          <div class="regua-escala-base">
+            <span>${minEscala} pts</span>
+            ${supl.min !== null ? `<span>Min. Espera: ${fmt(supl.min, 1)}</span>` : ""}
+            ${oral.min !== null ? `<span>Min. Oral: ${fmt(oral.min, 1)}</span>` : ""}
+            ${c1.min !== null ? `<span>Corte 1ª Ch.: ${fmt(c1.min, 1)}</span>` : ""}
+            <span>${maxEscala} pts</span>
+          </div>
+        </div>
+        ${gerarTrilhaCandidatos2026HTML(analise)}
+      </div>
+
+      <div class="percurso-listas-grid">
+        <div class="etapa-lista-card">
+          <span class="etapa-lista-num">1 · Quadro de Vagas (Edital)</span>
+          <strong>${typeof of.vagasEdital2027 === "number" ? `${of.vagasEdital2027} vaga(s) em ${analise.modalidadeCurto}` : "Cota Oficial"}</strong>
+          <p class="texto-suave texto-pequeno">
+            Curso oferta ${of.vagasTotalCursoEdital ?? "—"} vagas totais no vestibular.
+            ${
+              of.vagasMigradasParaCota > 0
+                ? `Em 2026, ${analise.modalidadeCurto} recebeu +${of.vagasMigradasParaCota} vaga(s) migrada(s) de cotas sem inscritos habilitados.`
+                : "Vagas seguem a Lei nº 14.723/2023 (item 10.3.1.8)."
+            }
+          </p>
+        </div>
+
+        <div class="etapa-lista-card">
+          <span class="etapa-lista-num">2 · 1ª Chamada Regular</span>
+          <strong>${c1.n} classificado(s)</strong>
+          <p class="texto-suave texto-pequeno">
+            ${
+              c1.n > 0
+                ? `Notas de <strong>${fmt(c1.min, 1)}</strong> (corte) a <strong>${fmt(c1.max, 1)} pts</strong> (1º da cota), com média de <strong>${fmt(c1.med, 2)} pts</strong>.`
+                : `Nenhum candidato classificado diretamente nesta modalidade na 1ª chamada de 2026.`
+            }
+          </p>
+        </div>
+
+        <div class="etapa-lista-card">
+          <span class="etapa-lista-num">3 · Aptos à Lista de Espera</span>
+          <strong>${supl.n} suplente(s) único(s)</strong>
+          <p class="texto-suave texto-pequeno">
+            ${
+              supl.n > 0
+                ? `Faixa de <strong>${fmt(supl.max, 1)}</strong> a <strong>${fmt(supl.min, 1)} pts</strong> (desduplicados por inscrição). Estar nesta lista significa aptidão à espera, <em>não</em> convocação garantida.`
+                : `Sem candidatos remanescentes na lista de espera desta modalidade em 2026.`
+            }
+          </p>
+        </div>
+
+        <div class="etapa-lista-card">
+          <span class="etapa-lista-num">4 · Chamada Oral (Edital 012/2026)</span>
+          <strong>${oral.n} convocado(s) na cota${oral.nOutraMod > 0 ? ` (+${oral.nOutraMod} noutra)` : ""}</strong>
+          <p class="texto-suave texto-pequeno">
+            ${
+              oral.n > 0
+                ? `Avançou até o <strong>${oral.maxOrdemSupl}º suplente</strong> (${oral.maxCotaPos}º da cota · <strong>${fmt(oral.min, 1)} pts</strong>). ${
+                    oral.saltosAbstencao > 0
+                      ? `Houve ${oral.saltosAbstencao} ausência(s) na habilitação oral${oral.corteContinuo ? ` (corte contínuo sem faltas: ${fmt(oral.corteContinuo, 1)} pts)` : ""}.`
+                      : `Convocação contínua do 1º ao ${oral.maxOrdemSupl}º suplente.`
+                  }`
+                : oral.nOutraMod > 0
+                  ? `Zero vagas diretas na cota, mas ${oral.nOutraMod} suplente(s) de ${analise.modalidadeCurto} ingressou(ram) via cota concomitante.`
+                  : `Nenhuma convocação registrada nesta modalidade na Chamada Oral de 2026.`
+            }
+          </p>
+        </div>
+      </div>
+
+      <div class="cenarios-ingresso-grid">
+        <div class="cenario-card tom-${cen.primeiraChamada.tom}">
+          <div class="cenario-card-topo">
+            <span class="cenario-etapa-rotulo">Cenário A · 1ª Chamada Regular</span>
+            <span class="pill ${cen.primeiraChamada.tom}">${cen.primeiraChamada.selo}</span>
+          </div>
+          <p>${cen.primeiraChamada.resumo}</p>
+        </div>
+
+        <div class="cenario-card tom-${cen.chamadaOral.tom}">
+          <div class="cenario-card-topo">
+            <span class="cenario-etapa-rotulo">Cenário B · Chamada Oral (Edital 012/2026)</span>
+            <span class="pill ${cen.chamadaOral.tom === "neutral" ? "" : cen.chamadaOral.tom}">${cen.chamadaOral.selo}</span>
+          </div>
+          <p>${cen.chamadaOral.resumo}</p>
+        </div>
+
+        <div class="cenario-card tom-${cen.listaEspera.tom}">
+          <div class="cenario-card-topo">
+            <span class="cenario-etapa-rotulo">Cenário C · Lista de Espera (Suplentes)</span>
+            <span class="pill ${cen.listaEspera.tom === "neutral" ? "" : cen.listaEspera.tom}">${cen.listaEspera.selo}</span>
+          </div>
+          <p>${cen.listaEspera.resumo}</p>
+        </div>
+      </div>
+    `;
+
+    const anosSelectOpts = [
+      { v: "todos", l: "Todos os anos (2023–2026)" },
+      { v: "2026", l: "2026 (escala 0–130 pts)" },
+      { v: "2025", l: "2025 (escala 0–130 pts)" },
+      { v: "2024", l: "2024 (escala 0–130 pts)" },
+      { v: "2023", l: "2023* (Vest. Extraordinário — esc. 0–100)" },
+    ];
+
     container.innerHTML = `
       <div class="painel-analise-ufsm">
-        <!-- Topo e Seletores ao Vivo (Curso/Campus + Modalidade Isolada + Redação) -->
+        ${htmlPosSimuladoRedacao}
+
         <div class="analise-ufsm-cabecalho">
           <div>
             <div class="flex-linha" style="gap:8px;flex-wrap:wrap;margin-bottom:4px">
-              <span class="pill accent">Análise Oficial UFSM 2026 · 3 Listas Cruzadas</span>
-              <span class="pill green">Modalidade isolada: ${analise.modalidadeCurto}</span>
+              <span class="pill accent">Base Histórica UFSM (2023–2026)</span>
+              <span class="pill green">Cota: ${hist.modalidadeCurto}</span>
               <span class="pill">Campus ${analise.campus} · ${analise.turno}</span>
               ${
-                analise.modalidade !== "LB_PPI"
-                  ? `<button type="button" class="botao-texto btn-focar-lbppi" id="${prefixo}-btn-lbppi" style="font-size:0.78rem">Alternar para LB_PPI →</button>`
+                difereDoPerfil
+                  ? `<button type="button" class="botao-texto" id="${prefixo}-btn-sinc-perfil" style="font-size:0.78rem">Salvar curso/cota no perfil →</button>`
                   : ""
               }
             </div>
-            <h3>Perspectivas de Classificação e Convocação — ${analise.curso}</h3>
+            <h3>Perspectivas Históricas de Aprovação — ${hist.curso}</h3>
             <p class="texto-suave texto-pequeno">
-              Comparação exclusiva com candidatos de <strong>${analise.modalidadeLabel}</strong> no mesmo curso e campus (sem misturar modalidades e sem dupla contagem de inscrições).
+              Comparação com os classificados oficiais de <strong>${hist.modalidadeLabel}</strong> nas edições disponíveis da UFSM.
             </p>
           </div>
         </div>
 
-        <div class="analise-controles-grid">
+        <div class="${modoPosSimulado ? "hist-controles-4col" : "analise-controles-grid"}">
           <div class="ufsm-goal-field">
-            <label for="${prefixo}-curso-input">Curso e Campus (${cursos.length} opções)</label>
-            <input id="${prefixo}-curso-input" list="ufsm-cursos-datalist" value="${escaparAttr(analise.curso)}" placeholder="Buscar curso...">
-          </div>
-          <div class="ufsm-goal-field">
-            <label for="${prefixo}-mod-select">Modalidade de Concorrência</label>
-            <select id="${prefixo}-mod-select">
-              ${mods.map((m) => `<option value="${m.id}" ${analise.modalidade === m.id ? "selected" : ""}>${m.label}</option>`).join("")}
+            <label for="${prefixo}-ano-select">Ano de Referência</label>
+            <select id="${prefixo}-ano-select">
+              ${anosSelectOpts.map((a) => `<option value="${a.v}" ${String(anoReferenciaSelecionado) === a.v ? "selected" : ""}>${a.l}</option>`).join("")}
             </select>
           </div>
           <div class="ufsm-goal-field">
-            <label for="${prefixo}-red-range">
-              Nota de Redação simulada: <strong>${fmt(est.notaRedacao, 1)} / 10,0 pts</strong>
-              ${est.eliminadoRedacao ? `<span class="pill rose" style="margin-left:6px">Eliminado (&lt; 3,0)</span>` : ""}
-            </label>
-            <input id="${prefixo}-red-range" type="range" min="0.0" max="10.0" step="0.2" value="${est.notaRedacao.toFixed(1)}">
+            <label for="${prefixo}-curso-input">Curso e Campus (${cursos.length} opções)</label>
+            <input id="${prefixo}-curso-input" list="ufsm-cursos-datalist" value="${escaparAttr(hist.curso)}" placeholder="Buscar curso...">
           </div>
+          <div class="ufsm-goal-field">
+            <label for="${prefixo}-mod-select">Modalidade / Cota</label>
+            <select id="${prefixo}-mod-select">
+              ${mods.map((m) => `<option value="${m.id}" ${hist.modalidade === m.id ? "selected" : ""}>${m.label}</option>`).join("")}
+            </select>
+          </div>
+          ${
+            !modoPosSimulado
+              ? `
+            <div class="ufsm-goal-field">
+              <label for="${prefixo}-red-range">
+                Nota de Redação simulada: <strong>${fmt(est.notaRedacao, 1)} / 10,0 pts</strong>
+                ${est.eliminadoRedacao ? `<span class="pill rose" style="margin-left:6px">Eliminado (&lt; 3,0)</span>` : ""}
+              </label>
+              <input id="${prefixo}-red-range" type="range" min="0.0" max="10.0" step="0.2" value="${est.notaRedacao.toFixed(1)}">
+            </div>
+          `
+              : ""
+          }
         </div>
 
-        <!-- KPIs Principais: Escala Oficial 0-130 + Posição Estimada + Distância ao Corte -->
-        <div class="analise-kpis-grid">
-          <div class="analise-kpi-card kpi-destaque">
-            <span class="analise-kpi-rotulo">Pontuação Estimada (Escala Oficial UFSM)</span>
-            <div class="analise-kpi-valor">${fmt(est.escoreFinal130, 1)} <small>/ 130 pts</small></div>
-            <p class="analise-kpi-detalhe">
-              Objetiva: <strong>${fmt(est.escoreObjetivo120, 1)}/120</strong> + Redação: <strong>${fmt(est.notaRedacao, 1)}/10</strong>.<br>
-              <span>${est.descricaoMetodo}</span>
-            </p>
-          </div>
-
-          <div class="analise-kpi-card">
-            <span class="analise-kpi-rotulo">Posição Estimada em ${analise.modalidadeCurto} (Ref. 2026)</span>
-            <div class="analise-kpi-valor">${textoPosicaoMod}</div>
-            <p class="analise-kpi-detalhe">${subPosicaoMod}</p>
-          </div>
-
-          <div class="analise-kpi-card">
-            <span class="analise-kpi-rotulo">Referências de Corte em ${analise.modalidadeCurto} (2026)</span>
-            <div class="analise-kpi-valor">
-              ${c1.min !== null ? `${fmt(c1.min, 1)} <small>1ª Ch.</small>` : "—"}
-              ${oral.min !== null ? ` · <span class="cor-accent">${fmt(oral.min, 1)}</span> <small>Oral</small>` : ""}
-            </div>
-            <p class="analise-kpi-detalhe">
-              ${notaVagasEdital}.
-              ${c1.med !== null ? ` Média da 1ª Chamada: <strong>${fmt(c1.med, 2)} pts</strong>.` : ""}
-            </p>
-          </div>
-        </div>
-
-        <!-- Régua Visual da Concorrência UFSM 2026 na Modalidade -->
-        <div class="regua-concorrencia-card">
-          <div class="regua-topo">
-            <strong>Posição na Régua Histórica de ${analise.modalidadeCurto} (Escala ${minEscala} a ${maxEscala} pts)</strong>
-            <span class="texto-suave texto-pequeno">Sua estimativa: <strong>${fmt(est.escoreFinal130, 1)} pts</strong></span>
-          </div>
-          <div class="regua-trilha-outer">
-            <div class="regua-trilha">
-              ${temFaixaSupl ? `<div class="regua-faixa faixa-suplentes" style="left:${suplLeft}%;width:${suplWidth}%" title="Suplentes Aptos à Lista de Espera (${supl.n}): ${fmt(supl.min, 1)} a ${fmt(supl.max, 1)} pts"></div>` : ""}
-              ${temFaixaOral ? `<div class="regua-faixa faixa-oral" style="left:${oralLeft}%;width:${oralWidth}%" title="Convocados na Chamada Oral Edital 012/2026 (${oral.n}): ${fmt(oral.min, 1)} a ${fmt(oral.max, 1)} pts"></div>` : ""}
-              ${temFaixaC1 ? `<div class="regua-faixa faixa-c1" style="left:${c1Left}%;width:${c1Width}%" title="Classificados na 1ª Chamada (${c1.n}): ${fmt(c1.min, 1)} a ${fmt(c1.max, 1)} pts"></div>` : ""}
-              ${c1MedLeft !== null ? `<div class="regua-marcador-corte marcador-med" style="left:${c1MedLeft}%" title="Média 1ª Chamada: ${fmt(c1.med, 2)} pts"><span>Méd. ${fmt(c1.med, 1)}</span></div>` : ""}
-              <div class="regua-pino-estudante" style="left:${pinAlunoLeft}%" title="Sua estimativa: ${fmt(est.escoreFinal130, 1)} pts">
-                <span class="pino-bolinha"></span>
-                <span class="pino-rotulo">Você (${fmt(est.escoreFinal130, 1)})</span>
-              </div>
-            </div>
-            <div class="regua-escala-base">
-              <span>${minEscala} pts</span>
-              ${supl.min !== null ? `<span>Min. Espera: ${fmt(supl.min, 1)}</span>` : ""}
-              ${oral.min !== null ? `<span>Min. Oral: ${fmt(oral.min, 1)}</span>` : ""}
-              ${c1.min !== null ? `<span>Corte 1ª Ch.: ${fmt(c1.min, 1)}</span>` : ""}
-              <span>${maxEscala} pts</span>
-            </div>
-          </div>
-          ${gerarTrilhaCandidatos2026HTML(analise)}
-        </div>
-
-        <!-- Percurso Reconstruído pelas 3 Listas Oficiais de 2026 -->
-        <div class="percurso-listas-grid">
-          <div class="etapa-lista-card">
-            <span class="etapa-lista-num">1 · Quadro de Vagas (Edital)</span>
-            <strong>${typeof of.vagasEdital2027 === "number" ? `${of.vagasEdital2027} vaga(s) em ${analise.modalidadeCurto}` : "Cota Oficial"}</strong>
-            <p class="texto-suave texto-pequeno">
-              Curso oferta ${of.vagasTotalCursoEdital ?? "—"} vagas totais no vestibular.
-              ${
-                of.vagasMigradasParaCota > 0
-                  ? `Em 2026, ${analise.modalidadeCurto} recebeu +${of.vagasMigradasParaCota} vaga(s) migrada(s) de cotas sem inscritos habilitados.`
-                  : "Vagas seguem a Lei nº 14.723/2023 (item 10.3.1.8)."
-              }
-            </p>
-          </div>
-
-          <div class="etapa-lista-card">
-            <span class="etapa-lista-num">2 · 1ª Chamada Regular</span>
-            <strong>${c1.n} classificado(s)</strong>
-            <p class="texto-suave texto-pequeno">
-              ${
-                c1.n > 0
-                  ? `Notas de <strong>${fmt(c1.min, 1)}</strong> (corte) a <strong>${fmt(c1.max, 1)} pts</strong> (1º da cota), com média de <strong>${fmt(c1.med, 2)} pts</strong>.`
-                  : `Nenhum candidato classificado diretamente nesta modalidade na 1ª chamada de 2026.`
-              }
-            </p>
-          </div>
-
-          <div class="etapa-lista-card">
-            <span class="etapa-lista-num">3 · Aptos à Lista de Espera</span>
-            <strong>${supl.n} suplente(s) único(s)</strong>
-            <p class="texto-suave texto-pequeno">
-              ${
-                supl.n > 0
-                  ? `Faixa de <strong>${fmt(supl.max, 1)}</strong> a <strong>${fmt(supl.min, 1)} pts</strong> (desduplicados por inscrição). Estar nesta lista significa aptidão à espera, <em>não</em> convocação garantida.`
-                  : `Sem candidatos remanescentes na lista de espera desta modalidade em 2026.`
-              }
-            </p>
-          </div>
-
-          <div class="etapa-lista-card">
-            <span class="etapa-lista-num">4 · Chamada Oral (Edital 012/2026)</span>
-            <strong>${oral.n} convocado(s) na cota${oral.nOutraMod > 0 ? ` (+${oral.nOutraMod} noutra)` : ""}</strong>
-            <p class="texto-suave texto-pequeno">
-              ${
-                oral.n > 0
-                  ? `Avançou até o <strong>${oral.maxOrdemSupl}º suplente</strong> (${oral.maxCotaPos}º da cota · <strong>${fmt(oral.min, 1)} pts</strong>). ${
-                      oral.saltosAbstencao > 0
-                        ? `Houve ${oral.saltosAbstencao} ausência(s) na habilitação oral${oral.corteContinuo ? ` (corte contínuo sem faltas: ${fmt(oral.corteContinuo, 1)} pts)` : ""}.`
-                        : `Convocação contínua do 1º ao ${oral.maxOrdemSupl}º suplente.`
-                    }`
-                  : oral.nOutraMod > 0
-                    ? `Zero vagas diretas na cota, mas ${oral.nOutraMod} suplente(s) de ${analise.modalidadeCurto} ingressou(ram) via cota concomitante.`
-                    : `Nenhuma convocação registrada nesta modalidade na Chamada Oral de 2026.`
-              }
-            </p>
-          </div>
-        </div>
-
-        <!-- Avaliação dos 3 Cenários de Ingresso (Sem Probabilidades Inventadas) -->
-        <div class="cenarios-ingresso-grid">
-          <div class="cenario-card tom-${cen.primeiraChamada.tom}">
-            <div class="cenario-card-topo">
-              <span class="cenario-etapa-rotulo">Cenário A · 1ª Chamada Regular</span>
-              <span class="pill ${cen.primeiraChamada.tom}">${cen.primeiraChamada.selo}</span>
-            </div>
-            <p>${cen.primeiraChamada.resumo}</p>
-          </div>
-
-          <div class="cenario-card tom-${cen.chamadaOral.tom}">
-            <div class="cenario-card-topo">
-              <span class="cenario-etapa-rotulo">Cenário B · Chamada Oral (Edital 012/2026)</span>
-              <span class="pill ${cen.chamadaOral.tom === "neutral" ? "" : cen.chamadaOral.tom}">${cen.chamadaOral.selo}</span>
-            </div>
-            <p>${cen.chamadaOral.resumo}</p>
-          </div>
-
-          <div class="cenario-card tom-${cen.listaEspera.tom}">
-            <div class="cenario-card-topo">
-              <span class="cenario-etapa-rotulo">Cenário C · Lista de Espera (Suplentes)</span>
-              <span class="pill ${cen.listaEspera.tom === "neutral" ? "" : cen.listaEspera.tom}">${cen.listaEspera.selo}</span>
-            </div>
-            <p>${cen.listaEspera.resumo}</p>
-          </div>
-        </div>
+        ${gerarSecaoHistoricaHTML(hist, est, fmt)}
 
         ${htmlEvolucao}
 
-        <!-- Transparência Metodológica: Dados Oficiais x Estimativa x Limitações -->
+        ${
+          modoPosSimulado
+            ? `
+          <details class="transparencia-metodologica-box mt-12">
+            <summary>
+              <span>Detalhamento UFSM 2026: 1ª Chamada, Lista de Espera e Chamada Oral (Edital 012/2026)</span>
+              <span class="pill">Expandir listas 2026</span>
+            </summary>
+            <div class="mt-12">${htmlDetalhes2026}</div>
+          </details>
+        `
+            : `<div class="mt-14">${htmlDetalhes2026}</div>`
+        }
+
         <details class="transparencia-metodologica-box mt-12">
           <summary>
-            <span>Transparência Metodológica: O que é dado oficial, o que é estimativa e limitações dos documentos</span>
+            <span>Transparência Metodológica: Fórmula Oficial, Dados dos Editais e Limitações</span>
             <span class="pill">Ver critérios</span>
           </summary>
           <div class="transparencia-colunas">
             <div>
-              <strong>1. Dados Oficiais (UFSM 2026 / Edital 2027)</strong>
+              <strong>1. Fórmula e Dados Oficiais (2023–2026)</strong>
               <ul>
+                <li>${formulaDesc}</li>
                 ${analise.transparencia.dadosOficiais.map((li) => `<li>${li}</li>`).join("")}
               </ul>
             </div>
             <div>
-              <strong>2. Estimativas do Sistema</strong>
+              <strong>2. Estimativas e Regra de Escalas</strong>
               <ul>
+                <li>2024, 2025 e 2026 operam na escala de 0–130 pontos; 2023 (Vestibular Extraordinário) operou na escala 0–100 pontos e é normalizado em % na visão geral.</li>
                 ${analise.transparencia.estimativasSistema.map((li) => `<li>${li}</li>`).join("")}
               </ul>
             </div>
             <div>
-              <strong>3. Limitações &amp; O que não pode ser determinado</strong>
+              <strong>3. Limitações &amp; Combinações Indisponíveis</strong>
               <ul>
+                <li>Quando um curso/cota não registrou classificados em determinado ano, o registro permanece marcado como "indisponível" (sem invenção de valores).</li>
                 ${analise.transparencia.limitacoes.map((li) => `<li>${li}</li>`).join("")}
               </ul>
             </div>
@@ -3221,12 +3759,91 @@
       </div>
     `;
 
-    // Conectar controles interativos
-    const btnLbppi = document.getElementById(`${prefixo}-btn-lbppi`);
-    if (btnLbppi) {
-      btnLbppi.addEventListener("click", () => {
-        window.UFSMCore.saveUnifiedState({ modalidade: "LB_PPI" });
-        sincronizarAposMudancaObjetivo();
+    // Conectar controles Pós-Simulado (Redação)
+    const formRed = document.getElementById(`${prefixo}-form-redacao`);
+    const inpRed = document.getElementById(`${prefixo}-input-redacao`);
+    const erroRed = document.getElementById(`${prefixo}-erro-redacao`);
+    if (formRed && inpRed && simAtual) {
+      formRed.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const res = window.UFSMCore.validarNotaRedacao(inpRed.value);
+        if (!res.ok) {
+          inpRed.setAttribute("aria-invalid", "true");
+          if (erroRed) {
+            erroRed.textContent = res.erro;
+            erroRed.classList.remove("oculto");
+          }
+          inpRed.focus();
+          return;
+        }
+        const integ120 =
+          (Boolean(simAtual.integrado) || String(simAtual.prova).includes("+")) &&
+          simAtual.totalValidas + (simAtual.anuladas || 0) === 120;
+        const estNovo = window.UFSMCore.estimarPontuacaoUFSM({
+          acertos: simAtual.acertos,
+          totalValidas: simAtual.totalValidas,
+          anuladas: simAtual.anuladas || 0,
+          notaRedacao: res.valor,
+          pularRedacao: false,
+          integrado120: integ120,
+          anoProva: simAtual.ano,
+        });
+        simAtual.notaRedacao = res.valor;
+        simAtual.redacaoStatus = "informada";
+        simAtual.escoreObjetivo120 = estNovo.escoreObjetivo120;
+        simAtual.escoreFinal130 = estNovo.escoreFinal130;
+        simAtual.eliminadoRedacao = estNovo.eliminadoRedacao;
+        configSimuladorPerfil.editandoRedacaoSimId = null;
+        salvarSimulados();
+        renderizarHistoricoSimulados();
+        renderizarResumoSimuladosTopo();
+        renderizarPainelAnaliseIngresso(container, opcoes);
+      });
+    }
+
+    const btnPularRed = document.getElementById(`${prefixo}-btn-pular-redacao`);
+    if (btnPularRed && simAtual) {
+      btnPularRed.addEventListener("click", () => {
+        simAtual.notaRedacao = null;
+        simAtual.redacaoStatus = "pulada";
+        simAtual.escoreFinal130 = null;
+        simAtual.eliminadoRedacao = false;
+        configSimuladorPerfil.editandoRedacaoSimId = null;
+        salvarSimulados();
+        renderizarHistoricoSimulados();
+        renderizarResumoSimuladosTopo();
+        renderizarPainelAnaliseIngresso(container, opcoes);
+      });
+    }
+
+    const btnEditarRed = document.getElementById(`${prefixo}-btn-editar-redacao`);
+    if (btnEditarRed && simAtual) {
+      btnEditarRed.addEventListener("click", () => {
+        configSimuladorPerfil.editandoRedacaoSimId = simAtual.idSimulado;
+        renderizarPainelAnaliseIngresso(container, opcoes);
+      });
+    }
+
+    const btnCancelarRed = document.getElementById(`${prefixo}-btn-cancelar-redacao`);
+    if (btnCancelarRed) {
+      btnCancelarRed.addEventListener("click", () => {
+        configSimuladorPerfil.editandoRedacaoSimId = null;
+        renderizarPainelAnaliseIngresso(container, opcoes);
+      });
+    }
+
+    // Seletores de Ano, Curso e Cota
+    const selAno = document.getElementById(`${prefixo}-ano-select`);
+    if (selAno) {
+      selAno.addEventListener("change", () => {
+        if (modoPosSimulado && simAtual) {
+          simAtual.anoReferenciaAnalise = selAno.value;
+          salvarSimulados();
+          renderizarPainelAnaliseIngresso(container, opcoes);
+        } else {
+          configSimuladorPerfil.anoReferencia = selAno.value;
+          renderizarPainelAnaliseIngresso(container, opcoes);
+        }
       });
     }
 
@@ -3234,7 +3851,15 @@
     if (inpCurso) {
       inpCurso.addEventListener("change", () => {
         const val = inpCurso.value.trim();
-        if (window.UFSMCore.getCursosCatalog()[val]) {
+        if (!window.UFSMCore.listCourses().includes(val)) {
+          inpCurso.value = hist.curso;
+          return;
+        }
+        if (modoPosSimulado && simAtual) {
+          simAtual.cursoAnalise = val;
+          salvarSimulados();
+          renderizarPainelAnaliseIngresso(container, opcoes);
+        } else {
           window.UFSMCore.saveUnifiedState({ curso: val });
           sincronizarAposMudancaObjetivo();
         }
@@ -3244,7 +3869,24 @@
     const selMod = document.getElementById(`${prefixo}-mod-select`);
     if (selMod) {
       selMod.addEventListener("change", () => {
-        window.UFSMCore.saveUnifiedState({ modalidade: selMod.value });
+        if (modoPosSimulado && simAtual) {
+          simAtual.modalidadeAnalise = selMod.value;
+          salvarSimulados();
+          renderizarPainelAnaliseIngresso(container, opcoes);
+        } else {
+          window.UFSMCore.saveUnifiedState({ modalidade: selMod.value });
+          sincronizarAposMudancaObjetivo();
+        }
+      });
+    }
+
+    const btnSincPerfil = document.getElementById(`${prefixo}-btn-sinc-perfil`);
+    if (btnSincPerfil && modoPosSimulado && simAtual) {
+      btnSincPerfil.addEventListener("click", () => {
+        window.UFSMCore.saveUnifiedState({
+          curso: hist.curso,
+          modalidade: hist.modalidade,
+        });
         sincronizarAposMudancaObjetivo();
       });
     }
@@ -4074,16 +4716,33 @@
       const integ120 =
         (Boolean(sim.integrado) || String(sim.prova).includes("+")) &&
         sim.totalValidas + (sim.anuladas || 0) === 120;
+      const redInfo = resolverEstadoRedacaoSim(sim, st);
+      const semRed = redInfo.pendente || redInfo.pulada;
       const est = window.UFSMCore
         ? window.UFSMCore.estimarPontuacaoUFSM({
             acertos: sim.acertos,
             totalValidas: sim.totalValidas,
             anuladas: sim.anuladas || 0,
-            notaRedacao: st.metaRedacao,
+            notaRedacao: semRed ? null : redInfo.notaRedacao,
+            pularRedacao: semRed,
             integrado120: integ120,
             anoProva: sim.ano,
           })
         : null;
+
+      let resumoPontuacao = "";
+      if (est) {
+        if (redInfo.pendente) {
+          resumoPontuacao = ` · Obj.: <strong>${fmt(est.escoreObjetivo120, 1)}/120</strong> (Redação pendente)`;
+        } else if (redInfo.pulada) {
+          resumoPontuacao = ` · Só objetiva: <strong>${fmt(est.escoreObjetivo120, 1)}/120</strong>`;
+        } else {
+          resumoPontuacao = ` · Nota final: <strong>${fmt(est.escoreFinal130, 1)}/130 pts</strong> (Red. ${fmt(est.notaRedacao, 1)}${est.eliminadoRedacao ? " · Eliminado" : ""})`;
+        }
+      }
+      const alvoSim = sim.cursoAnalise
+        ? ` · ${sim.cursoAnalise} (${sim.modalidadeAnalise || st.modalidade || "AC"})`
+        : "";
 
       const linha = document.createElement("div");
       linha.className = "item-simulado-historico";
@@ -4091,8 +4750,7 @@
         <div>
           <strong>UFSM ${sim.ano} • P${sim.prova}</strong>
           <div class="texto-suave texto-pequeno">
-            ${formatarDataBR(sim.data)} · Tempo: ${formatarTempo(sim.tempoSegundos || 0)}
-            ${est ? ` · Est. UFSM: <strong>${fmt(est.escoreFinal130, 1)}/130 pts</strong>` : ""}
+            ${formatarDataBR(sim.data)} · Tempo: ${formatarTempo(sim.tempoSegundos || 0)}${resumoPontuacao}${alvoSim}
           </div>
         </div>
         <div class="flex-linha" style="gap:8px">

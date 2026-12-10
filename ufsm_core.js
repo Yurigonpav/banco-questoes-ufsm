@@ -21,6 +21,126 @@
   // Data oficial única de início do Vestibular UFSM 2027 (Prova 1 — Edital 061/2026)
   const EXAM_START_ISO = "2027-01-09T13:30:00-03:00";
 
+  /* ------------------------------------------------------------------------
+     FÓRMULA OFICIAL ÚNICA DE PONTUAÇÃO (Edital UFSM 2027, itens 10.1 e 10.2.3)
+     Ajuste em um único lugar caso o edital futuro mude pesos ou faixas:
+       Pontuação Final (0–130) = Acertos Objetivos (0–120; 1,0 pt/questão)
+                               + Redação (0–10; nota < 3,0 elimina o candidato)
+     ------------------------------------------------------------------------ */
+  const FORMULA_UFSM_OFICIAL = {
+    pesoQuestaoObjetiva: 1.0,
+    totalQuestoesObjetivas: 120,
+    notaMinimaRedacao: 3.0,
+    notaMaximaRedacao: 10.0,
+    notaMaximaTotal: 130.0,
+    descricao: "Pontuação Final (0–130 pts) = Acertos Objetivos (0–120, peso 1,0 pt/questão) + Redação (0–10 pts; mínimo 3,0).",
+    calcularPontuacao({
+      acertos = 0,
+      totalValidas = 40,
+      anuladas = 0,
+      notaRedacao = null,
+      pularRedacao = false,
+      integrado120 = false,
+      anoProva = null
+    } = {}) {
+      const totalQuestoesProva = totalValidas + anuladas;
+      const aproveitamentoValidoPct = totalValidas > 0
+        ? Math.round((acertos / totalValidas) * 1000) / 10
+        : 0;
+
+      let escoreObjetivo120 = 0;
+      let metodo = "projecao_proporcional";
+      let descricaoMetodo = "";
+
+      if (integrado120 && totalQuestoesProva === this.totalQuestoesObjetivas) {
+        escoreObjetivo120 = Number(((acertos + anuladas) * this.pesoQuestaoObjetiva).toFixed(2));
+        metodo = "soma_direta_120q";
+        descricaoMetodo = anuladas > 0
+          ? `Cálculo oficial direto sobre 120 questões: ${acertos} acertos válidos + ${anuladas} ponto(s) de questão anulada (item 10.1.6 do Edital) = ${fmtPt(escoreObjetivo120, 1)}/120 pts.`
+          : `Cálculo oficial direto sobre as 120 questões objetivas (P1 + P2 + P3): ${acertos}/120 pts.`;
+      } else {
+        escoreObjetivo120 = totalValidas > 0
+          ? Number(((acertos / totalValidas) * this.totalQuestoesObjetivas * this.pesoQuestaoObjetiva).toFixed(1))
+          : 0;
+        metodo = Number(anoProva) === 2023 && integrado120 ? "equivalencia_2023_120q" : "projecao_proporcional";
+        descricaoMetodo = `Projeção proporcional para 120 questões objetivas: ${acertos}/${totalValidas} válidas (${fmtPt(aproveitamentoValidoPct, 1)}%) = ${fmtPt(escoreObjetivo120, 1)}/120 pts.`;
+      }
+
+      if (pularRedacao) {
+        return {
+          acertos,
+          totalValidas,
+          anuladas,
+          totalQuestoesProva,
+          aproveitamentoValidoPct,
+          escoreObjetivo120,
+          notaRedacao: null,
+          escoreFinal130: null,
+          apenasObjetiva: true,
+          eliminadoRedacao: false,
+          metodo,
+          descricaoMetodo
+        };
+      }
+
+      const red = Math.max(0, Math.min(this.notaMaximaRedacao, Number(notaRedacao ?? 0)));
+      const escoreFinal130 = Number(Math.min(this.notaMaximaTotal, escoreObjetivo120 + red).toFixed(2));
+      const eliminadoRedacao = red < this.notaMinimaRedacao;
+
+      return {
+        acertos,
+        totalValidas,
+        anuladas,
+        totalQuestoesProva,
+        aproveitamentoValidoPct,
+        escoreObjetivo120,
+        notaRedacao: red,
+        escoreFinal130,
+        apenasObjetiva: false,
+        eliminadoRedacao,
+        metodo,
+        descricaoMetodo
+      };
+    }
+  };
+
+  function validarNotaRedacao(valorBruto) {
+    const txt = String(valorBruto ?? "").trim().replace(",", ".");
+    if (!txt) {
+      return { ok: false, erro: "Informe uma nota de redação entre 0 e 10 (ou clique em 'Pular redação')." };
+    }
+    if (!/^-?\d+(\.\d+)?$/.test(txt)) {
+      return { ok: false, erro: "Digite um número válido entre 0,0 e 10,0 (ex.: 7,5)." };
+    }
+    const num = Number(txt);
+    if (!Number.isFinite(num) || num < 0 || num > FORMULA_UFSM_OFICIAL.notaMaximaRedacao) {
+      return { ok: false, erro: `A nota de redação deve estar entre 0,0 e ${fmtPt(FORMULA_UFSM_OFICIAL.notaMaximaRedacao, 1)}.` };
+    }
+    return { ok: true, valor: Number(num.toFixed(2)) };
+  }
+
+  const FAIXAS_CHANCE_CRITERIO = [
+    { id: "alta",        rotulo: "Alta",        tom: "green", regra: "≥ +3,0 pts acima da nota de corte" },
+    { id: "media",       rotulo: "Média",       tom: "amber", regra: "entre -2,0 pts e +2,9 pts em relação à nota de corte" },
+    { id: "baixa",       rotulo: "Baixa",       tom: "amber", regra: "entre -2,1 pts e -8,0 pts abaixo da nota de corte" },
+    { id: "muito_baixa", rotulo: "Muito baixa", tom: "rose",  regra: "mais de 8,0 pts abaixo da nota de corte" }
+  ];
+
+  function classificarFaixaChance({ diffPontos = 0, eliminadoRedacao = false } = {}) {
+    if (eliminadoRedacao) {
+      return {
+        id: "eliminado",
+        rotulo: "Eliminado (Redação < 3,0)",
+        tom: "rose",
+        regra: "Redação inferior a 3,0 elimina o candidato independente da nota objetiva (item 10.2.5.1 do Edital)."
+      };
+    }
+    if (diffPontos >= 3.0) return FAIXAS_CHANCE_CRITERIO[0];
+    if (diffPontos >= -2.0) return FAIXAS_CHANCE_CRITERIO[1];
+    if (diffPontos >= -8.0) return FAIXAS_CHANCE_CRITERIO[2];
+    return FAIXAS_CHANCE_CRITERIO[3];
+  }
+
   function getCountdownParts(isoTarget = EXAM_START_ISO) {
     const targetMs = new Date(isoTarget).getTime();
     const diff = targetMs - Date.now();
@@ -119,8 +239,49 @@
     return global.UFSM_CONVOCACOES_2026 || {};
   }
 
+  function getHistoricoCatalog() {
+    if (global.UFSM_CLASSIFICADOS_HISTORICO && global.UFSM_CLASSIFICADOS_HISTORICO.porCurso) {
+      return global.UFSM_CLASSIFICADOS_HISTORICO;
+    }
+    // Fallback compatível caso apenas UFSM_CURSOS_2026 esteja carregado
+    const c26 = getCursosCatalog();
+    const porCurso = {};
+    Object.keys(c26).forEach((curso) => {
+      porCurso[curso] = { "2026": {} };
+      Object.keys(MODALIDADES_META).forEach((mod) => {
+        const d = c26[curso][mod];
+        porCurso[curso]["2026"][mod] = d
+          ? {
+              disponivel: true,
+              vagas: d.vagas,
+              nota_ultimo_classificado: d.rawMin,
+              nota_primeiro_classificado: d.rawMax,
+              escala_maxima: 130,
+              cota_original: mod
+            }
+          : {
+              disponivel: false,
+              vagas: "indisponível",
+              nota_ultimo_classificado: "indisponível",
+              nota_primeiro_classificado: "indisponível",
+              escala_maxima: 130,
+              cota_original: "indisponível"
+            };
+      });
+    });
+    return {
+      metadata: {
+        anos: [2026],
+        escalas: { "2026": { escala_maxima: 130, escala_diferente: false, rotulo: "Vestibular UFSM 2026 (escala 0–130)" } }
+      },
+      porCurso
+    };
+  }
+
   function listCourses() {
-    return Object.keys(getCursosCatalog()).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    const hist = getHistoricoCatalog();
+    const set = new Set([...Object.keys(getCursosCatalog()), ...Object.keys(hist.porCurso || {})]);
+    return [...set].sort((a, b) => a.localeCompare(b, "pt-BR"));
   }
 
   function loadUnifiedState() {
@@ -128,7 +289,8 @@
     const existing = safeRead(UNIFIED_KEY);
     if (existing) {
       const merged = { ...base, ...existing, bancoStats: { ...base.bancoStats, ...(existing.bancoStats || {}) } };
-      if (!getCursosCatalog()[merged.curso]) merged.curso = "Medicina";
+      const hist = getHistoricoCatalog();
+      if (!getCursosCatalog()[merged.curso] && !(hist.porCurso && hist.porCurso[merged.curso])) merged.curso = "Medicina";
       if (!MODALIDADES_META[merged.modalidade]) merged.modalidade = "LB_PPI";
       // Migração v1 (escala 0–10) -> v2 (escala real 0–130 pts)
       if (!merged.version || merged.version < 2 || (typeof merged.metaPersonalizada === "number" && merged.metaPersonalizada <= 13)) {
@@ -196,12 +358,29 @@
    */
   function getCourseQuotaData(cursoNome, modalidadeId) {
     const catalog = getCursosCatalog();
+    const hist = getHistoricoCatalog();
     const convocCatalog = getConvocacoesCatalog();
-    const curso = catalog[cursoNome] ? cursoNome : "Medicina";
+    const temCurso26 = Boolean(catalog[cursoNome]);
+    const temCursoHist = Boolean(hist.porCurso && hist.porCurso[cursoNome]);
+    const curso = (temCurso26 || temCursoHist) ? cursoNome : "Medicina";
     const modId = MODALIDADES_META[modalidadeId] ? modalidadeId : "LB_PPI";
     const modMeta = MODALIDADES_META[modId];
     const courseMap = catalog[curso] || {};
-    const exact = courseMap[modId] || null;
+    let exact = courseMap[modId] || null;
+    if (!exact && hist.porCurso && hist.porCurso[curso]) {
+      const anosDesc = [...(hist.metadata?.anos || [2026, 2025, 2024, 2023])].sort((a, b) => b - a);
+      for (const a of anosDesc) {
+        const reg = hist.porCurso[curso][String(a)]?.[modId];
+        if (reg && reg.disponivel) {
+          const esc = reg.escala_maxima || 130;
+          const fator = 130 / esc;
+          const rMin = Number((reg.nota_ultimo_classificado * fator).toFixed(1));
+          const rMax = Number((reg.nota_primeiro_classificado * fator).toFixed(1));
+          exact = { vagas: reg.vagas, rawMin: rMin, rawMedia: Number(((rMin + rMax) / 2).toFixed(2)), rawMax: rMax };
+          break;
+        }
+      }
+    }
     const convCurso = convocCatalog[curso] || null;
     const convMod = convCurso && convCurso.modalidades ? convCurso.modalidades[modId] : null;
     const vagasEdital = convMod && typeof convMod.vagasEdital === "number" ? convMod.vagasEdital : null;
@@ -336,65 +515,277 @@
   }
 
   /**
-   * Estima a Pontuação Oficial UFSM (0 a 130 pts) respeitando o Edital UFSM:
-   *  - 120 questões objetivas = 120,0 pts (1,0 pt/questão)
-   *  - Questões anuladas: em prova oficial, atribuem ponto a todos os candidatos (item 10.1.6)
-   *  - Redação: 0,0 a 10,0 pts (eliminado se < 3,0 — item 10.2.5.1)
+   * Estima a Pontuação Oficial UFSM (0 a 130 pts) delegando à FORMULA_UFSM_OFICIAL.
    */
   function estimarPontuacaoUFSM({
     acertos = 0,
     totalValidas = 40,
     anuladas = 0,
     notaRedacao = null,
+    pularRedacao = false,
     integrado120 = false,
     anoProva = null
   }) {
     const st = loadUnifiedState();
-    const red = notaRedacao !== null && notaRedacao !== undefined && !isNaN(notaRedacao)
-      ? Math.max(0, Math.min(10, Number(notaRedacao)))
-      : Math.max(0, Math.min(10, Number(st.metaRedacao ?? 8.0)));
+    const redEfetiva = pularRedacao
+      ? null
+      : (notaRedacao !== null && notaRedacao !== undefined && !isNaN(notaRedacao)
+          ? Number(notaRedacao)
+          : Number(st.metaRedacao ?? 8.0));
 
-    const totalQuestoesProva = totalValidas + anuladas;
-    const aproveitamentoValidoPct = totalValidas > 0
-      ? Math.round((acertos / totalValidas) * 1000) / 10
-      : 0;
-
-    let escoreObjetivo120 = 0;
-    let metodo = "projecao_proporcional";
-    let descricaoMetodo = "";
-
-    if (integrado120 && totalQuestoesProva === 120) {
-      // Prova oficial integrada no formato atual (3 provas x 40q = 120q): soma direta oficial (acertos + anuladas)
-      escoreObjetivo120 = Number((acertos + anuladas).toFixed(2));
-      metodo = "soma_direta_120q";
-      descricaoMetodo = anuladas > 0
-        ? `Cálculo oficial direto sobre 120 questões: ${acertos} acertos válidos + ${anuladas} ponto(s) de questão anulada (item 10.1.6 do Edital) = ${fmtPt(escoreObjetivo120, 1)}/120 pts.`
-        : `Cálculo oficial direto sobre as 120 questões objetivas (P1 + P2 + P3): ${acertos}/120 pts.`;
-    } else {
-      // Prova individual (ex.: 40q) ou formato 2023 (56q/30q/86q) ou bateria temática:
-      // Projeta a taxa real sobre questões válidas para a escala oficial de 120 questões objetivas
-      escoreObjetivo120 = totalValidas > 0
-        ? Number(((acertos / totalValidas) * 120).toFixed(1))
-        : 0;
-      metodo = Number(anoProva) === 2023 && integrado120 ? "equivalencia_2023_120q" : "projecao_proporcional";
-      descricaoMetodo = `Projeção proporcional para a escala oficial de 120 questões objetivas: ${acertos}/${totalValidas} válidas (${fmtPt(aproveitamentoValidoPct, 1)}%) equivale a ~${fmtPt(escoreObjetivo120, 1)}/120 pts.`;
-    }
-
-    const escoreFinal130 = Number(Math.min(130, escoreObjetivo120 + red).toFixed(2));
-    const eliminadoRedacao = red < 3.0;
-
-    return {
+    return FORMULA_UFSM_OFICIAL.calcularPontuacao({
       acertos,
       totalValidas,
       anuladas,
-      totalQuestoesProva,
-      aproveitamentoValidoPct,
-      escoreObjetivo120,
-      notaRedacao: red,
-      escoreFinal130,
-      eliminadoRedacao,
-      metodo,
-      descricaoMetodo
+      notaRedacao: redEfetiva,
+      pularRedacao,
+      integrado120,
+      anoProva
+    });
+  }
+
+  /**
+   * Calcula a perspectiva histórica de aprovação cruzando todos os anos disponíveis (2023–2026).
+   * Regra de escalas:
+   *  - 2024, 2025 e 2026: escala máxima 130 pts
+   *  - 2023 (Vestibular Extraordinário): escala máxima 100 pts (comparado na escala de 100 pts e via % da nota máxima)
+   */
+  function analisarChancesHistoricas({
+    curso = null,
+    modalidade = null,
+    anoReferencia = "todos",
+    escoreFinal130 = null,
+    escoreObjetivo120 = 0,
+    notaRedacao = null,
+    pularRedacao = false,
+    eliminadoRedacao = false
+  } = {}) {
+    const st = loadUnifiedState();
+    const hist = getHistoricoCatalog();
+    const nomeCurso = curso && (hist.porCurso?.[curso] || getCursosCatalog()[curso]) ? curso : st.curso;
+    const modId = modalidade && MODALIDADES_META[modalidade] ? modalidade : st.modalidade;
+    const modMeta = MODALIDADES_META[modId];
+
+    const anosTodos = [...(hist.metadata?.anos || [2023, 2024, 2025, 2026])].map(Number).sort((a, b) => a - b);
+    const escalasMeta = hist.metadata?.escalas || {};
+    const cursoHist = (hist.porCurso && hist.porCurso[nomeCurso]) || {};
+
+    const temNotaFinal = !pularRedacao && escoreFinal130 !== null && escoreFinal130 !== undefined && !isNaN(escoreFinal130);
+    const nota130 = temNotaFinal ? Number(Number(escoreFinal130).toFixed(2)) : null;
+    const pctAluno = temNotaFinal ? Number(((nota130 / FORMULA_UFSM_OFICIAL.notaMaximaTotal) * 100).toFixed(2)) : null;
+
+    const porAnoCompleto = anosTodos.map((ano) => {
+      const escInfo = escalasMeta[String(ano)] || { escala_maxima: ano === 2023 ? 100 : 130, escala_diferente: ano === 2023 };
+      const escalaMaxima = Number(escInfo.escala_maxima || (ano === 2023 ? 100 : 130));
+      const escalaDiferente = Boolean(escInfo.escala_diferente || ano === 2023);
+      const reg = cursoHist[String(ano)]?.[modId] || null;
+      const disponivel = Boolean(reg && reg.disponivel && typeof reg.nota_ultimo_classificado === "number");
+
+      if (!disponivel) {
+        return {
+          ano,
+          escalaMaxima,
+          escalaDiferente,
+          disponivel: false,
+          vagas: "indisponível",
+          notaUltimo: "indisponível",
+          notaPrimeiro: "indisponível",
+          cortePct: null,
+          primeiroPct: null,
+          notaAlunoNaEscala: temNotaFinal ? Number(((pctAluno / 100) * escalaMaxima).toFixed(2)) : null,
+          pctAluno,
+          diffEscala: null,
+          diffEquiv130: null,
+          diffPct: null,
+          passou: null,
+          faixa: null
+        };
+      }
+
+      const corte = Number(reg.nota_ultimo_classificado);
+      const primeiro = Number(reg.nota_primeiro_classificado);
+      const cortePct = Number(((corte / escalaMaxima) * 100).toFixed(2));
+      const primeiroPct = Number(((primeiro / escalaMaxima) * 100).toFixed(2));
+
+      let notaAlunoNaEscala = null;
+      let diffEscala = null;
+      let diffEquiv130 = null;
+      let diffPct = null;
+      let passou = null;
+      let faixa = null;
+
+      if (temNotaFinal) {
+        notaAlunoNaEscala = Number(((pctAluno / 100) * escalaMaxima).toFixed(2));
+        diffEscala = Number((notaAlunoNaEscala - corte).toFixed(2));
+        diffEquiv130 = Number((((notaAlunoNaEscala - corte) / escalaMaxima) * FORMULA_UFSM_OFICIAL.notaMaximaTotal).toFixed(2));
+        diffPct = Number((pctAluno - cortePct).toFixed(2));
+        passou = !eliminadoRedacao && notaAlunoNaEscala >= corte - 1e-6;
+        const diffParaFaixa = String(anoReferencia) === String(ano) ? diffEscala : diffEquiv130;
+        faixa = classificarFaixaChance({ diffPontos: diffParaFaixa, eliminadoRedacao });
+      }
+
+      return {
+        ano,
+        escalaMaxima,
+        escalaDiferente,
+        cotaOriginal: reg.cota_original || modId,
+        disponivel: true,
+        vagas: reg.vagas,
+        notaUltimo: corte,
+        notaPrimeiro: primeiro,
+        cortePct,
+        primeiroPct,
+        notaAlunoNaEscala,
+        pctAluno,
+        diffEscala,
+        diffEquiv130,
+        diffPct,
+        passou,
+        faixa
+      };
+    });
+
+    const filtroAno = anoReferencia && anoReferencia !== "todos" ? Number(anoReferencia) : null;
+    const porAnoExibido = filtroAno
+      ? porAnoCompleto.filter((item) => item.ano === filtroAno)
+      : porAnoCompleto;
+
+    const disponiveisExibidos = porAnoExibido.filter((x) => x.disponivel);
+    const disponiveisHistorico = porAnoCompleto.filter((x) => x.disponivel);
+
+    const anosDisponiveisCount = disponiveisExibidos.length;
+    const anosAprovadoCount = temNotaFinal ? disponiveisExibidos.filter((x) => x.passou).length : null;
+
+    const mediaCortePct = anosDisponiveisCount > 0
+      ? Number((disponiveisExibidos.reduce((acc, x) => acc + x.cortePct, 0) / anosDisponiveisCount).toFixed(2))
+      : null;
+
+    // Se apenas 1 ano selecionado, mostra média na escala daquele ano; se vários, na escala padrão 130 (e em %)
+    const escalaRefResumo = filtroAno && disponiveisExibidos[0]
+      ? disponiveisExibidos[0].escalaMaxima
+      : FORMULA_UFSM_OFICIAL.notaMaximaTotal;
+
+    const mediaCortePtsRef = mediaCortePct !== null
+      ? Number(((mediaCortePct / 100) * escalaRefResumo).toFixed(2))
+      : null;
+
+    const notaAlunoResumoRef = temNotaFinal
+      ? Number(((pctAluno / 100) * escalaRefResumo).toFixed(2))
+      : null;
+
+    const margemMediaPct = (temNotaFinal && mediaCortePct !== null)
+      ? Number((pctAluno - mediaCortePct).toFixed(2))
+      : null;
+
+    const margemMediaPtsRef = (temNotaFinal && mediaCortePtsRef !== null)
+      ? Number((notaAlunoResumoRef - mediaCortePtsRef).toFixed(2))
+      : null;
+
+    const margemMediaPts130 = (temNotaFinal && mediaCortePct !== null)
+      ? Number((nota130 - (mediaCortePct / 100) * FORMULA_UFSM_OFICIAL.notaMaximaTotal).toFixed(2))
+      : null;
+
+    // Tendência calculada em percentual da nota máxima ao longo dos anos disponíveis
+    let tendencia = {
+      status: "indisponivel",
+      rotulo: "Dados insuficientes",
+      tom: "neutral",
+      inclinacaoPctAno: null,
+      descricao: "Menos de 2 anos disponíveis para calcular tendência nesta cota."
+    };
+
+    if (disponiveisHistorico.length >= 2) {
+      const n = disponiveisHistorico.length;
+      const xs = disponiveisHistorico.map((d) => d.ano);
+      const ys = disponiveisHistorico.map((d) => d.cortePct);
+      const xMed = xs.reduce((a, b) => a + b, 0) / n;
+      const yMed = ys.reduce((a, b) => a + b, 0) / n;
+      let num = 0;
+      let den = 0;
+      for (let i = 0; i < n; i++) {
+        num += (xs[i] - xMed) * (ys[i] - yMed);
+        den += (xs[i] - xMed) * (xs[i] - xMed);
+      }
+      const slope = den > 0 ? num / den : 0;
+      const deltaExtremos = ys[n - 1] - ys[0];
+      const inclinacao = Number(slope.toFixed(2));
+      if (slope > 0.8 || (n === 2 && deltaExtremos > 1.5)) {
+        tendencia = {
+          status: "subindo",
+          rotulo: "Subindo",
+          tom: "rose",
+          inclinacaoPctAno: inclinacao,
+          descricao: `Nota de corte em alta (+${fmtPt(Math.abs(inclinacao), 1)} p.p./ano em % da nota máxima, de ${disponiveisHistorico[0].ano} a ${disponiveisHistorico[n - 1].ano}).`
+        };
+      } else if (slope < -0.8 || (n === 2 && deltaExtremos < -1.5)) {
+        tendencia = {
+          status: "caindo",
+          rotulo: "Caindo",
+          tom: "green",
+          inclinacaoPctAno: inclinacao,
+          descricao: `Nota de corte em queda (-${fmtPt(Math.abs(inclinacao), 1)} p.p./ano em % da nota máxima, de ${disponiveisHistorico[0].ano} a ${disponiveisHistorico[n - 1].ano}).`
+        };
+      } else {
+        tendencia = {
+          status: "estavel",
+          rotulo: "Estável",
+          tom: "amber",
+          inclinacaoPctAno: inclinacao,
+          descricao: `Nota de corte relativamente estável entre ${disponiveisHistorico[0].ano} e ${disponiveisHistorico[n - 1].ano} (${inclinacao >= 0 ? "+" : ""}${fmtPt(inclinacao, 1)} p.p./ano).`
+        };
+      }
+    }
+
+    let faixaGeral = null;
+    if (temNotaFinal) {
+      if (eliminadoRedacao) {
+        faixaGeral = classificarFaixaChance({ diffPontos: 0, eliminadoRedacao: true });
+      } else if (margemMediaPtsRef !== null) {
+        faixaGeral = classificarFaixaChance({ diffPontos: margemMediaPtsRef, eliminadoRedacao: false });
+      }
+    }
+
+    const inclui2023 = porAnoExibido.some((x) => x.ano === 2023 && x.disponivel);
+    const explicacaoUmaFrase = temNotaFinal
+      ? (eliminadoRedacao
+          ? "Sua nota objetiva foi somada à Redação, mas a pontuação inferior a 3,0 na Redação elimina o candidato segundo o Edital UFSM."
+          : `Sua pontuação final (${fmtPt(nota130, 1)}/130 pts, ou ${fmtPt(pctAluno, 1)}%) foi comparada com a nota do último classificado de cada ano disponível em % da nota máxima, classificando a chance pela margem média até o corte.`)
+      : "Você optou por pular a Redação: exibindo apenas o desempenho objetivo sem estimativa de classificação final.";
+
+    return {
+      curso: nomeCurso,
+      modalidade: modId,
+      modalidadeLabel: modMeta.label,
+      modalidadeCurto: modMeta.curto,
+      anoReferencia: filtroAno ? String(filtroAno) : "todos",
+      anosTodos,
+      pularRedacao: !temNotaFinal,
+      notaFinal130: nota130,
+      escoreObjetivo120: Number(Number(escoreObjetivo120 || 0).toFixed(1)),
+      notaRedacao: notaRedacao !== null && notaRedacao !== undefined ? Number(Number(notaRedacao).toFixed(1)) : null,
+      pctAluno,
+      eliminadoRedacao: Boolean(eliminadoRedacao),
+      porAno: porAnoExibido,
+      inclui2023,
+      notaEscala2023: inclui2023
+        ? "* 2023 (Vestibular Extraordinário) teve escala máxima de 100 pts (escala diferente de 2024–2026, que usam 130 pts); média e tendência foram calculadas em % da nota máxima."
+        : null,
+      visaoGeral: {
+        anosDisponiveisCount,
+        anosAprovadoCount,
+        escalaRefResumo,
+        mediaCortePct,
+        mediaCortePtsRef,
+        notaAlunoResumoRef,
+        margemMediaPct,
+        margemMediaPtsRef,
+        margemMediaPts130,
+        tendencia,
+        faixaGeral
+      },
+      criteriosFaixas: FAIXAS_CHANCE_CRITERIO,
+      explicacaoUmaFrase,
+      avisoEstimativa: "Aviso: esta análise é apenas uma estimativa baseada em edições anteriores do vestibular da UFSM — não representa garantia de aprovação."
     };
   }
 
@@ -744,10 +1135,15 @@
     BANCO_PERFIL_KEY,
     BANCO_PROGRESSO_KEY,
     EXAM_START_ISO,
+    FORMULA_UFSM_OFICIAL,
+    FAIXAS_CHANCE_CRITERIO,
     MODALIDADES_META,
     fmtPt,
+    validarNotaRedacao,
+    classificarFaixaChance,
     getCountdownParts,
     getCursosCatalog,
+    getHistoricoCatalog,
     getConvocacoesCatalog,
     listCourses,
     loadUnifiedState,
@@ -755,6 +1151,7 @@
     getCourseQuotaData,
     calcGoalPlan,
     estimarPontuacaoUFSM,
+    analisarChancesHistoricas,
     analyzeAdmissionChances,
     syncBancoStats,
     syncMedtrackStats,
