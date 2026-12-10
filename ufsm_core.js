@@ -613,6 +613,7 @@
       let diffPct = null;
       let passou = null;
       let faixa = null;
+      let acertosEquiv120 = null;
 
       if (temNotaFinal) {
         notaAlunoNaEscala = Number(((pctAluno / 100) * escalaMaxima).toFixed(2));
@@ -622,6 +623,7 @@
         passou = !eliminadoRedacao && notaAlunoNaEscala >= corte - 1e-6;
         const diffParaFaixa = String(anoReferencia) === String(ano) ? diffEscala : diffEquiv130;
         faixa = classificarFaixaChance({ diffPontos: diffParaFaixa, eliminadoRedacao });
+        acertosEquiv120 = diffEquiv130 < 0 ? Math.ceil(Math.abs(diffEquiv130) - 1e-6) : 0;
       }
 
       return {
@@ -640,6 +642,7 @@
         diffEscala,
         diffEquiv130,
         diffPct,
+        acertosEquiv120,
         passou,
         faixa
       };
@@ -855,8 +858,9 @@
       else if (Math.abs(n - pt) <= 1e-6) empatadosMod++;
     });
 
-    const posModalidadeMin = totalQualificadosMod > 0 ? acimaMod + 1 : null;
-    const posModalidadeMax = totalQualificadosMod > 0 ? acimaMod + empatadosMod + 1 : null;
+    const abaixoDeTodosMod = totalQualificadosMod > 0 && acimaMod >= totalQualificadosMod && empatadosMod === 0;
+    const posModalidadeMin = totalQualificadosMod > 0 && !abaixoDeTodosMod ? acimaMod + 1 : null;
+    const posModalidadeMax = totalQualificadosMod > 0 && !abaixoDeTodosMod ? acimaMod + empatadosMod + 1 : null;
 
     // Posição específica dentro da Lista de Espera (caso abaixo da 1ª chamada)
     let acimaSupl = 0;
@@ -865,7 +869,8 @@
       if (n > pt + 1e-6) acimaSupl++;
       else if (Math.abs(n - pt) <= 1e-6) empatadosSupl++;
     });
-    const posListaEspera = notasSupl.length > 0 ? acimaSupl + 1 : null;
+    const abaixoDeTodosSupl = notasSupl.length > 0 && acimaSupl >= notasSupl.length && empatadosSupl === 0;
+    const posListaEspera = notasSupl.length > 0 && !abaixoDeTodosSupl ? acimaSupl + 1 : null;
 
     // Detecção de migração de vagas (Lei de Cotas — item 10.3.1.8)
     const vagasMigradasParaCota = (typeof vagasEdital === "number" && c1.n > vagasEdital)
@@ -931,8 +936,8 @@
       cenario1aChamada = {
         status: "abaixo_corte_1a",
         tom: faltaMin <= 4.0 ? "amber" : "rose",
-        selo: faltaMin <= 4.0 ? "Próximo ao corte da 1ª Chamada" : "Abaixo do corte da 1ª Chamada 2026",
-        resumo: `Faltam ${fmtPt(faltaMin, 1)} pt(s) (cerca de +${acertosFaltam} acerto(s) objetivo(s)) para alcançar a nota mínima da 1ª Chamada de 2026 em ${modMeta.curto} (${fmtPt(c1.min, 1)} pts).`,
+        selo: faltaMin <= 4.0 ? "Próximo ao corte da 1ª Chamada" : (faltaMin > 8.0 ? "Muito abaixo do corte da 1ª Chamada 2026" : "Abaixo do corte da 1ª Chamada 2026"),
+        resumo: `Faltam ${fmtPt(faltaMin, 1)} pt(s) — o que equivale a +${acertosFaltam} acerto(s) a mais numa prova de 120 questões — para alcançar a nota mínima da 1ª Chamada de 2026 em ${modMeta.curto} (${fmtPt(c1.min, 1)} pts).`,
         diferencaPts: -faltaMin
       };
     }
@@ -1021,7 +1026,7 @@
         selo: "Acima de todos os suplentes de 2026",
         resumo: `Pontuação superior aos ${supl.n} candidato(s) apto(s) à lista de espera em ${modMeta.curto} em 2026 (maior suplente: ${fmtPt(supl.max, 1)} pts; menor: ${fmtPt(supl.min, 1)} pts).`
       };
-    } else if (pt >= supl.min - 1e-6) {
+    } else if (!abaixoDeTodosSupl && pt >= supl.min - 1e-6) {
       const limiteProximo = Math.max(2, vagasEdital || c1.n || 2);
       const proximo = posListaEspera !== null && posListaEspera <= limiteProximo;
       cenarioListaEspera = {
@@ -1032,11 +1037,13 @@
       };
     } else {
       const faltaEspera = Number((supl.min - pt).toFixed(2));
+      const acertosFaltaEspera = Math.ceil(faltaEspera - 1e-6);
+      const nivelTexto = faltaEspera > 8.0 ? "muito abaixo" : "abaixo";
       cenarioListaEspera = {
         status: "abaixo_lista_espera",
         tom: "rose",
-        selo: "Abaixo do último suplente apto de 2026",
-        resumo: `Fica ${fmtPt(faltaEspera, 1)} pt(s) abaixo da menor pontuação registrada na lista de espera de ${modMeta.curto} em 2026 (${fmtPt(supl.min, 1)} pts). Há risco de não atingir o ponto de corte da 1ª etapa (3× vagas da cota — item 10.1.1).`
+        selo: `Abaixo de todos os ${supl.n} suplentes de 2026`,
+        resumo: `Sua nota está ${nivelTexto} da menor pontuação registrada na lista de espera de ${modMeta.curto} em 2026 (${fmtPt(supl.min, 1)} pts): faltam ${fmtPt(faltaEspera, 1)} pt(s), o que equivale a +${acertosFaltaEspera} acerto(s) a mais numa prova de 120 questões.`
       };
     }
 
@@ -1075,6 +1082,8 @@
       posicaoEstimada: {
         posModalidadeMin,
         posModalidadeMax,
+        abaixoDeTodosMod,
+        abaixoDeTodosSupl,
         temEmpate: empatadosMod > 0,
         empatadosCount: empatadosMod,
         totalQualificadosMod,

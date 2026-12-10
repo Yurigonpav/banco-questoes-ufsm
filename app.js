@@ -2464,6 +2464,11 @@
     }));
 
     const stUnif = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null;
+    const anosHist = window.UFSMCore && window.UFSMCore.getHistoricoCatalog
+      ? (window.UFSMCore.getHistoricoCatalog().metadata?.anos || [])
+      : [];
+    const anoRefPadrao = anosHist.includes(Number(ano)) ? String(ano) : "todos";
+    const porProvaLista = calcularDesempenhoPorProva(questoesSimulado, respostasSimulado);
     const integrado120 = Boolean(integrado) && totalValidas + anuladas === 120;
     const estObjetivo = window.UFSMCore
       ? window.UFSMCore.estimarPontuacaoUFSM({
@@ -2497,7 +2502,8 @@
       eliminadoRedacao: false,
       cursoAnalise: stUnif ? stUnif.curso : "Medicina",
       modalidadeAnalise: stUnif ? stUnif.modalidade : "LB_PPI",
-      anoReferenciaAnalise: "todos",
+      anoReferenciaAnalise: anoRefPadrao,
+      porProva: porProvaLista,
       porMateria: porMateriaObj,
       porAssunto: porAssuntoLista,
       respostas: respostasSimulado,
@@ -2555,7 +2561,20 @@
     el.resAproveitamento.textContent = `${sim.aproveitamento}%`;
     el.resTempo.textContent = formatarTempo(sim.tempoSegundos || 0);
 
-    // 1. Análise completa de Pontuação Oficial UFSM, Evolução e Chances nas 3 Listas 2026
+    if (el.btnAbrirCadernoPosSimulado) {
+      const qtdErros = Number(sim.erros || 0);
+      el.btnAbrirCadernoPosSimulado.disabled = qtdErros <= 0;
+      el.btnAbrirCadernoPosSimulado.textContent =
+        qtdErros > 0 ? `Ver erros no caderno (${qtdErros})` : "Nenhum erro neste simulado";
+    }
+
+    const questoesSimulado = reconstruirQuestoesDoSimulado(sim);
+    const porProvaLista =
+      Array.isArray(sim.porProva) && sim.porProva.length > 0
+        ? sim.porProva
+        : calcularDesempenhoPorProva(questoesSimulado, sim.respostas);
+
+    // 1. Análise completa multi-ano (com ano padrão do simulado + opção todos os anos)
     if (el.resAnaliseAprovacaoContainer) {
       const integrado120 =
         (Boolean(sim.integrado) || String(sim.prova).includes("+")) &&
@@ -2569,12 +2588,12 @@
         anuladas: sim.anuladas || 0,
         integrado120,
         anoProva: sim.ano,
+        porProva: porProvaLista,
         simAtual: sim,
       });
     }
 
     // Reconstruir porMateria e porAssunto caso seja um simulado antigo salvo sem esses mapas
-    const questoesSimulado = reconstruirQuestoesDoSimulado(sim);
     let porMateriaObj = sim.porMateria || null;
     let porAssuntoLista = sim.porAssunto || null;
 
@@ -2632,7 +2651,7 @@
           linha.innerHTML = `
             <div class="linha-barra-topo">
               <strong>${materia}</strong>
-              <span>${dados.acertos}/${dados.total} (${pct}%)${dados.branco > 0 ? ` · ${dados.branco} em branco` : ""}</span>
+              <span>${dados.acertos}/${dados.total} (${pct}%)${dados.erros > 0 ? ` · <span class="cor-erro-texto">${dados.erros} erro(s)</span>` : ""}${dados.branco > 0 ? ` · ${dados.branco} em branco` : ""}</span>
             </div>
             <div class="trilha-progresso">
               <div class="preenchimento-progresso ${pct >= 70 ? "meta-atingida" : ""}" style="width: ${pct}%"></div>
@@ -2751,6 +2770,7 @@
     const vg = hist.visaoGeral || {};
     const temNota = !hist.pularRedacao && hist.notaFinal130 !== null;
     const isAnoUnico = hist.anoReferencia !== "todos";
+    const metaAlvo130 = typeof opts.metaAlvo130 === "number" ? opts.metaAlvo130 : null;
 
     const fmtSinal = (n, dec = 1, suf = "") => {
       if (n === null || n === undefined || isNaN(n)) return "—";
@@ -2784,15 +2804,19 @@
         vg.margemMediaPtsRef !== null
           ? `${fmtSinal(vg.margemMediaPtsRef, 1)} pts`
           : "—";
+      const faltaEquiv120 =
+        vg.margemMediaPts130 !== null && vg.margemMediaPts130 < 0
+          ? ` · equivale a +${Math.ceil(Math.abs(vg.margemMediaPts130) - 1e-6)} acerto(s) a mais numa prova de 120 questões`
+          : "";
       const margemSubStr =
         vg.margemMediaPct !== null
-          ? `${fmtSinal(vg.margemMediaPct, 1)} p.p. em % da nota máxima vs. média de corte`
+          ? `${fmtSinal(vg.margemMediaPct, 1)} p.p. em % vs. média de corte${faltaEquiv120}`
           : "Sem referência";
 
       htmlVisaoGeral = `
         <div class="hist-visao-geral-grid">
           <div class="hist-kpi-card">
-            <span class="hist-kpi-rotulo">Aprovações históricas</span>
+            <span class="hist-kpi-rotulo">Anos em que passaria</span>
             <div class="hist-kpi-valor">${passouStr}</div>
             <div class="hist-kpi-sub">${subPassou} ${hist.eliminadoRedacao ? "· Eliminado Redação" : ""}</div>
           </div>
@@ -2844,11 +2868,70 @@
           <div class="hist-kpi-card">
             <span class="hist-kpi-rotulo">Cálculo de Chance</span>
             <div class="hist-kpi-valor">Pendente Redação</div>
-            <div class="hist-kpi-sub">Informe a nota de Redação para somar e calcular sua chance por ano.</div>
+            <div class="hist-kpi-sub">Informe a nota da sua redação para somar e calcular sua chance por ano.</div>
           </div>
         </div>
       `;
     }
+
+    // Régua comparativa multi-ano na mesma escala da nota exibida
+    const escalaRegua = vg.escalaRefResumo || 130;
+    const notaAlunoRegua = temNota
+      ? vg.notaAlunoResumoRef
+      : Number((((est.escoreObjetivo120 || 0) / 130) * escalaRegua).toFixed(2));
+    const pctPosRegua = (v) => Math.max(0, Math.min(100, (Number(v || 0) / escalaRegua) * 100));
+    const anosComCorte = hist.porAno.filter((item) => item.disponivel);
+    const metaNaEscalaRegua = metaAlvo130 !== null
+      ? Number(((metaAlvo130 / 130) * escalaRegua).toFixed(1))
+      : null;
+
+    const htmlReguaMultiAno = anosComCorte.length > 0
+      ? `
+        <div class="regua-concorrencia-card mt-12">
+          <div class="regua-topo">
+            <strong>
+              ${
+                isAnoUnico && hist.porAno[0]
+                  ? `Posição na Régua de ${hist.porAno[0].ano}${hist.porAno[0].escalaDiferente ? "*" : ""} — ${hist.modalidadeCurto} (Escala 0 a ${escalaRegua} pts)`
+                  : `Posição na Régua Histórica 2023–2026 — ${hist.modalidadeCurto} (Escala unificada 0 a ${escalaRegua} pts)`
+              }
+            </strong>
+            <span class="texto-suave texto-pequeno">
+              ${temNota ? `Sua nota: <strong>${fmt(notaAlunoRegua, 1)} / ${escalaRegua} pts</strong>` : `Objetiva parcial: <strong>${fmt(notaAlunoRegua, 1)} / ${escalaRegua} pts</strong>`}
+            </span>
+          </div>
+          <div class="regua-trilha-outer">
+            <div class="regua-trilha">
+              ${anosComCorte
+                .map((item) => {
+                  const valorCorteEscala = isAnoUnico
+                    ? item.notaUltimo
+                    : Number(((item.cortePct / 100) * escalaRegua).toFixed(1));
+                  const leftPct = pctPosRegua(valorCorteEscala).toFixed(1);
+                  return `<div class="regua-marcador-corte marcador-ano" style="left:${leftPct}%" title="Corte ${item.ano}: ${fmt(item.notaUltimo, 1)}/${item.escalaMaxima} pts (${fmt(item.cortePct, 1)}%)"><span>${item.ano}${item.escalaDiferente ? "*" : ""}: ${fmt(valorCorteEscala, 1)}</span></div>`;
+                })
+                .join("")}
+              ${
+                metaNaEscalaRegua !== null
+                  ? `<div class="regua-marcador-corte marcador-meta" style="left:${pctPosRegua(metaNaEscalaRegua).toFixed(1)}%" title="Sua Meta: ${fmt(metaNaEscalaRegua, 1)}/${escalaRegua} pts"><span>Meta ${fmt(metaNaEscalaRegua, 1)}</span></div>`
+                  : ""
+              }
+              <div class="regua-pino-estudante" style="left:${pctPosRegua(notaAlunoRegua).toFixed(1)}%" title="Você: ${fmt(notaAlunoRegua, 1)}/${escalaRegua} pts">
+                <span class="pino-bolinha"></span>
+                <span class="pino-rotulo">Você (${fmt(notaAlunoRegua, 1)})</span>
+              </div>
+            </div>
+            <div class="regua-escala-base">
+              <span>0 pts</span>
+              <span>${fmt(Math.round(escalaRegua * 0.25), 0)} pts</span>
+              <span>${fmt(Math.round(escalaRegua * 0.5), 0)} pts</span>
+              <span>${fmt(Math.round(escalaRegua * 0.75), 0)} pts</span>
+              <span>${escalaRegua} pts</span>
+            </div>
+          </div>
+        </div>
+      `
+      : "";
 
     const htmlBarras = `
       <div class="hist-grafico-card">
@@ -2861,7 +2944,7 @@
                   ? "Barras proporcionais ao % da nota máxima de cada edição (valores nativos exibidos sobre as barras)."
                   : isAnoUnico && hist.porAno[0]
                     ? `Comparação na escala oficial de ${hist.porAno[0].ano} (0 a ${hist.porAno[0].escalaMaxima} pts).`
-                    : "Informe a nota de redação acima para visualizar sua barra comparativa em cada edição."
+                    : "Informe a nota da sua redação acima para visualizar sua barra comparativa em cada edição."
               }
             </p>
           </div>
@@ -2905,6 +2988,12 @@
                     : ""
                 : `<span class="pill">${item.vagas} vaga(s)</span>`;
 
+              const textoDiffCol = temNota
+                ? item.diffEscala < 0 && item.acertosEquiv120 > 0
+                  ? `${fmtSinal(item.diffEscala, 1, " pts")} (+${item.acertosEquiv120} ac./120)`
+                  : fmtSinal(item.diffEscala, 1, " pts")
+                : `1º: ${fmt(item.notaPrimeiro, 1)}`;
+
               return `
                 <div class="hist-ano-col">
                   <div class="hist-ano-col-topo">
@@ -2933,9 +3022,9 @@
                       <span class="hist-barra-sub">Corte (${fmt(item.cortePct, 0)}%)</span>
                     </div>
                   </div>
-                  <div class="hist-barra-sub" style="display:flex;justify-content:space-between">
-                    <span>Escala 0–${item.escalaMaxima}</span>
-                    <span>${temNota ? fmtSinal(item.diffEscala, 1, " pts") : `1º: ${fmt(item.notaPrimeiro, 1)}`}</span>
+                  <div class="hist-barra-sub" style="display:flex;justify-content:space-between;gap:6px">
+                    <span>Esc. 0–${item.escalaMaxima}</span>
+                    <span>${textoDiffCol}</span>
                   </div>
                 </div>
               `;
@@ -2960,7 +3049,7 @@
               <th>1º Classificado</th>
               <th>Último (Corte)</th>
               <th>Sua Nota na Escala</th>
-              <th>Margem</th>
+              <th>Margem / Equiv. 120q</th>
               <th>Resultado</th>
               <th>Chance</th>
             </tr>
@@ -2982,15 +3071,19 @@
                 const suaNotaTd = temNota
                   ? `<strong>${fmt(item.notaAlunoNaEscala, 1)}</strong>/${item.escalaMaxima} (${fmt(item.pctAluno, 1)}%)`
                   : "—";
+                const equivTxt = item.diffEscala < 0 && item.acertosEquiv120 > 0
+                  ? `<br><span class="texto-suave texto-pequeno">equivale a +${item.acertosEquiv120} acerto(s) a mais numa prova de 120 questões</span>`
+                  : "";
                 const margemTd = temNota
-                  ? `<strong style="color:${item.diffEscala >= 0 ? "var(--cor-acerto)" : "var(--cor-erro)"}">${fmtSinal(item.diffEscala, 1)} pts</strong> (${fmtSinal(item.diffPct, 1)} p.p.)`
+                  ? `<strong style="color:${item.diffEscala >= 0 ? "var(--cor-acerto)" : "var(--cor-erro)"}">${fmtSinal(item.diffEscala, 1)} pts</strong> (${fmtSinal(item.diffPct, 1)} p.p.)${equivTxt}`
                   : "—";
+                const abaixoLabel = item.diffEquiv130 <= -8 ? "Muito abaixo do corte" : "Abaixo do corte";
                 const resTd = temNota
                   ? hist.eliminadoRedacao
                     ? `<span class="pill rose">Eliminado (Red. &lt; 3,0)</span>`
                     : item.passou
                       ? `<span class="pill green">Passaria</span>`
-                      : `<span class="pill rose">Abaixo do corte</span>`
+                      : `<span class="pill rose">${abaixoLabel}</span>`
                   : `<span class="pill">Só objetiva</span>`;
                 const faixaTd = temNota && item.faixa
                   ? `<span class="pill ${item.faixa.tom}">${item.faixa.rotulo}</span>`
@@ -3034,11 +3127,44 @@
       <div class="hist-multi-ano-bloco mt-12">
         ${htmlAlertaElim}
         ${htmlVisaoGeral}
+        ${htmlReguaMultiAno}
         ${htmlBarras}
         ${htmlTabela}
         ${htmlCriterios}
       </div>
     `;
+  }
+
+  function calcularDesempenhoPorProva(questoesSimulado, respostasMap) {
+    if (!Array.isArray(questoesSimulado) || questoesSimulado.length === 0) return [];
+    const mapa = new Map();
+    questoesSimulado.forEach((q) => {
+      const p = String(q.prova || "1");
+      if (!mapa.has(p)) {
+        mapa.set(p, { prova: p, acertos: 0, erros: 0, branco: 0, anuladas: 0, totalValidas: 0 });
+      }
+      const item = mapa.get(p);
+      if (ehAnulada(q)) {
+        item.anuladas += 1;
+        return;
+      }
+      item.totalValidas += 1;
+      const marc = respostasMap ? respostasMap[q.id] : null;
+      if (!marc) {
+        item.branco += 1;
+      } else if (String(marc).toLowerCase() === String(q.gabarito || "").toLowerCase()) {
+        item.acertos += 1;
+      } else {
+        item.erros += 1;
+      }
+    });
+    return [...mapa.values()]
+      .sort((a, b) => Number(a.prova) - Number(b.prova))
+      .map((item) => ({
+        ...item,
+        pontos: item.acertos + item.anuladas,
+        aproveitamento: item.totalValidas > 0 ? Math.round((item.acertos / item.totalValidas) * 100) : 0,
+      }));
   }
 
   function calcularEvolucaoSimulados(simAtual, notaRedacaoFallback) {
@@ -3246,8 +3372,12 @@
 
     const cursoSelecionado = (modoPosSimulado && simAtual.cursoAnalise) ? simAtual.cursoAnalise : st.curso;
     const modSelecionada = (modoPosSimulado && simAtual.modalidadeAnalise) ? simAtual.modalidadeAnalise : st.modalidade;
+    const histMetaAnos = window.UFSMCore.getHistoricoCatalog
+      ? (window.UFSMCore.getHistoricoCatalog().metadata?.anos || [])
+      : [];
+    const anoPadraoSim = simAtual && histMetaAnos.includes(Number(simAtual.ano)) ? String(simAtual.ano) : "todos";
     const anoReferenciaSelecionado = modoPosSimulado
-      ? (simAtual.anoReferenciaAnalise || "todos")
+      ? (simAtual.anoReferenciaAnalise || anoPadraoSim)
       : (configSimuladorPerfil.anoReferencia || "todos");
 
     const hist = window.UFSMCore.analisarChancesHistoricas({
@@ -3260,6 +3390,143 @@
       pularRedacao: est.apenasObjetiva,
       eliminadoRedacao: est.eliminadoRedacao,
     });
+
+    const goalPlan = window.UFSMCore.calcGoalPlan({
+      ...st,
+      curso: hist.curso,
+      modalidade: hist.modalidade,
+    });
+    const metaAlvo130 = Number(goalPlan.notaFinalAlvo || 90);
+    const escalaAtiva = hist.visaoGeral.escalaRefResumo || 130;
+    const notaAlunoEscalaAtiva = !hist.pularRedacao
+      ? hist.visaoGeral.notaAlunoResumoRef
+      : Number((((est.escoreObjetivo120 || 0) / 130) * escalaAtiva).toFixed(1));
+    const metaNaEscalaAtiva = Number(((metaAlvo130 / 130) * escalaAtiva).toFixed(1));
+
+    // Veredito de uma linha no topo (chance e quantos pontos faltam/sobram)
+    let vereditoTom = "neutral";
+    let vereditoTexto = "";
+    let vereditoPill = "";
+    const rotuloAnoRef = hist.anoReferencia === "todos" ? "2023–2026" : `UFSM ${hist.anoReferencia}`;
+    if (est.eliminadoRedacao) {
+      vereditoTom = "rose";
+      vereditoPill = "Eliminado (Redação < 3,0)";
+      vereditoTexto = `Veredito (${rotuloAnoRef}): Eliminado pelo critério mínimo de Redação (< 3,0 pts), apesar dos ${fmt(est.escoreObjetivo120, 1)}/120 pts objetivos.`;
+    } else if (hist.pularRedacao) {
+      vereditoTom = "amber";
+      vereditoPill = "Somente nota objetiva";
+      const corteMedia = hist.visaoGeral.mediaCortePtsRef;
+      if (corteMedia !== null) {
+        const faltaObjParaCorte = Number((corteMedia - notaAlunoEscalaAtiva).toFixed(1));
+        vereditoTexto = `Veredito (${rotuloAnoRef}): Nota objetiva ${fmt(est.escoreObjetivo120, 1)}/120 pts — ${
+          faltaObjParaCorte > 0
+            ? `faltam ${fmt(faltaObjParaCorte, 1)} pt(s) para o corte de ${fmt(corteMedia, 1)}/${escalaAtiva} (inclua sua redação abaixo).`
+            : `já supera o corte de ${fmt(corteMedia, 1)}/${escalaAtiva} mesmo sem somar a redação!`
+        }`;
+      } else {
+        vereditoTexto = `Veredito (${rotuloAnoRef}): Nota objetiva ${fmt(est.escoreObjetivo120, 1)}/120 pts (sem corte registrado nesta cota para ${rotuloAnoRef}).`;
+      }
+    } else if (hist.visaoGeral.anosDisponiveisCount === 0) {
+      vereditoTom = "amber";
+      vereditoPill = "Sem dados";
+      vereditoTexto = `Veredito (${rotuloAnoRef}): Não há classificados registrados em ${hist.modalidadeCurto} para ${hist.curso} neste filtro ("indisponível").`;
+    } else {
+      const vg = hist.visaoGeral;
+      const faixaG = vg.faixaGeral || { rotulo: "—", tom: "neutral" };
+      vereditoTom = faixaG.tom;
+      vereditoPill = `Chance ${faixaG.rotulo}`;
+      const diffRef = vg.margemMediaPtsRef;
+      const falta130 = vg.margemMediaPts130 < 0 ? Math.abs(vg.margemMediaPts130) : 0;
+      const acertos120Eq = falta130 > 0 ? Math.ceil(falta130 - 1e-6) : 0;
+      if (diffRef >= 0) {
+        vereditoTexto = `Veredito (${rotuloAnoRef}): Chance ${faixaG.rotulo} — você está +${fmt(diffRef, 1)} pt(s) acima do corte (${fmt(vg.notaAlunoResumoRef, 1)} vs. ${fmt(vg.mediaCortePtsRef, 1)}/${escalaAtiva}).`;
+      } else {
+        const prefixoDist = diffRef <= -8 ? "muito abaixo do corte — " : "";
+        vereditoTexto = `Veredito (${rotuloAnoRef}): Chance ${faixaG.rotulo} (${prefixoDist}faltam ${fmt(Math.abs(diffRef), 1)} pt(s) na escala /${escalaAtiva} para alcançar ${fmt(vg.mediaCortePtsRef, 1)}, o que equivale a +${acertos120Eq} acerto(s) a mais numa prova de 120 questões).`;
+      }
+    }
+
+    const htmlVereditoTopo = `
+      <div class="hist-veredito-topo tom-${vereditoTom}">
+        <span>${vereditoTexto}</span>
+        <span class="pill ${vereditoTom === "neutral" ? "" : vereditoTom}">${vereditoPill}</span>
+      </div>
+    `;
+
+    // Quanto falta para a Meta + Nota por Prova (P1, P2, P3)
+    let htmlMetaBox = "";
+    const metaObj120 = Math.max(0, Number((metaAlvo130 - Number(st.metaRedacao ?? 8.0)).toFixed(1)));
+    if (!hist.pularRedacao) {
+      const diffMetaEscala = Number((hist.visaoGeral.notaAlunoResumoRef - metaNaEscalaAtiva).toFixed(1));
+      const diffMeta130 = Number((hist.notaFinal130 - metaAlvo130).toFixed(1));
+      const acertosMeta120 = diffMeta130 < 0 ? Math.ceil(Math.abs(diffMeta130) - 1e-6) : 0;
+      htmlMetaBox = `
+        <div class="pos-sim-meta-box">
+          <span class="hist-kpi-rotulo">Distância até a sua Meta ativa</span>
+          <div style="font-size:1.05rem;font-weight:700;margin-top:3px">
+            ${
+              diffMetaEscala >= 0
+                ? `<span style="color:var(--cor-acerto)">Meta atingida! (+${fmt(diffMetaEscala, 1)} pt(s) sobre ${fmt(metaNaEscalaAtiva, 1)}/${escalaAtiva})</span>`
+                : `<span>Faltam ${fmt(Math.abs(diffMetaEscala), 1)} pt(s) para sua meta (${fmt(metaNaEscalaAtiva, 1)}/${escalaAtiva})</span>`
+            }
+          </div>
+          <p class="texto-suave texto-pequeno" style="margin-top:3px">
+            Meta do perfil: ${fmt(metaAlvo130, 1)}/130 pts (${goalPlan.curso} · ${goalPlan.cota.curto})${
+              acertosMeta120 > 0 ? ` — equivale a +${acertosMeta120} acerto(s) a mais numa prova de 120 questões.` : "."
+            }
+          </p>
+        </div>
+      `;
+    } else {
+      const diffMetaObj = Number((est.escoreObjetivo120 - metaObj120).toFixed(1));
+      const acertosMetaObj = diffMetaObj < 0 ? Math.ceil(Math.abs(diffMetaObj) - 1e-6) : 0;
+      htmlMetaBox = `
+        <div class="pos-sim-meta-box">
+          <span class="hist-kpi-rotulo">Distância até a sua Meta (parte objetiva)</span>
+          <div style="font-size:1.05rem;font-weight:700;margin-top:3px">
+            ${
+              diffMetaObj >= 0
+                ? `<span style="color:var(--cor-acerto)">Meta objetiva atingida! (+${fmt(diffMetaObj, 1)} sobre ${fmt(metaObj120, 1)}/120)</span>`
+                : `<span>Faltam ${fmt(Math.abs(diffMetaObj), 1)} pt(s) na parte objetiva da meta (${fmt(metaObj120, 1)}/120)</span>`
+            }
+          </div>
+          <p class="texto-suave texto-pequeno" style="margin-top:3px">
+            Meta total: ${fmt(metaAlvo130, 1)}/130 pts (com redação ${fmt(st.metaRedacao ?? 8.0, 1)})${
+              acertosMetaObj > 0 ? ` — equivale a +${acertosMetaObj} acerto(s) a mais numa prova de 120 questões.` : "."
+            }
+          </p>
+        </div>
+      `;
+    }
+
+    const porProvaArr = Array.isArray(opcoes.porProva) ? opcoes.porProva : [];
+    const htmlPorProvaBox = porProvaArr.length > 0
+      ? `
+        <div class="pos-sim-meta-box">
+          <span class="hist-kpi-rotulo">Nota por Prova (Objetiva)</span>
+          <div class="pos-sim-provas-chips">
+            ${porProvaArr
+              .map(
+                (p) => `
+                  <div class="pos-sim-prova-chip">
+                    <strong>Prova ${p.prova}:</strong> ${p.pontos}/${p.totalValidas + p.anuladas} pts
+                    (${p.acertos}/${p.totalValidas} · ${p.aproveitamento}%)
+                    ${p.erros > 0 ? ` · <span class="cor-erro-texto">${p.erros} erro(s)</span>` : ""}
+                  </div>
+                `
+              )
+              .join("")}
+          </div>
+        </div>
+      `
+      : "";
+
+    const htmlMetaEProvasStrip = `
+      <div class="pos-sim-meta-provas-strip">
+        ${htmlMetaBox}
+        ${htmlPorProvaBox}
+      </div>
+    `;
 
     const notaRefPara2026 = est.apenasObjetiva ? est.escoreObjetivo120 : est.escoreFinal130;
     const analise = window.UFSMCore.analyzeAdmissionChances({
@@ -3281,23 +3548,10 @@
       ? null
       : calcularEvolucaoSimulados(simAtual, st.metaRedacao);
 
-    // Escala horizontal inteligente da régua comparativa (zoom na faixa útil de notas)
-    const referenciasNotas = [
-      notaRefPara2026,
-      c1.min,
-      c1.med,
-      c1.max,
-      supl.min,
-      supl.max,
-      oral.min,
-      oral.max,
-    ].filter((v) => typeof v === "number" && !isNaN(v) && v > 0);
-
-    const minRef = referenciasNotas.length ? Math.min(...referenciasNotas) : 35;
-    const maxRef = referenciasNotas.length ? Math.max(...referenciasNotas) : 100;
-    const minEscala = Math.max(0, Math.floor((minRef - 8) / 5) * 5);
-    const maxEscala = Math.min(130, Math.ceil((maxRef + 8) / 5) * 5);
-    const amplitude = Math.max(15, maxEscala - minEscala);
+    // Escala fixa 0–130 na régua detalhada de 2026 (mesma escala da nota final UFSM)
+    const minEscala = 0;
+    const maxEscala = 130;
+    const amplitude = 130;
     const pctEscala = (valor) =>
       Math.max(0, Math.min(100, ((valor - minEscala) / amplitude) * 100));
 
@@ -3316,6 +3570,10 @@
     const suplWidth = temFaixaSupl ? Math.max(1.0, pctEscala(supl.max) - pctEscala(supl.min)).toFixed(1) : 0;
 
     const cursos = window.UFSMCore.listCourses();
+    const globalDatalist = document.getElementById("ufsm-cursos-datalist");
+    if (globalDatalist) {
+      globalDatalist.innerHTML = cursos.map((c) => `<option value="${escaparAttr(c)}"></option>`).join("");
+    }
     const mods = Object.values(window.UFSMCore.MODALIDADES_META);
     const formulaDesc = window.UFSMCore.FORMULA_UFSM_OFICIAL
       ? window.UFSMCore.FORMULA_UFSM_OFICIAL.descricao
@@ -3324,7 +3582,10 @@
     // Posição textual 2026
     let textoPosicaoMod = "Sem base de candidatos em 2026 nesta cota";
     let subPosicaoMod = "O curso/modalidade não registrou classificados nem suplentes em 2026.";
-    if (pos.posModalidadeMin !== null) {
+    if (pos.abaixoDeTodosMod) {
+      textoPosicaoMod = `Abaixo de todos os ${pos.totalQualificadosMod} da lista`;
+      subPosicaoMod = `Sua referência está abaixo dos ${c1.n} classificado(s) da 1ª Chamada + ${supl.n} suplente(s) de ${analise.modalidadeCurto} em 2026.`;
+    } else if (pos.posModalidadeMin !== null) {
       const faixaEmpate =
         pos.temEmpate && pos.posModalidadeMax > pos.posModalidadeMin
           ? `${pos.posModalidadeMin}º–${pos.posModalidadeMax}º`
@@ -3363,7 +3624,7 @@
                   <span class="pill accent">Etapa 1 · Nota Objetiva: ${fmt(est.escoreObjetivo120, 1)} / 120 pts</span>
                   <span class="pill">${simAtual.acertos}/${simAtual.totalValidas} acertos (${simAtual.aproveitamento}%)</span>
                 </div>
-                <h3 style="margin:4px 0 2px">Informe sua nota de Redação (0,0 a 10,0)</h3>
+                <h3 style="margin:4px 0 2px">Nota da sua redação (0,0 a 10,0)</h3>
                 <p class="texto-suave texto-pequeno">
                   ${est.descricaoMetodo} · Fórmula oficial: <strong>${formulaDesc}</strong>
                 </p>
@@ -3376,7 +3637,7 @@
             </div>
             <form class="pos-sim-redacao-form" id="${prefixo}-form-redacao" novalidate>
               <div class="pos-sim-redacao-campo">
-                <label for="${prefixo}-input-redacao">Nota da Redação (0,0 a 10,0)</label>
+                <label for="${prefixo}-input-redacao">Nota da sua redação (0,0 a 10,0)</label>
                 <input id="${prefixo}-input-redacao" type="text" inputmode="decimal" placeholder="Ex.: 8,2" value="${escaparAttr(valorPrefill)}">
               </div>
               <button type="submit" class="botao-primario" id="${prefixo}-btn-calcular-redacao">
@@ -3440,11 +3701,12 @@
       }
     }
 
-    // Gráfico comparativo de simulados salvos no localStorage
+    // Gráfico comparativo de simulados salvos no localStorage (inclui linha da Meta)
     let htmlEvolucao = "";
     if (evo && evo.serie.length > 0) {
       const tetoGrafico = Math.max(
         100,
+        metaAlvo130 || 0,
         c1.max || 0,
         evo.melhorNota130 || 0,
         c1.min || 0
@@ -3452,6 +3714,7 @@
       const pctAlt = (v) => Math.max(6, Math.min(100, Math.round((v / Math.min(130, tetoGrafico + 8)) * 100)));
       const altCorte1a = c1.min ? pctAlt(c1.min) : null;
       const altCorteOral = oral.min ? pctAlt(oral.min) : null;
+      const altMetaLinha = metaAlvo130 ? pctAlt(metaAlvo130) : null;
 
       const deltaBadge =
         evo.deltaPts !== null
@@ -3470,6 +3733,7 @@
             ${deltaBadge}
           </div>
           <div class="evo-barras-container">
+            ${altMetaLinha !== null ? `<div class="evo-linha-corte evo-corte-meta" style="bottom:${altMetaLinha}%" title="Sua Meta ativa: ${fmt(metaAlvo130, 1)} pts"><span>Meta (${fmt(metaAlvo130, 1)})</span></div>` : ""}
             ${altCorte1a !== null ? `<div class="evo-linha-corte evo-corte-c1" style="bottom:${altCorte1a}%" title="Corte 1ª Chamada 2026: ${fmt(c1.min, 1)} pts"><span>Corte 1ª Ch. (${fmt(c1.min, 1)})</span></div>` : ""}
             ${altCorteOral !== null ? `<div class="evo-linha-corte evo-corte-oral" style="bottom:${altCorteOral}%" title="Menor nota Chamada Oral 2026: ${fmt(oral.min, 1)} pts"><span>Oral (${fmt(oral.min, 1)})</span></div>` : ""}
             <div class="evo-colunas-grid">
@@ -3537,7 +3801,7 @@
 
       <div class="regua-concorrencia-card">
         <div class="regua-topo">
-          <strong>Posição na Régua de ${analise.modalidadeCurto} em 2026 (Escala ${minEscala} a ${maxEscala} pts)</strong>
+          <strong>Posição na Régua de Concorrência UFSM 2026 — ${analise.modalidadeCurto} (Escala ${minEscala} a ${maxEscala} pts)</strong>
           <span class="texto-suave texto-pequeno">Sua referência: <strong>${fmt(notaRefPara2026, 1)} pts</strong></span>
         </div>
         <div class="regua-trilha-outer">
@@ -3656,6 +3920,8 @@
 
     container.innerHTML = `
       <div class="painel-analise-ufsm">
+        ${htmlVereditoTopo}
+        ${htmlMetaEProvasStrip}
         ${htmlPosSimuladoRedacao}
 
         <div class="analise-ufsm-cabecalho">
@@ -3699,7 +3965,7 @@
               ? `
             <div class="ufsm-goal-field">
               <label for="${prefixo}-red-range">
-                Nota de Redação simulada: <strong>${fmt(est.notaRedacao, 1)} / 10,0 pts</strong>
+                Nota da sua redação: <strong>${fmt(est.notaRedacao, 1)} / 10,0 pts</strong>
                 ${est.eliminadoRedacao ? `<span class="pill rose" style="margin-left:6px">Eliminado (&lt; 3,0)</span>` : ""}
               </label>
               <input id="${prefixo}-red-range" type="range" min="0.0" max="10.0" step="0.2" value="${est.notaRedacao.toFixed(1)}">
@@ -3709,7 +3975,7 @@
           }
         </div>
 
-        ${gerarSecaoHistoricaHTML(hist, est, fmt)}
+        ${gerarSecaoHistoricaHTML(hist, est, fmt, { metaAlvo130 })}
 
         ${htmlEvolucao}
 
@@ -3995,7 +4261,7 @@
             <div class="diag-lista-assuntos">
               ${
                 reforco.length > 0
-                  ? reforco.slice(0, 8).map((it) => renderItemAssunto(it, true)).join("")
+                  ? reforco.map((it) => renderItemAssunto(it, true)).join("")
                   : `<p class="texto-suave texto-pequeno">Nenhum assunto abaixo de 50% ${tituloEscopo}!</p>`
               }
             </div>
@@ -4009,7 +4275,7 @@
             <div class="diag-lista-assuntos">
               ${
                 consolidando.length > 0
-                  ? consolidando.slice(0, 8).map((it) => renderItemAssunto(it, true)).join("")
+                  ? consolidando.map((it) => renderItemAssunto(it, true)).join("")
                   : `<p class="texto-suave texto-pequeno">Nenhum assunto na faixa intermediária.</p>`
               }
             </div>
@@ -4023,7 +4289,7 @@
             <div class="diag-lista-assuntos">
               ${
                 dominados.length > 0
-                  ? dominados.slice(0, 8).map((it) => renderItemAssunto(it, false)).join("")
+                  ? dominados.map((it) => renderItemAssunto(it, false)).join("")
                   : `<p class="texto-suave texto-pequeno">Avance nos acertos para consolidar tópicos ≥ 75%.</p>`
               }
             </div>

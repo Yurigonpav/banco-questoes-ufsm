@@ -3112,3 +3112,107 @@ input[type="number"]:focus {
     grid-template-columns: 1fr;
   }
 }
+
+.hist-veredito-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  border: 1.5px solid var(--border-hi);
+  background: var(--surface);
+  color: var(--text-0);
+}
+
+.hist-veredito-topo.tom-green {
+  border-color: var(--cor-acerto);
+  background: rgba(22, 163, 74, 0.08);
+}
+
+.hist-veredito-topo.tom-amber {
+  border-color: var(--cor-aviso);
+  background: rgba(217, 119, 6, 0.09);
+}
+
+.hist-veredito-topo.tom-rose {
+  border-color: var(--cor-erro);
+  background: rgba(225, 29, 72, 0.08);
+}
+
+.pos-sim-meta-provas-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pos-sim-meta-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.pos-sim-provas-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.pos-sim-prova-chip {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.evo-linha-corte.evo-corte-meta {
+  border-top: 2px dashed var(--primary);
+}
+
+.evo-linha-corte.evo-corte-meta span {
+  background: var(--primary);
+  color: #fff;
+}
+
+.regua-marcador-corte.marcador-ano span {
+  background: var(--surface-soft);
+  color: var(--text-0);
+  border: 1px solid var(--border-hi);
+}
+
+.regua-marcador-corte.marcador-meta {
+  background: var(--primary);
+}
+
+.regua-marcador-corte.marcador-meta span {
+  background: var(--primary);
+  color: #fff;
+}
+
+.cor-erro-texto {
+  color: var(--cor-erro);
+  font-weight: 600;
+}
+
+#btn-abrir-caderno-pos-simulado:not(:disabled) {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+  opacity: 1;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+#btn-abrir-caderno-pos-simulado:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
