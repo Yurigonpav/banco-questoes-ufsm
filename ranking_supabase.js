@@ -26,7 +26,7 @@
       rotulo: "Nível",
       coluna: "xp_total",
       desempate: "nivel",
-      somenteMaiorQueZero: false,
+      filtroPositivo: null,
       vazio: "Ainda não há estudantes participando do ranking.",
       formatar: (linha) => `Nível ${linha.nivel}`,
       detalhe: (linha) => `${formatarNumero(linha.xp_total)} XP`
@@ -36,7 +36,7 @@
       rotulo: "Questões",
       coluna: "acertos",
       desempate: "xp_total",
-      somenteMaiorQueZero: true,
+      filtroPositivo: "acertos",
       vazio: "Nenhum estudante com questões acertadas ainda.",
       formatar: (linha) => `${formatarNumero(linha.acertos)} acertos`,
       detalhe: () => ""
@@ -45,14 +45,20 @@
       id: "simulados",
       rotulo: "Simulados",
       coluna: "melhor_nota_simulado",
-      desempate: "xp_total",
-      somenteMaiorQueZero: true,
+      desempate: "simulados_finalizados",
+      filtroPositivo: "simulados_finalizados",
       vazio: "Nenhum simulado finalizado no ranking ainda.",
       formatar: (linha) => {
+        const qtd = Number(linha.simulados_finalizados) || 0;
+        if (qtd <= 0) return "—";
         const nota = Number(linha.melhor_nota_simulado) || 0;
-        return nota > 0 ? `${nota.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—";
+        return `${nota.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
       },
-      detalhe: () => "Melhor nota"
+      detalhe: (linha) => {
+        const qtd = Number(linha.simulados_finalizados) || 0;
+        if (qtd <= 0) return "Melhor nota";
+        return qtd === 1 ? "1 simulado · Melhor nota" : `${qtd} simulados · Melhor nota`;
+      }
     }
   };
 
@@ -481,10 +487,13 @@
       }
       window.UFSM.aplicarDadosCompletos(remotoDados);
       atualizarContadoresBase();
-      // Se os contadores numéricos no banco estiverem desatualizados (ex: acertos=0), atualiza agora
+      // Se os contadores numéricos no banco estiverem desatualizados (ex: acertos=0 ou simulados_finalizados=0), atualiza agora
       const resumoAtual = calcularResumoNumerico(remotoDados);
       if (
+        resumoAtual.xp_total !== (Number(perfilRemoto.xp_total) || 0) ||
         resumoAtual.acertos > (Number(perfilRemoto.acertos) || 0) ||
+        resumoAtual.questoes_respondidas > (Number(perfilRemoto.questoes_respondidas) || 0) ||
+        resumoAtual.simulados_finalizados > (Number(perfilRemoto.simulados_finalizados) || 0) ||
         resumoAtual.melhor_nota_simulado > (Number(perfilRemoto.melhor_nota_simulado) || 0)
       ) {
         await enviarProgressoCompleto("", true);
@@ -706,14 +715,22 @@
       return null;
     }
 
-    const valorAluno = Number(perfilRemoto[abaInfo.coluna]) || 0;
-    if (abaInfo.somenteMaiorQueZero && valorAluno <= 0) return null;
+    if (abaInfo.filtroPositivo && (Number(perfilRemoto[abaInfo.filtroPositivo]) || 0) <= 0) {
+      return null;
+    }
 
-    const { count, error } = await clienteSupabase
+    const valorAluno = Number(perfilRemoto[abaInfo.coluna]) || 0;
+    let consulta = clienteSupabase
       .from(TABELA_PROGRESSO)
       .select("id", { count: "exact", head: true })
       .eq("aparece_no_ranking", true)
       .gt(abaInfo.coluna, valorAluno);
+
+    if (abaInfo.filtroPositivo) {
+      consulta = consulta.gt(abaInfo.filtroPositivo, 0);
+    }
+
+    const { count, error } = await consulta;
 
     if (error || typeof count !== "number") return null;
     return count + 1;
@@ -813,13 +830,27 @@
       estadoCarregando.classList.remove("oculto");
     }
 
+    if (usuarioAtual && perfilRemoto && perfilRemoto.apelido && !sincronizandoAgora) {
+      const resumoLocal = calcularResumoNumerico(coletarDadosLocaisCompletos());
+      const desatualizado =
+        resumoLocal.xp_total !== (Number(perfilRemoto.xp_total) || 0) ||
+        resumoLocal.acertos !== (Number(perfilRemoto.acertos) || 0) ||
+        resumoLocal.questoes_respondidas !== (Number(perfilRemoto.questoes_respondidas) || 0) ||
+        resumoLocal.simulados_finalizados !== (Number(perfilRemoto.simulados_finalizados) || 0) ||
+        resumoLocal.melhor_nota_simulado !== (Number(perfilRemoto.melhor_nota_simulado) || 0);
+      if (desatualizado) {
+        const enviou = await enviarProgressoCompleto("", true);
+        if (enviou && rankingAberto) return;
+      }
+    }
+
     let consulta = clienteSupabase
       .from(TABELA_PROGRESSO)
       .select("id, apelido, xp_total, nivel, questoes_respondidas, acertos, simulados_finalizados, melhor_nota_simulado")
       .eq("aparece_no_ranking", true);
 
-    if (abaInfo.somenteMaiorQueZero) {
-      consulta = consulta.gt(abaInfo.coluna, 0);
+    if (abaInfo.filtroPositivo) {
+      consulta = consulta.gt(abaInfo.filtroPositivo, 0);
     }
 
     const { data, error } = await consulta
