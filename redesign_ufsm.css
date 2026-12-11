@@ -101,12 +101,27 @@ body {
   white-space: nowrap;
 }
 
-/* Navegação principal discreta em 1 linha */
+/* Navegação principal discreta em 1 linha, com rótulos concisos para nunca sobrepor */
 .navbar-abas {
   display: flex !important;
   align-items: center !important;
-  gap: 2px !important;
+  gap: 4px !important;
   flex-wrap: nowrap !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+
+.navbar-abas::-webkit-scrollbar {
+  display: none;
+}
+
+.navbar-abas .aba-rotulo-completo {
+  display: none !important;
+}
+
+.navbar-abas .aba-rotulo-curto {
+  display: inline !important;
 }
 
 .navbar-abas .aba-principal {
@@ -115,6 +130,7 @@ body {
   font-weight: 500 !important;
   border-radius: var(--rd-radius-sm) !important;
   white-space: nowrap;
+  flex-shrink: 0;
   opacity: 0.85;
   transition: background 0.15s ease, opacity 0.15s ease;
 }
