@@ -24,39 +24,35 @@
     nivel: {
       id: "nivel",
       rotulo: "Nível",
-      coluna: "nivel",
-      desempate: "xp_total",
+      coluna: "xp_total",
+      desempate: "nivel",
+      somenteMaiorQueZero: false,
+      vazio: "Ainda não há estudantes participando do ranking.",
       formatar: (linha) => `Nível ${linha.nivel}`,
       detalhe: (linha) => `${formatarNumero(linha.xp_total)} XP`
     },
     questoes: {
       id: "questoes",
       rotulo: "Questões",
-      coluna: "questoes_respondidas",
-      desempate: "acertos",
-      formatar: (linha) => `${formatarNumero(linha.questoes_respondidas)}`,
-      detalhe: (linha) => {
-        const resp = Number(linha.questoes_respondidas) || 0;
-        const ac = Number(linha.acertos) || 0;
-        const taxa = resp > 0 ? Math.round((ac / resp) * 100) : 0;
-        return `${formatarNumero(ac)} acertos (${taxa}%)`;
-      }
-    },
-    xp: {
-      id: "xp",
-      rotulo: "Pontos (XP)",
-      coluna: "xp_total",
-      desempate: "nivel",
-      formatar: (linha) => `${formatarNumero(linha.xp_total)} XP`,
-      detalhe: (linha) => `Nível ${linha.nivel}`
+      coluna: "acertos",
+      desempate: "xp_total",
+      somenteMaiorQueZero: true,
+      vazio: "Nenhum estudante com questões acertadas ainda.",
+      formatar: (linha) => `${formatarNumero(linha.acertos)} acertos`,
+      detalhe: () => ""
     },
     simulados: {
       id: "simulados",
       rotulo: "Simulados",
-      coluna: "simulados_finalizados",
+      coluna: "melhor_nota_simulado",
       desempate: "xp_total",
-      formatar: (linha) => `${formatarNumero(linha.simulados_finalizados)}`,
-      detalhe: (linha) => `${formatarNumero(linha.xp_total)} XP`
+      somenteMaiorQueZero: true,
+      vazio: "Nenhum simulado finalizado no ranking ainda.",
+      formatar: (linha) => {
+        const nota = Number(linha.melhor_nota_simulado) || 0;
+        return nota > 0 ? `${nota.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—";
+      },
+      detalhe: () => "Melhor nota"
     }
   };
 
@@ -170,13 +166,27 @@
       }
     });
 
-    const simuladosFinalizados = Array.isArray(dados && dados.simulados) ? dados.simulados.length : 0;
+    const listaSimulados = Array.isArray(dados && dados.simulados) ? dados.simulados : [];
+    const simuladosFinalizados = listaSimulados.length;
+    let melhorNotaSimulado = 0;
+    listaSimulados.forEach((sim) => {
+      if (!sim || typeof sim !== "object") return;
+      let nota = Number(sim.aproveitamento);
+      if (Number.isNaN(nota) && Number(sim.totalValidas) > 0) {
+        nota = ((Number(sim.acertos) || 0) / Number(sim.totalValidas)) * 100;
+      }
+      if (!Number.isNaN(nota) && nota > melhorNotaSimulado) {
+        melhorNotaSimulado = Math.round(nota * 10) / 10;
+      }
+    });
+
     return {
       xp_total: xpTotal,
       nivel,
       questoes_respondidas: questoesRespondidas,
       acertos,
-      simulados_finalizados: simuladosFinalizados
+      simulados_finalizados: simuladosFinalizados,
+      melhor_nota_simulado: melhorNotaSimulado
     };
   }
 
@@ -291,7 +301,7 @@
 
     const { data, error } = await clienteSupabase
       .from(TABELA_PROGRESSO)
-      .select("id, apelido, aparece_no_ranking, xp_total, nivel, questoes_respondidas, acertos, simulados_finalizados, dados, atualizado_em")
+      .select("id, apelido, aparece_no_ranking, xp_total, nivel, questoes_respondidas, acertos, simulados_finalizados, melhor_nota_simulado, dados, atualizado_em")
       .eq("id", usuarioAtual.id)
       .maybeSingle();
 
@@ -329,6 +339,7 @@
         questoes_respondidas: resumo.questoes_respondidas,
         acertos: resumo.acertos,
         simulados_finalizados: resumo.simulados_finalizados,
+        melhor_nota_simulado: resumo.melhor_nota_simulado,
         dados: dadosLimpos,
         atualizado_em: new Date().toISOString()
       };
@@ -405,6 +416,7 @@
       questoes_respondidas: resumo.questoes_respondidas,
       acertos: resumo.acertos,
       simulados_finalizados: resumo.simulados_finalizados,
+      melhor_nota_simulado: resumo.melhor_nota_simulado,
       dados: dadosLimpos,
       atualizado_em: new Date().toISOString()
     };
@@ -678,6 +690,8 @@
     }
 
     const valorAluno = Number(perfilRemoto[abaInfo.coluna]) || 0;
+    if (abaInfo.somenteMaiorQueZero && valorAluno <= 0) return null;
+
     const { count, error } = await clienteSupabase
       .from(TABELA_PROGRESSO)
       .select("id", { count: "exact", head: true })
@@ -743,20 +757,18 @@
 
     const indiceTop = listaTop.findIndex((item) => item.id === usuarioAtual.id);
     const posicaoFinal = indiceTop >= 0 ? indiceTop + 1 : posicaoExata;
-    const textoPosicao = posicaoFinal ? `#${posicaoFinal}` : "—";
+    const textoPosicao = posicaoFinal
+      ? `Sua posição em ${escaparHTML(abaInfo.rotulo)}: <strong>#${posicaoFinal}</strong>`
+      : `Você ainda não pontuou em ${escaparHTML(abaInfo.rotulo)}.`;
+    const resumoExtra =
+      indiceTop < 0 && posicaoFinal
+        ? ` · ${escaparHTML(abaInfo.formatar(perfilRemoto))}`
+        : "";
 
     caixa.innerHTML = `
-      <div class="ranking-minha-posicao">
-        <div class="ranking-minha-posicao-info">
-          <span class="ranking-posicao-badge">${textoPosicao}</span>
-          <div>
-            <strong>Sua posição em ${escaparHTML(abaInfo.rotulo)}: ${textoPosicao}</strong>
-            <p class="texto-suave texto-pequeno">
-              ${escaparHTML(perfilRemoto.apelido)} · ${escaparHTML(abaInfo.formatar(perfilRemoto))} (${escaparHTML(abaInfo.detalhe(perfilRemoto))})
-            </p>
-          </div>
-        </div>
-        <button type="button" class="botao-secundario botao-pequeno" id="btn-ranking-editar-perfil">
+      <div class="ranking-faixa-posicao">
+        <span>${textoPosicao}${resumoExtra}</span>
+        <button type="button" class="botao-texto botao-pequeno" id="btn-ranking-editar-perfil">
           Configurar perfil
         </button>
       </div>
@@ -784,10 +796,16 @@
       estadoCarregando.classList.remove("oculto");
     }
 
-    const { data, error } = await clienteSupabase
+    let consulta = clienteSupabase
       .from(TABELA_PROGRESSO)
-      .select("id, apelido, xp_total, nivel, questoes_respondidas, acertos, simulados_finalizados")
-      .eq("aparece_no_ranking", true)
+      .select("id, apelido, xp_total, nivel, questoes_respondidas, acertos, simulados_finalizados, melhor_nota_simulado")
+      .eq("aparece_no_ranking", true);
+
+    if (abaInfo.somenteMaiorQueZero) {
+      consulta = consulta.gt(abaInfo.coluna, 0);
+    }
+
+    const { data, error } = await consulta
       .order(abaInfo.coluna, { ascending: false })
       .order(abaInfo.desempate, { ascending: false })
       .limit(LIMITE_RANKING);
@@ -811,7 +829,7 @@
     if (lista.length === 0) {
       corpoTabela.innerHTML = "";
       if (estadoCarregando) {
-        estadoCarregando.textContent = "Ainda não há alunos participando do ranking. Seja o primeiro!";
+        estadoCarregando.textContent = abaInfo.vazio || "Ainda não há alunos participando do ranking.";
         estadoCarregando.classList.remove("oculto");
       }
       return;
@@ -824,19 +842,20 @@
         const pos = idx + 1;
         const ehUsuario = usuarioAtual && linha.id === usuarioAtual.id;
         const medalha = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : `${pos}º`;
-        const classeLinha = `ranking-linha${ehUsuario ? " ranking-linha-voce" : ""}${pos <= 3 ? " ranking-top3" : ""}`;
+        const classeLinha = `ranking-linha${ehUsuario ? " ranking-linha-voce" : ""}`;
         const nome = linha.apelido && linha.apelido.trim() ? linha.apelido.trim() : "Estudante UFSM";
+        const detalhe = abaInfo.detalhe ? abaInfo.detalhe(linha) : "";
 
         return `
           <div class="${classeLinha}">
             <div class="ranking-col-pos">${medalha}</div>
             <div class="ranking-col-aluno">
               <span class="ranking-nome">${escaparHTML(nome)}</span>
-              ${ehUsuario ? '<span class="pill accent">Você</span>' : ""}
+              ${ehUsuario ? '<span class="ranking-tag-voce">Você</span>' : ""}
             </div>
             <div class="ranking-col-valor">
               <strong>${escaparHTML(abaInfo.formatar(linha))}</strong>
-              <small class="texto-suave">${escaparHTML(abaInfo.detalhe(linha))}</small>
+              ${detalhe ? `<small class="texto-suave">${escaparHTML(detalhe)}</small>` : ""}
             </div>
           </div>
         `;

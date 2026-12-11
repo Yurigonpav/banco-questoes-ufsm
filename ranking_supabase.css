@@ -146,26 +146,46 @@
   font-size: 1.05rem;
 }
 
+.ranking-faixa-posicao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--rd-surface-subtle, rgba(37, 99, 235, 0.05));
+  font-size: 0.9rem;
+}
+
 .ranking-lista {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  border-top: 1px solid var(--rd-border, #e2e8f0);
 }
 
 .ranking-linha {
   display: grid;
-  grid-template-columns: 52px 1fr auto;
+  grid-template-columns: 48px 1fr auto;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--border, #d8dee6);
-  background: var(--surface, #ffffff);
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--rd-border-soft, #edf1f5);
+  background: transparent;
 }
 
 .ranking-linha-voce {
-  border-color: var(--accent, #2563eb);
-  background: rgba(37, 99, 235, 0.08);
+  background: var(--rd-primary-soft, rgba(37, 99, 235, 0.08));
+  border-radius: 8px;
+}
+
+.ranking-tag-voce {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--rd-primary-soft, rgba(37, 99, 235, 0.12));
+  color: var(--rd-primary, #1e40af);
 }
 
 .ranking-col-pos {
