@@ -236,7 +236,67 @@
     });
   }
 
+  // ------------------------------------------------------------------------
+  // Auto-hide do cabeçalho ao rolar para baixo no mobile (ganho de espaço)
+  // ------------------------------------------------------------------------
+  function iniciarAutoHideCabecalhoMobile() {
+    const cabecalho = document.querySelector('.cabecalho.navbar-topo');
+    if (!cabecalho) return;
+
+    let ultimoY = window.scrollY || 0;
+    window.addEventListener('scroll', function () {
+      if (window.innerWidth > 768) {
+        cabecalho.classList.remove('cabecalho-oculto-scroll');
+        return;
+      }
+      const atualY = window.scrollY || 0;
+      const menuAberto = document.getElementById('painel-menu-mobile');
+      if (menuAberto && !menuAberto.hidden) {
+        cabecalho.classList.remove('cabecalho-oculto-scroll');
+        return;
+      }
+      if (atualY > 72 && atualY > ultimoY + 8) {
+        cabecalho.classList.add('cabecalho-oculto-scroll');
+      } else if (atualY < ultimoY - 6 || atualY <= 24) {
+        cabecalho.classList.remove('cabecalho-oculto-scroll');
+      }
+      ultimoY = atualY;
+    }, { passive: true });
+  }
+
+  // ------------------------------------------------------------------------
+  // Atalhos Simulados e Ranking no menu mobile (barra inferior com 4 abas)
+  // ------------------------------------------------------------------------
+  function iniciarAtalhosMenuMobile() {
+    const painel = document.getElementById('painel-menu-mobile');
+    const btnMenu = document.getElementById('btn-menu-mobile');
+    const fecharMenu = function () {
+      if (painel) painel.hidden = true;
+      if (btnMenu) btnMenu.setAttribute('aria-expanded', 'false');
+    };
+
+    const btnSim = document.getElementById('btn-menu-simulados');
+    if (btnSim) {
+      btnSim.addEventListener('click', function () {
+        fecharMenu();
+        const abaSim = document.getElementById('aba-simulados');
+        if (abaSim) abaSim.click();
+      });
+    }
+
+    const btnRank = document.getElementById('btn-menu-ranking');
+    if (btnRank) {
+      btnRank.addEventListener('click', function () {
+        fecharMenu();
+        const abaRank = document.getElementById('aba-ranking');
+        if (abaRank) abaRank.click();
+      });
+    }
+  }
+
   iniciarMenuMobile();
+  iniciarAtalhosMenuMobile();
+  iniciarAutoHideCabecalhoMobile();
   iniciarSecoesRecolhiveis();
   iniciarZoomDaImagem();
   iniciarGavetaMedtrack();

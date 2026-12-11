@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="ufsm_theme.css?v=20261209b">
   <link rel="stylesheet" href="responsivo_mobile.css">
   <link rel="stylesheet" href="ranking_supabase.css?v=20261211b">
+  <link rel="stylesheet" href="redesign_ufsm.css?v=20261211b">
 </head>
 <body>
   <!-- Barra de navegação principal limpa (64px) -->
@@ -158,6 +159,8 @@
     </div>
     <!-- Painel do menu (somente mobile) -->
     <div class="painel-menu-mobile" id="painel-menu-mobile" hidden>
+      <button type="button" class="painel-menu-item" id="btn-menu-simulados">Simulados</button>
+      <button type="button" class="painel-menu-item" id="btn-menu-ranking">Ranking</button>
       <a href="medtrack.html" class="painel-menu-item">Metas &amp; Trilhas</a>
       <button type="button" class="painel-menu-item" id="btn-menu-conta-supabase">Entrar / Criar conta</button>
       <button type="button" class="painel-menu-item" id="btn-menu-tema">Alternar tema claro/escuro</button>
@@ -745,7 +748,7 @@
                   <div>
                     <h2 class="titulo-cartao">Missões diárias</h2>
                     <p class="texto-suave texto-pequeno">
-                      3 missões renovadas automaticamente todos os dias para impulsionar seu XP.
+                      Missões renovadas todos os dias para orientar seu ritmo de estudo.
                     </p>
                   </div>
                   <span class="pill violet" id="perfil-data-missoes">Hoje</span>

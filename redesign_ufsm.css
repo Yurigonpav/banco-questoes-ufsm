@@ -1,0 +1,414 @@
+/* ==========================================================================
+   Redesign Visual UFSM — Hierarquia, Simplicidade e Foco no Estudo
+   Carregado por último para unificar Desktop, Tablet e Mobile sem quebrar JS.
+   ========================================================================== */
+
+:root {
+  --rd-bg: #f6f7f9;
+  --rd-surface: #ffffff;
+  --rd-surface-subtle: #f1f4f8;
+  --rd-border: #e2e8f0;
+  --rd-border-soft: #edf1f5;
+  --rd-text: #0f172a;
+  --rd-text-secondary: #475569;
+  --rd-text-muted: #64748b;
+  --rd-primary: #1e40af;
+  --rd-primary-hover: #1d4ed8;
+  --rd-primary-soft: rgba(30, 64, 175, 0.08);
+  --rd-gold: #b45309;
+  --rd-gold-soft: rgba(180, 83, 9, 0.08);
+  --rd-radius: 10px;
+  --rd-radius-sm: 8px;
+}
+
+[data-theme="dark"] {
+  --rd-bg: #0b111b;
+  --rd-surface: #121a27;
+  --rd-surface-subtle: #182233;
+  --rd-border: #243044;
+  --rd-border-soft: #1c2638;
+  --rd-text: #f1f5f9;
+  --rd-text-secondary: #cbd5e1;
+  --rd-text-muted: #94a3b8;
+  --rd-primary: #3b82f6;
+  --rd-primary-hover: #60a5fa;
+  --rd-primary-soft: rgba(59, 130, 246, 0.14);
+  --rd-gold: #f59e0b;
+  --rd-gold-soft: rgba(245, 158, 11, 0.14);
+}
+
+/* ---------- 1. Base limpa e tipografia ---------- */
+body {
+  background-color: var(--rd-bg) !important;
+  color: var(--rd-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.container.principal {
+  max-width: 1120px !important;
+  padding-top: 20px !important;
+  padding-bottom: 48px !important;
+}
+
+/* Redução de caixas pesadas: superfícies limpas com borda sutil */
+.cartao {
+  background: var(--rd-surface) !important;
+  border: 1px solid var(--rd-border) !important;
+  border-radius: var(--rd-radius) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Alinhamento à esquerda em textos de estudo para leitura confortável */
+.enunciado,
+.texto-apoio,
+.texto-apoio p,
+.alternativa-texto,
+.cartao-questao p {
+  text-align: left !important;
+  hyphens: none !important;
+}
+
+/* ---------- 2. Cabeçalho Desktop: 1 linha limpa, sem poluição ---------- */
+.cabecalho.navbar-topo {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  transition: transform 0.24s ease;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08) !important;
+}
+
+.navbar-interna {
+  max-width: 1120px !important;
+  min-height: 58px !important;
+  padding: 0 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 12px !important;
+}
+
+.marca {
+  flex-shrink: 0;
+  gap: 10px !important;
+}
+
+.marca-texto h1 {
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* Navegação principal discreta em 1 linha */
+.navbar-abas {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  flex-wrap: nowrap !important;
+}
+
+.navbar-abas .aba-principal {
+  padding: 7px 11px !important;
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+  border-radius: var(--rd-radius-sm) !important;
+  white-space: nowrap;
+  opacity: 0.85;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.navbar-abas .aba-principal:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.navbar-abas .aba-principal.ativa {
+  opacity: 1;
+  font-weight: 600 !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+/* Remove excesso de elementos da direita no cabeçalho (XP e contagem vão para o Perfil) */
+.navbar-direita {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-shrink: 0;
+  flex-wrap: nowrap !important;
+}
+
+#bloco-countdown-header,
+#btn-atalho-perfil {
+  display: none !important;
+}
+
+.nav-pill {
+  height: 32px !important;
+  padding: 0 10px !important;
+  font-size: 0.82rem !important;
+  border-radius: 999px !important;
+}
+
+.streak-pill {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border: 1px solid rgba(245, 158, 11, 0.3) !important;
+  color: #fde68a !important;
+}
+
+.btn-tema-toggle .tema-rotulo {
+  display: none !important;
+}
+
+/* Barra de objetivo unificado mais discreta */
+.ufsm-goal-strip {
+  padding: 10px 14px !important;
+  margin-bottom: 14px !important;
+  border-radius: var(--rd-radius-sm) !important;
+  font-size: 0.86rem !important;
+}
+
+/* ---------- 3. Perfil Desktop: hierarquia limpa e grade 2x2 equilibrada ---------- */
+.perfil-layout-grid {
+  gap: 20px !important;
+  align-items: start;
+}
+
+.perfil-card-lateral {
+  padding: 20px !important;
+}
+
+.perfil-xp-box {
+  background: var(--rd-surface-subtle) !important;
+  border: 1px solid var(--rd-border-soft) !important;
+  border-radius: var(--rd-radius-sm) !important;
+  padding: 12px !important;
+}
+
+/* Badges de perfil sem caixas coloridas gritantes */
+.perfil-badges-lista {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  border-top: 1px solid var(--rd-border-soft);
+  border-bottom: 1px solid var(--rd-border-soft);
+  padding: 6px 0 !important;
+  margin: 12px 0 !important;
+}
+
+.perfil-badges-lista .perfil-info-item {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 7px 2px !important;
+  font-size: 0.86rem !important;
+  color: var(--rd-text-secondary) !important;
+}
+
+/* Estatísticas compactas sem 4 caixas pesadas */
+.perfil-resumo-global {
+  gap: 8px !important;
+}
+
+.perfil-resumo-global .mini-stat {
+  background: var(--rd-surface-subtle) !important;
+  border: none !important;
+  border-radius: var(--rd-radius-sm) !important;
+  padding: 10px !important;
+}
+
+/* Grade de missões equilibrada (2 colunas no desktop = 2x2 para 4 missões, sem card órfão) */
+.grade-missoes,
+.missoes-grid,
+#lista-missoes-perfil,
+#lista-missoes-diarias {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+/* Simplificação dos cartões de missão */
+.card-missao {
+  background: var(--rd-surface) !important;
+  border: 1px solid var(--rd-border) !important;
+  border-radius: var(--rd-radius-sm) !important;
+  padding: 14px !important;
+  box-shadow: none !important;
+}
+
+.card-missao .missao-categoria,
+.card-missao .missao-tag-categoria {
+  display: none !important;
+}
+
+.card-missao .missao-xp-badge,
+.card-missao .pill-xp {
+  background: var(--rd-gold-soft) !important;
+  color: var(--rd-gold) !important;
+  border: none !important;
+  font-weight: 600 !important;
+}
+
+/* Subabas do perfil mais discretas (estilo linha inferior) */
+.perfil-subabas {
+  border-bottom: 1px solid var(--rd-border) !important;
+  padding-bottom: 0 !important;
+  gap: 4px !important;
+  margin-bottom: 18px !important;
+}
+
+.perfil-subabas .subaba-perfil {
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 10px 12px !important;
+  font-size: 0.88rem !important;
+  color: var(--rd-text-muted) !important;
+}
+
+.perfil-subabas .subaba-perfil.ativa {
+  color: var(--rd-primary) !important;
+  border-bottom-color: var(--rd-primary) !important;
+  font-weight: 600 !important;
+}
+
+/* ---------- 4. Estudo e Questões: foco total no enunciado ---------- */
+.questao-cabecalho,
+.cabecalho-questao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rd-border-soft);
+  margin-bottom: 12px;
+}
+
+/* ---------- 5. Versão Mobile (<= 768px): 1 linha no topo, 4 abas embaixo ---------- */
+@media (max-width: 768px) {
+  /* Cabeçalho fixo em 1 única linha compacta que some ao rolar para baixo */
+  .cabecalho.navbar-topo {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 52px !important;
+    min-height: 52px !important;
+  }
+
+  .cabecalho.navbar-topo.cabecalho-oculto-scroll {
+    transform: translateY(-100%) !important;
+  }
+
+  body {
+    padding-top: 52px !important;
+    padding-bottom: 68px !important;
+  }
+
+  .navbar-interna {
+    height: 52px !important;
+    min-height: 52px !important;
+    padding: 0 12px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  /* Mantém apenas logo, título, ofensiva e botão menu no cabeçalho mobile */
+  .navbar-direita {
+    gap: 6px !important;
+    margin-left: auto;
+  }
+
+  #btn-conta-supabase,
+  #btn-alternar-tema,
+  #bloco-countdown-header,
+  #btn-atalho-perfil {
+    display: none !important;
+  }
+
+  /* Barra inferior com EXATAMENTE 4 abas: Prova, Conteúdo, Erros e Perfil */
+  .navbar-abas {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 58px !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 0 !important;
+    padding: 4px 6px env(safe-area-inset-bottom, 4px) !important;
+    z-index: 70 !important;
+  }
+
+  #aba-simulados,
+  #aba-ranking,
+  #link-medtrack {
+    display: none !important;
+  }
+
+  .navbar-abas .aba-principal {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    padding: 4px 2px !important;
+    font-size: 0.72rem !important;
+    border-radius: 8px !important;
+  }
+
+  /* Grade de missões em 1 coluna no mobile */
+  .grade-missoes,
+  .missoes-grid,
+  #lista-missoes-perfil,
+  #lista-missoes-diarias {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Metadados da questão em uma única linha discreta no mobile */
+  .questao-meta,
+  .etiquetas-questao {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .questao-meta::-webkit-scrollbar,
+  .etiquetas-questao::-webkit-scrollbar {
+    display: none;
+  }
+
+  .questao-meta .pill,
+  .etiquetas-questao .pill {
+    flex-shrink: 0;
+    font-size: 0.75rem !important;
+    padding: 3px 8px !important;
+  }
+
+  /* Menos padding lateral para dar largura real ao enunciado */
+  .container.principal {
+    padding: 10px 10px 24px !important;
+  }
+
+  .cartao {
+    padding: 14px !important;
+  }
+}
+
+/* Tablet intermediário (769px a 1024px) */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .navbar-abas .aba-rotulo-completo {
+    display: none !important;
+  }
+  .navbar-abas .aba-rotulo-curto {
+    display: inline !important;
+  }
+  .perfil-layout-grid {
+    grid-template-columns: 280px 1fr !important;
+  }
+}
