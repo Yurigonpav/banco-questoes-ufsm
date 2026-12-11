@@ -160,11 +160,20 @@
     let questoesRespondidas = 0;
     let acertos = 0;
     entradas.forEach((item) => {
-      if (item && typeof item === "object" && (item.marcada || item.respondida || item.tentativas > 0)) {
+      if (item && typeof item === "object") {
         questoesRespondidas++;
-        if (item.acertou) acertos++;
+        if (item.correta || item.acertou) acertos++;
       }
     });
+
+    // Inclui também estatísticas combinadas do UFSMCore se forem maiores
+    if (window.UFSMCore && typeof window.UFSMCore.getCombinedStats === "function") {
+      const comb = window.UFSMCore.getCombinedStats();
+      if (comb) {
+        if (Number(comb.answered) > questoesRespondidas) questoesRespondidas = Number(comb.answered);
+        if (Number(comb.correct) > acertos) acertos = Number(comb.correct);
+      }
+    }
 
     const listaSimulados = Array.isArray(dados && dados.simulados) ? dados.simulados : [];
     const simuladosFinalizados = listaSimulados.length;
@@ -472,6 +481,14 @@
       }
       window.UFSM.aplicarDadosCompletos(remotoDados);
       atualizarContadoresBase();
+      // Se os contadores numéricos no banco estiverem desatualizados (ex: acertos=0), atualiza agora
+      const resumoAtual = calcularResumoNumerico(remotoDados);
+      if (
+        resumoAtual.acertos > (Number(perfilRemoto.acertos) || 0) ||
+        resumoAtual.melhor_nota_simulado > (Number(perfilRemoto.melhor_nota_simulado) || 0)
+      ) {
+        await enviarProgressoCompleto("", true);
+      }
       mostrarAviso("ok", "Progresso restaurado da sua conta!");
       return;
     }
