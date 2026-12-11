@@ -11,8 +11,63 @@
 }
 
 .btn-conta-supabase.logado {
-  border-color: var(--accent, #2563eb);
-  color: var(--accent, #2563eb);
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+}
+
+.supa-login-google-bloco {
+  margin-top: 14px;
+}
+
+.btn-google-supabase {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #cbd5e1);
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-google-supabase:hover {
+  background: #f8fafc;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.btn-google-supabase:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.icone-google {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.supa-divisor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 6px;
+  color: var(--muted, #64748b);
+  font-size: 0.82rem;
+}
+
+.supa-divisor::before,
+.supa-divisor::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border, #d8dee6);
 }
 
 /* ---------- Tela de Ranking ---------- */

@@ -795,7 +795,37 @@
       });
     }
 
-    // Formulário de envio de link / código por e-mail
+    // Botão "Continuar com Google"
+    const btnGoogle = $("btn-login-google");
+    if (btnGoogle) {
+      btnGoogle.addEventListener("click", async () => {
+        if (!clienteSupabase) return;
+        const status = $("login-mensagem-status");
+        btnGoogle.disabled = true;
+        exibirStatus(status, "info", "Redirecionando para o Google...");
+
+        const opcoes = {};
+        if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+          opcoes.redirectTo = window.location.origin + window.location.pathname;
+        }
+
+        const { error } = await clienteSupabase.auth.signInWithOAuth({
+          provider: "google",
+          options: opcoes
+        });
+
+        if (error) {
+          btnGoogle.disabled = false;
+          exibirStatus(
+            status,
+            "erro",
+            "O login com Google ainda não está ativado no servidor. Você pode entrar por e-mail abaixo."
+          );
+        }
+      });
+    }
+
+    // Formulário de envio de link por e-mail
     const formEmail = $("form-login-email");
     if (formEmail) {
       formEmail.addEventListener("submit", async (ev) => {
@@ -837,7 +867,7 @@
         exibirStatus(
           status,
           "sucesso",
-          "Pronto! Verifique seu e-mail: clique no link de acesso ou digite o código recebido abaixo."
+          "Pronto! Abra seu e-mail e clique no link \"Sign in\" para entrar."
         );
         if (blocoCodigo) blocoCodigo.classList.remove("oculto");
       });
