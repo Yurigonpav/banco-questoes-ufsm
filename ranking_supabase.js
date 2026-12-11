@@ -1,6 +1,8 @@
 /* ==========================================================================
-   Login, Sincronização e Ranking com Supabase — Banco de Questões UFSM
-   Módulo independente: não altera nem reescreve gamificacao.js nem app.js.
+   Conta Única, Sincronização Completa e Ranking (Supabase) — Banco UFSM
+   - Supabase é a fonte principal de verdade quando o aluno está logado.
+   - localStorage atua apenas como cache local.
+   - Não altera cálculos de XP, ofensiva ou missões do gamificacao.js.
    ========================================================================== */
 
 (() => {
@@ -9,7 +11,6 @@
   const CHAVE_XP_LOCAL = "banco_ufsm_xp_v1";
   const CHAVE_PROGRESSO_LOCAL = "banco_ufsm_progresso_v1";
   const CHAVE_SIMULADOS_LOCAL = "banco_ufsm_simulados_v1";
-  const CHAVE_PISO_REMOTO = "banco_ufsm_piso_supabase_v1";
 
   const config = window.CONFIG_SUPABASE || {};
   const URL_PROJETO = config.urlProjeto || "";
@@ -17,6 +18,7 @@
   const TABELA_PROGRESSO = config.tabelaProgresso || "progresso";
   const LIMITE_RANKING = Number(config.limiteRanking) || 20;
   const TAMANHO_BLOCO = Number(config.tamanhoBlocoQuestoes) || 10;
+  const ATRASO_DEBOUNCE_MS = 1800;
 
   const ABAS_RANKING = {
     nivel: {
@@ -63,10 +65,13 @@
   let perfilRemoto = null;
   let abaRankingAtiva = "nivel";
   let rankingAberto = false;
-  let ultimoEmailEnviado = "";
   let nivelAnterior = 1;
+  let conquistasAnteriores = 0;
   let questoesNoBlocoAtual = 0;
   let sincronizandoAgora = false;
+  let timerDebounce = null;
+  let motivoPendente = "";
+  let ultimoUsuarioSincronizado = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -93,14 +98,6 @@
     }
   }
 
-  function gravarJSON(chave, valor) {
-    try {
-      localStorage.setItem(chave, JSON.stringify(valor));
-    } catch (e) {
-      // Ignora erro de quota silenciosamente
-    }
-  }
-
   function mostrarAviso(tipo, mensagem) {
     const pilha = $("toast-stack");
     if (!pilha) return;
@@ -111,7 +108,7 @@
     setTimeout(() => {
       item.classList.add("saindo");
       setTimeout(() => item.remove(), 300);
-    }, 3600);
+    }, 3800);
   }
 
   function calcularNivelPorXP(xpTotal) {
@@ -124,16 +121,48 @@
     return nivel;
   }
 
-  /* ---------- Leitura e restauração do progresso local ---------- */
-  function lerResumoLocalBruto() {
-    const dadosXP = lerJSON(CHAVE_XP_LOCAL, { total: 0 });
-    const progressoQuestoes = lerJSON(CHAVE_PROGRESSO_LOCAL, {});
-    const simulados = lerJSON(CHAVE_SIMULADOS_LOCAL, []);
+  /* ---------- Coleta e Mesclagem do Progresso Completo ---------- */
+  function coletarDadosLocaisCompletos() {
+    if (window.UFSM && typeof window.UFSM.exportarDadosCompletos === "function") {
+      return window.UFSM.exportarDadosCompletos();
+    }
+    return {
+      versao: 2,
+      perfil: lerJSON("banco_ufsm_perfil_v1", { nome: "Estudante", foto: null, metas: {} }),
+      progresso: lerJSON(CHAVE_PROGRESSO_LOCAL, {}),
+      cadernoErros: lerJSON("banco_ufsm_caderno_erros_v1", {}),
+      historicoDiario: lerJSON("banco_ufsm_historico_diario_v1", {}),
+      simulados: lerJSON(CHAVE_SIMULADOS_LOCAL, []),
+      objetivoUnificado: window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null,
+      gamificacao:
+        window.UFSMGamificacao && typeof window.UFSMGamificacao.exportarEstadoGamificacao === "function"
+          ? window.UFSMGamificacao.exportarEstadoGamificacao()
+          : null
+    };
+  }
 
-    const entradas = Object.values(progressoQuestoes || {});
+  function temProgressoSignificativo(dados) {
+    if (!dados || typeof dados !== "object") return false;
+    const xp = dados.gamificacao && dados.gamificacao.xp ? Number(dados.gamificacao.xp.total) || 0 : 0;
+    const qtdQuestoes = dados.progresso ? Object.keys(dados.progresso).length : 0;
+    const qtdSimulados = Array.isArray(dados.simulados) ? dados.simulados.length : 0;
+    const qtdConquistas =
+      dados.gamificacao && Array.isArray(dados.gamificacao.conquistadas)
+        ? dados.gamificacao.conquistadas.length
+        : 0;
+    return xp > 0 || qtdQuestoes > 0 || qtdSimulados > 0 || qtdConquistas > 0;
+  }
+
+  function calcularResumoNumerico(dados) {
+    const xpTotal = Math.max(
+      0,
+      Math.floor(Number(dados && dados.gamificacao && dados.gamificacao.xp ? dados.gamificacao.xp.total : 0) || 0)
+    );
+    const nivel = calcularNivelPorXP(xpTotal);
+
+    const entradas = Object.values((dados && dados.progresso) || {});
     let questoesRespondidas = 0;
     let acertos = 0;
-
     entradas.forEach((item) => {
       if (item && typeof item === "object" && (item.marcada || item.respondida || item.tentativas > 0)) {
         questoesRespondidas++;
@@ -141,10 +170,7 @@
       }
     });
 
-    const xpTotal = Math.max(0, Math.floor(Number(dadosXP.total) || 0));
-    const nivel = calcularNivelPorXP(xpTotal);
-    const simuladosFinalizados = Array.isArray(simulados) ? simulados.length : 0;
-
+    const simuladosFinalizados = Array.isArray(dados && dados.simulados) ? dados.simulados.length : 0;
     return {
       xp_total: xpTotal,
       nivel,
@@ -154,68 +180,94 @@
     };
   }
 
-  function lerResumoConsolidado() {
-    const local = lerResumoLocalBruto();
-    const piso = lerJSON(CHAVE_PISO_REMOTO, null);
-
-    // Se o aluno restaurou progresso de outro aparelho, mantém o maior valor
-    // para não perder números ao sincronizar antes de acumular localmente.
-    if (piso && usuarioAtual && piso.id === usuarioAtual.id) {
-      const xpTotal = Math.max(local.xp_total, Number(piso.xp_total) || 0);
-      return {
-        xp_total: xpTotal,
-        nivel: Math.max(calcularNivelPorXP(xpTotal), Number(piso.nivel) || 1),
-        questoes_respondidas: Math.max(local.questoes_respondidas, Number(piso.questoes_respondidas) || 0),
-        acertos: Math.max(local.acertos, Number(piso.acertos) || 0),
-        simulados_finalizados: Math.max(local.simulados_finalizados, Number(piso.simulados_finalizados) || 0)
-      };
-    }
-
-    return local;
+  function mesclarArraysUnicos(a, b) {
+    const conjunto = new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]);
+    return Array.from(conjunto);
   }
 
-  function progressoRemotoEhMaior(remoto, local) {
-    if (!remoto) return false;
-    return (
-      (Number(remoto.xp_total) || 0) > local.xp_total ||
-      (Number(remoto.nivel) || 1) > local.nivel ||
-      (Number(remoto.questoes_respondidas) || 0) > local.questoes_respondidas ||
-      (Number(remoto.acertos) || 0) > local.acertos ||
-      (Number(remoto.simulados_finalizados) || 0) > local.simulados_finalizados
-    );
-  }
-
-  function restaurarProgressoSeMaior(remoto) {
-    if (!remoto || !usuarioAtual) return false;
-
-    const local = lerResumoLocalBruto();
-    if (!progressoRemotoEhMaior(remoto, local)) return false;
-
-    // Salva o piso remoto para proteger contadores neste aparelho
-    gravarJSON(CHAVE_PISO_REMOTO, {
-      id: usuarioAtual.id,
-      xp_total: Math.max(local.xp_total, Number(remoto.xp_total) || 0),
-      nivel: Math.max(local.nivel, Number(remoto.nivel) || 1),
-      questoes_respondidas: Math.max(local.questoes_respondidas, Number(remoto.questoes_respondidas) || 0),
-      acertos: Math.max(local.acertos, Number(remoto.acertos) || 0),
-      simulados_finalizados: Math.max(local.simulados_finalizados, Number(remoto.simulados_finalizados) || 0)
+  function mesclarSimulados(listaA, listaB) {
+    const mapa = new Map();
+    [...(Array.isArray(listaA) ? listaA : []), ...(Array.isArray(listaB) ? listaB : [])].forEach((sim, idx) => {
+      if (!sim || typeof sim !== "object") return;
+      const chave = sim.id || `${sim.ano || ""}_${sim.prova || ""}_${sim.data || idx}`;
+      if (!mapa.has(chave)) mapa.set(chave, sim);
     });
+    return Array.from(mapa.values());
+  }
 
-    // Se o XP remoto for maior, atualiza o XP local e a interface do gamificacao.js
-    const xpRemoto = Math.max(0, Math.floor(Number(remoto.xp_total) || 0));
-    if (xpRemoto > local.xp_total) {
-      const xpAtual = lerJSON(CHAVE_XP_LOCAL, { total: 0, idsPontuadosHoje: {}, diaRef: "" });
-      xpAtual.total = xpRemoto;
-      gravarJSON(CHAVE_XP_LOCAL, xpAtual);
-
-      if (window.UFSMGamificacao && typeof window.UFSMGamificacao.importarEstadoGamificacao === "function") {
-        window.UFSMGamificacao.importarEstadoGamificacao({ xp: xpAtual });
+  function mesclarHistoricoDiario(hA, hB) {
+    const resultado = { ...(hA || {}) };
+    Object.entries(hB || {}).forEach(([dia, val]) => {
+      if (!resultado[dia]) {
+        resultado[dia] = val;
+      } else if (typeof val === "object" && typeof resultado[dia] === "object") {
+        resultado[dia] = {
+          respondidas: Math.max(Number(resultado[dia].respondidas) || 0, Number(val.respondidas) || 0),
+          acertos: Math.max(Number(resultado[dia].acertos) || 0, Number(val.acertos) || 0),
+          erros: Math.max(Number(resultado[dia].erros) || 0, Number(val.erros) || 0)
+        };
       }
-      nivelAnterior = calcularNivelPorXP(xpRemoto);
-    }
+    });
+    return resultado;
+  }
 
-    mostrarAviso("ok", "Progresso restaurado da sua conta!");
-    return true;
+  function mesclarGamificacao(gLocal, gRemoto) {
+    const l = gLocal || {};
+    const r = gRemoto || {};
+
+    const xpL = l.xp || { total: 0, idsPontuadosHoje: {}, diaRef: "" };
+    const xpR = r.xp || { total: 0, idsPontuadosHoje: {}, diaRef: "" };
+    const xpMesclado = {
+      ...(xpR.total >= xpL.total ? xpR : xpL),
+      total: Math.max(Number(xpL.total) || 0, Number(xpR.total) || 0),
+      idsPontuadosHoje: { ...(xpL.idsPontuadosHoje || {}), ...(xpR.idsPontuadosHoje || {}) }
+    };
+
+    const stL = l.streak || {};
+    const stR = r.streak || {};
+    const diaL = String(stL.ultimoDia || "");
+    const diaR = String(stR.ultimoDia || "");
+    const maisRecente = diaR >= diaL ? stR : stL;
+    const streakMesclado = {
+      ...maisRecente,
+      atual: Math.max(Number(maisRecente.atual) || 0, diaR === diaL ? Math.max(Number(stL.atual) || 0, Number(stR.atual) || 0) : Number(maisRecente.atual) || 0),
+      maior: Math.max(Number(stL.maior) || 0, Number(stR.maior) || 0),
+      escudos: Math.max(Number(stL.escudos) || 0, Number(stR.escudos) || 0)
+    };
+
+    return {
+      xp: xpMesclado,
+      streak: streakMesclado,
+      conquistadas: mesclarArraysUnicos(l.conquistadas, r.conquistadas),
+      missoes: (r.missoes && r.missoes.dia >= ((l.missoes && l.missoes.dia) || "")) ? r.missoes : (l.missoes || r.missoes),
+      semanais: (r.semanais && r.semanais.semanaRef >= ((l.semanais && l.semanais.semanaRef) || "")) ? r.semanais : (l.semanais || r.semanais),
+      estadoDominio: { ...(l.estadoDominio || {}), ...(r.estadoDominio || {}) },
+      marcosPremiados: mesclarArraysUnicos(l.marcosPremiados, r.marcosPremiados),
+      etapasTematicosPremiadas: { ...(l.etapasTematicosPremiadas || {}), ...(r.etapasTematicosPremiadas || {}) }
+    };
+  }
+
+  function mesclarDadosCompletos(local, remoto, apelidoBanco) {
+    const nomeEscolhido =
+      (apelidoBanco && apelidoBanco.trim()) ||
+      (remoto.perfil && remoto.perfil.nome && remoto.perfil.nome !== "Estudante" ? remoto.perfil.nome : "") ||
+      (local.perfil && local.perfil.nome && local.perfil.nome !== "Estudante" ? local.perfil.nome : "Estudante");
+
+    return {
+      versao: 2,
+      exportadoEm: new Date().toISOString(),
+      perfil: {
+        nome: nomeEscolhido,
+        foto: (remoto.perfil && remoto.perfil.foto) || (local.perfil && local.perfil.foto) || null,
+        metas: { ...((local.perfil && local.perfil.metas) || {}), ...((remoto.perfil && remoto.perfil.metas) || {}) }
+      },
+      progresso: { ...(local.progresso || {}), ...(remoto.progresso || {}) },
+      cadernoErros: { ...(local.cadernoErros || {}), ...(remoto.cadernoErros || {}) },
+      historicoDiario: mesclarHistoricoDiario(local.historicoDiario, remoto.historicoDiario),
+      simulados: mesclarSimulados(local.simulados, remoto.simulados),
+      objetivoUnificado: remoto.objetivoUnificado || local.objetivoUnificado || null,
+      gamificacao: mesclarGamificacao(local.gamificacao, remoto.gamificacao)
+    };
   }
 
   /* ---------- Comunicação com o Supabase ---------- */
@@ -239,7 +291,7 @@
 
     const { data, error } = await clienteSupabase
       .from(TABELA_PROGRESSO)
-      .select("id, apelido, aparece_no_ranking, xp_total, nivel, questoes_respondidas, acertos, simulados_finalizados, atualizado_em")
+      .select("id, apelido, aparece_no_ranking, xp_total, nivel, questoes_respondidas, acertos, simulados_finalizados, dados, atualizado_em")
       .eq("id", usuarioAtual.id)
       .maybeSingle();
 
@@ -252,22 +304,31 @@
     return perfilRemoto;
   }
 
-  async function enviarResumoProgresso(motivo) {
+  async function enviarProgressoCompleto(motivo, silencioso = false) {
     if (!clienteSupabase || !usuarioAtual || sincronizandoAgora) return false;
-    if (!perfilRemoto || !perfilRemoto.apelido) return false;
+
+    const dadosCompletos = coletarDadosLocaisCompletos();
+    const apelidoAtual =
+      (perfilRemoto && perfilRemoto.apelido) ||
+      (dadosCompletos.perfil && dadosCompletos.perfil.nome && dadosCompletos.perfil.nome !== "Estudante"
+        ? dadosCompletos.perfil.nome
+        : "");
+
+    if (!apelidoAtual) return false;
 
     sincronizandoAgora = true;
     try {
-      const resumo = lerResumoConsolidado();
+      const resumo = calcularResumoNumerico(dadosCompletos);
       const dadosEnvio = {
         id: usuarioAtual.id,
-        apelido: perfilRemoto.apelido,
-        aparece_no_ranking: Boolean(perfilRemoto.aparece_no_ranking),
+        apelido: apelidoAtual,
+        aparece_no_ranking: Boolean(perfilRemoto && perfilRemoto.aparece_no_ranking),
         xp_total: resumo.xp_total,
         nivel: resumo.nivel,
         questoes_respondidas: resumo.questoes_respondidas,
         acertos: resumo.acertos,
         simulados_finalizados: resumo.simulados_finalizados,
+        dados: dadosCompletos,
         atualizado_em: new Date().toISOString()
       };
 
@@ -283,7 +344,8 @@
       }
 
       perfilRemoto = data;
-      if (motivo) {
+      atualizarContadoresBase();
+      if (motivo && !silencioso) {
         mostrarAviso("ok", `Progresso salvo na nuvem (${motivo}).`);
       }
       if (rankingAberto) {
@@ -295,15 +357,43 @@
     }
   }
 
-  async function salvarConfiguracaoPerfil(apelido, apareceNoRanking) {
+  function agendarSincronizacao(motivo, silencioso = false) {
+    if (!usuarioAtual || !perfilRemoto || !perfilRemoto.apelido) return;
+    motivoPendente = motivo || motivoPendente;
+    if (timerDebounce) clearTimeout(timerDebounce);
+    timerDebounce = setTimeout(() => {
+      const mot = motivoPendente;
+      motivoPendente = "";
+      enviarProgressoCompleto(mot, silencioso);
+    }, ATRASO_DEBOUNCE_MS);
+  }
+
+  async function salvarConfiguracaoPerfil({ apelido, curso, cota, apareceNoRanking }) {
     if (!clienteSupabase || !usuarioAtual) return { erro: "Faça login para salvar seu perfil." };
 
-    const apelidoLimpo = String(apelido || "").trim().slice(0, 32);
+    const apelidoLimpo = String(apelido || "").trim().slice(0, 40);
     if (apelidoLimpo.length < 2) {
-      return { erro: "Digite um apelido com pelo menos 2 letras." };
+      return { erro: "Digite um nome ou apelido com pelo menos 2 letras." };
     }
 
-    const resumo = lerResumoConsolidado();
+    // Atualiza nome no perfil local
+    if (window.UFSM && typeof window.UFSM.definirNomePerfil === "function") {
+      window.UFSM.definirNomePerfil(apelidoLimpo);
+    }
+
+    // Atualiza curso e cota no UFSMCore se preenchidos
+    if (window.UFSMCore && typeof window.UFSMCore.loadUnifiedState === "function" && typeof window.UFSMCore.saveUnifiedState === "function") {
+      const st = window.UFSMCore.loadUnifiedState();
+      if (curso && curso.trim()) st.course = curso.trim();
+      if (cota && cota.trim()) st.modality = cota.trim();
+      window.UFSMCore.saveUnifiedState(st);
+    }
+
+    const dadosCompletos = coletarDadosLocaisCompletos();
+    dadosCompletos.perfil = dadosCompletos.perfil || { nome: apelidoLimpo, foto: null, metas: {} };
+    dadosCompletos.perfil.nome = apelidoLimpo;
+
+    const resumo = calcularResumoNumerico(dadosCompletos);
     const dadosEnvio = {
       id: usuarioAtual.id,
       apelido: apelidoLimpo,
@@ -313,6 +403,7 @@
       questoes_respondidas: resumo.questoes_respondidas,
       acertos: resumo.acertos,
       simulados_finalizados: resumo.simulados_finalizados,
+      dados: dadosCompletos,
       atualizado_em: new Date().toISOString()
     };
 
@@ -328,18 +419,81 @@
 
     perfilRemoto = data;
     atualizarBotaoConta();
+    document.dispatchEvent(new CustomEvent("ufsm:perfil"));
     if (rankingAberto) {
       carregarRanking();
     }
     return { ok: true, dados: data };
   }
 
-  /* ---------- Sessão e Autenticação ---------- */
+  /* ---------- Sessão, Migração e Mesclagem ---------- */
+  function atualizarContadoresBase() {
+    const dados = coletarDadosLocaisCompletos();
+    nivelAnterior = calcularResumoNumerico(dados).nivel;
+    conquistasAnteriores =
+      dados.gamificacao && Array.isArray(dados.gamificacao.conquistadas)
+        ? dados.gamificacao.conquistadas.length
+        : 0;
+  }
+
+  function atualizarAvisoVisitante() {
+    const aviso = $("aviso-visitante-supabase");
+    if (!aviso) return;
+    aviso.classList.toggle("oculto", Boolean(usuarioAtual));
+  }
+
+  async function sincronizarAoEntrar() {
+    if (!perfilRemoto || !window.UFSM || typeof window.UFSM.aplicarDadosCompletos !== "function") return;
+
+    const local = coletarDadosLocaisCompletos();
+    const remotoDados = perfilRemoto.dados && typeof perfilRemoto.dados === "object" ? perfilRemoto.dados : null;
+    const localTem = temProgressoSignificativo(local);
+    const remotoTem = temProgressoSignificativo(remotoDados);
+
+    if (remotoTem && !localTem) {
+      // Outro aparelho / cache vazio: restaura 100% do banco
+      if (perfilRemoto.apelido && remotoDados.perfil) {
+        remotoDados.perfil.nome = perfilRemoto.apelido;
+      }
+      window.UFSM.aplicarDadosCompletos(remotoDados);
+      atualizarContadoresBase();
+      mostrarAviso("ok", "Progresso restaurado da sua conta!");
+      return;
+    }
+
+    if (!remotoTem && localTem) {
+      // Migração única: banco ainda sem pacote completo, envia o local
+      if (perfilRemoto.apelido) {
+        window.UFSM.definirNomePerfil(perfilRemoto.apelido);
+      }
+      await enviarProgressoCompleto("migração inicial", true);
+      mostrarAviso("ok", "Seu progresso local foi salvo na sua conta!");
+      return;
+    }
+
+    if (remotoTem && localTem) {
+      // Ambos têm dados: mescla sem perder nada
+      const mesclado = mesclarDadosCompletos(local, remotoDados, perfilRemoto.apelido);
+      window.UFSM.aplicarDadosCompletos(mesclado);
+      atualizarContadoresBase();
+      await enviarProgressoCompleto("progresso mesclado", true);
+      mostrarAviso("ok", "Seu progresso local e da nuvem foram mesclados sem perder nada!");
+      return;
+    }
+
+    // Nenhum tem progresso ainda, apenas aplica o nome salvo
+    if (perfilRemoto.apelido) {
+      window.UFSM.definirNomePerfil(perfilRemoto.apelido);
+    }
+  }
+
   async function tratarSessaoAtual(sessao) {
     usuarioAtual = sessao && sessao.user ? sessao.user : null;
+    atualizarAvisoVisitante();
 
     if (!usuarioAtual) {
       perfilRemoto = null;
+      ultimoUsuarioSincronizado = null;
       atualizarBotaoConta();
       if (rankingAberto) carregarRanking();
       return;
@@ -349,10 +503,10 @@
     atualizarBotaoConta();
 
     if (!perfilRemoto || !perfilRemoto.apelido) {
-      // Primeira entrada: pedir apelido e perguntar se quer aparecer no ranking (desligado por padrão)
       abrirModalPrimeiraEntrada(true);
-    } else {
-      restaurarProgressoSeMaior(perfilRemoto);
+    } else if (ultimoUsuarioSincronizado !== usuarioAtual.id) {
+      ultimoUsuarioSincronizado = usuarioAtual.id;
+      await sincronizarAoEntrar();
     }
 
     if (rankingAberto) {
@@ -380,7 +534,7 @@
       if (rotuloTopo) rotuloTopo.textContent = "Entrar";
       if (btnTopo) {
         btnTopo.classList.remove("logado");
-        btnTopo.title = "Entrar com e-mail para salvar progresso e participar do ranking";
+        btnTopo.title = "Entrar para salvar progresso e participar do ranking";
       }
       if (btnMobile) btnMobile.textContent = "Entrar / Criar conta";
     }
@@ -391,20 +545,15 @@
     const modal = $("modal-login-supabase");
     if (!modal) return;
     const msg = $("login-mensagem-status");
-    const blocoCodigo = $("login-bloco-codigo");
     const formEmail = $("form-login-email");
 
     if (msg) {
       msg.textContent = "";
       msg.className = "supa-status oculto";
     }
-    if (blocoCodigo) blocoCodigo.classList.add("oculto");
     if (formEmail) formEmail.reset();
-    ultimoEmailEnviado = "";
 
     modal.classList.remove("oculto");
-    const campoEmail = $("input-login-email");
-    if (campoEmail) setTimeout(() => campoEmail.focus(), 50);
   }
 
   function fecharModalLogin() {
@@ -419,27 +568,40 @@
     const titulo = $("perfil-supa-titulo");
     const subtitulo = $("perfil-supa-subtitulo");
     const campoApelido = $("input-apelido-supabase");
+    const campoCurso = $("input-curso-supabase");
+    const selectCota = $("select-cota-supabase");
     const checkRanking = $("check-aparece-ranking");
     const btnSair = $("btn-sair-conta-supabase");
     const emailTexto = $("perfil-supa-email");
     const msg = $("perfil-supa-status");
 
+    const dadosLocais = coletarDadosLocaisCompletos();
+    const nomeLocal = dadosLocais.perfil && dadosLocais.perfil.nome && dadosLocais.perfil.nome !== "Estudante"
+      ? dadosLocais.perfil.nome
+      : "";
+    const objAtual = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null;
+
     if (titulo) {
-      titulo.textContent = ehPrimeiraVez ? "Bem-vindo(a)! Configure seu apelido" : "Sua conta e ranking";
+      titulo.textContent = ehPrimeiraVez ? "Bem-vindo(a)! Configure seu perfil" : "Sua conta e ranking";
     }
     if (subtitulo) {
       subtitulo.textContent = ehPrimeiraVez
-        ? "Escolha como você quer ser chamado(a). Participar do ranking é opcional."
-        : "Altere seu apelido ou escolha se deseja aparecer no ranking.";
+        ? "Defina seu nome, curso e se deseja aparecer no ranking (opcional)."
+        : "Altere seus dados ou escolha se deseja aparecer no ranking.";
     }
     if (emailTexto) {
       emailTexto.textContent = usuarioAtual && usuarioAtual.email ? usuarioAtual.email : "";
     }
     if (campoApelido) {
-      campoApelido.value = (perfilRemoto && perfilRemoto.apelido) ? perfilRemoto.apelido : "";
+      campoApelido.value = (perfilRemoto && perfilRemoto.apelido) ? perfilRemoto.apelido : nomeLocal;
+    }
+    if (campoCurso) {
+      campoCurso.value = (objAtual && objAtual.course) ? objAtual.course : "";
+    }
+    if (selectCota && objAtual && objAtual.modality) {
+      selectCota.value = objAtual.modality;
     }
     if (checkRanking) {
-      // Na primeira entrada, desligado por padrão (false)
       checkRanking.checked = ehPrimeiraVez
         ? false
         : Boolean(perfilRemoto && perfilRemoto.aparece_no_ranking);
@@ -472,21 +634,18 @@
     const secaoRanking = $("secao-ranking");
     if (!secaoRanking) return;
 
-    // Esconde as demais seções principais sem mexer no app.js
-    const idsParaEsconder = [
+    [
       "secao-estudo",
       "secao-simulados",
       "secao-caderno",
       "secao-perfil",
       "painel-resultado-simulado",
       "barra-simulado"
-    ];
-    idsParaEsconder.forEach((id) => {
+    ].forEach((id) => {
       const el = $(id);
       if (el) el.classList.add("oculto");
     });
 
-    // Atualiza estado visual das abas na barra superior
     document.querySelectorAll(".navbar-abas .aba-principal").forEach((aba) => {
       const ehRanking = aba.id === "aba-ranking";
       aba.classList.toggle("ativa", ehRanking);
@@ -536,10 +695,10 @@
           <div>
             <strong>Entre para salvar seu progresso e participar do ranking</strong>
             <p class="texto-suave texto-pequeno">
-              Seu estudo continua salvo neste aparelho, mas entrando com seu e-mail você sincroniza entre dispositivos e pode aparecer no ranking quando quiser.
+              Faça login com Google ou e-mail para sincronizar tudo entre computador e celular e aparecer no ranking quando quiser.
             </p>
           </div>
-          <button type="button" class="botao-primario" id="btn-ranking-entrar">Entrar com e-mail</button>
+          <button type="button" class="botao-primario" id="btn-ranking-entrar">Entrar</button>
         </div>
       `;
       const btnEntrar = $("btn-ranking-entrar");
@@ -552,9 +711,9 @@
         <div class="ranking-convite-login">
           <div>
             <strong>Complete seu perfil para aparecer no ranking</strong>
-            <p class="texto-suave texto-pequeno">Escolha um apelido e decida se quer exibir sua posição.</p>
+            <p class="texto-suave texto-pequeno">Escolha um nome ou apelido e decida se quer exibir sua posição.</p>
           </div>
-          <button type="button" class="botao-primario" id="btn-ranking-configurar">Escolher apelido</button>
+          <button type="button" class="botao-primario" id="btn-ranking-configurar">Configurar perfil</button>
         </div>
       `;
       const btnCfg = $("btn-ranking-configurar");
@@ -579,7 +738,6 @@
       return;
     }
 
-    // Aluno está logado e aparece no ranking
     const indiceTop = listaTop.findIndex((item) => item.id === usuarioAtual.id);
     const posicaoFinal = indiceTop >= 0 ? indiceTop + 1 : posicaoExata;
     const textoPosicao = posicaoFinal ? `#${posicaoFinal}` : "—";
@@ -683,66 +841,80 @@
       .join("");
   }
 
-  /* ---------- Gatilhos de Sincronização (Bloco, Simulado e Subida de Nível) ---------- */
+  /* ---------- Gatilhos de Sincronização (com debounce) ---------- */
   function registrarEventosSincronizacao() {
-    nivelAnterior = lerResumoLocalBruto().nivel;
+    atualizarContadoresBase();
 
-    // 1. Ao responder questões: conta bloco de questões e verifica subida de nível
+    // 1. Ao responder questão: verifica subida de nível, nova conquista ou fim de bloco
     document.addEventListener("ufsm:resposta", () => {
-      // Aguarda um instante para gamificacao.js atualizar o XP no localStorage
       setTimeout(() => {
-        const resumoAtual = lerResumoLocalBruto();
-        const subiuNivel = resumoAtual.nivel > nivelAnterior;
-        if (subiuNivel) {
+        const dados = coletarDadosLocaisCompletos();
+        const resumoAtual = calcularResumoNumerico(dados);
+        const qtdConq =
+          dados.gamificacao && Array.isArray(dados.gamificacao.conquistadas)
+            ? dados.gamificacao.conquistadas.length
+            : 0;
+
+        if (resumoAtual.nivel > nivelAnterior) {
           nivelAnterior = resumoAtual.nivel;
-          enviarResumoProgresso(`Nível ${resumoAtual.nivel}`);
+          agendarSincronizacao(`Nível ${resumoAtual.nivel}`);
+          return;
+        }
+        if (qtdConq > conquistasAnteriores) {
+          conquistasAnteriores = qtdConq;
+          agendarSincronizacao("nova conquista");
           return;
         }
 
         questoesNoBlocoAtual++;
         if (questoesNoBlocoAtual >= TAMANHO_BLOCO) {
           questoesNoBlocoAtual = 0;
-          enviarResumoProgresso("bloco de questões");
+          agendarSincronizacao("bloco de questões");
         }
-      }, 250);
+      }, 300);
     });
 
-    // 2. Ao finalizar um bloco / desafio de domínio
+    // 2. Ao finalizar bloco / desafio de domínio
     document.addEventListener("ufsm:desafio-dominio-concluido", () => {
       setTimeout(() => {
-        nivelAnterior = lerResumoLocalBruto().nivel;
         questoesNoBlocoAtual = 0;
-        enviarResumoProgresso("bloco finalizado");
-      }, 300);
+        agendarSincronizacao("bloco finalizado");
+      }, 350);
     });
 
-    // 3. Ao finalizar um simulado
+    // 3. Ao finalizar simulado
     document.addEventListener("ufsm:simulado-finalizado", () => {
       setTimeout(() => {
-        nivelAnterior = lerResumoLocalBruto().nivel;
-        enviarResumoProgresso("simulado finalizado");
-      }, 300);
+        agendarSincronizacao("simulado finalizado");
+      }, 350);
+    });
+
+    // 4. Ao editar "Nome do estudante" na aba Perfil: atualiza apelido no banco
+    document.addEventListener("ufsm:perfil-atualizado", (ev) => {
+      if (!usuarioAtual) return;
+      const novoNome = ev && ev.detail && ev.detail.nome ? String(ev.detail.nome).trim() : "";
+      if (novoNome && perfilRemoto) {
+        perfilRemoto.apelido = novoNome;
+        atualizarBotaoConta();
+        agendarSincronizacao("perfil atualizado");
+      }
     });
   }
 
   /* ---------- Eventos de Interface ---------- */
   function registrarEventosInterface() {
-    // Botão da aba Ranking
     const abaRanking = $("aba-ranking");
-    if (abaRanking) {
-      abaRanking.addEventListener("click", abrirTelaRanking);
-    }
+    if (abaRanking) abaRanking.addEventListener("click", abrirTelaRanking);
 
-    // Ao clicar em qualquer outra aba principal ou atalho de perfil, fecha a tela de Ranking
     document.querySelectorAll(".navbar-abas .aba-principal:not(#aba-ranking)").forEach((aba) => {
       aba.addEventListener("click", fecharTelaRanking);
     });
     const btnAtalhoPerfil = $("btn-atalho-perfil");
-    if (btnAtalhoPerfil) {
-      btnAtalhoPerfil.addEventListener("click", fecharTelaRanking);
-    }
+    if (btnAtalhoPerfil) btnAtalhoPerfil.addEventListener("click", fecharTelaRanking);
 
-    // Subabas do Ranking (Nível, Questões, Pontos (XP), Simulados)
+    const btnAvisoVisitante = $("btn-aviso-visitante-entrar");
+    if (btnAvisoVisitante) btnAvisoVisitante.addEventListener("click", abrirModalLogin);
+
     document.querySelectorAll(".ranking-subaba").forEach((btn) => {
       btn.addEventListener("click", () => {
         const novaAba = btn.getAttribute("data-ranking-aba");
@@ -757,13 +929,9 @@
       });
     });
 
-    // Botão atualizar ranking
     const btnAtualizar = $("btn-atualizar-ranking");
-    if (btnAtualizar) {
-      btnAtualizar.addEventListener("click", carregarRanking);
-    }
+    if (btnAtualizar) btnAtualizar.addEventListener("click", carregarRanking);
 
-    // Botões de Conta (topo e menu mobile)
     const acaoBotaoConta = () => {
       if (usuarioAtual) {
         abrirModalPrimeiraEntrada(!perfilRemoto || !perfilRemoto.apelido);
@@ -776,7 +944,6 @@
     const btnMenuConta = $("btn-menu-conta-supabase");
     if (btnMenuConta) btnMenuConta.addEventListener("click", acaoBotaoConta);
 
-    // Fechar modais
     const btnFecharLogin = $("btn-fechar-modal-login");
     if (btnFecharLogin) btnFecharLogin.addEventListener("click", fecharModalLogin);
     const btnFecharPerfil = $("btn-fechar-modal-perfil");
@@ -819,7 +986,7 @@
           exibirStatus(
             status,
             "erro",
-            "O login com Google ainda não está ativado no servidor. Você pode entrar por e-mail abaixo."
+            "Não foi possível entrar com o Google agora. Você pode usar o e-mail abaixo."
           );
         }
       });
@@ -835,7 +1002,6 @@
         const campoEmail = $("input-login-email");
         const btnEnviar = $("btn-enviar-login-email");
         const status = $("login-mensagem-status");
-        const blocoCodigo = $("login-bloco-codigo");
         const email = campoEmail ? campoEmail.value.trim() : "";
 
         if (!email || !email.includes("@")) {
@@ -844,7 +1010,7 @@
         }
 
         if (btnEnviar) btnEnviar.disabled = true;
-        exibirStatus(status, "info", "Enviando acesso para seu e-mail...");
+        exibirStatus(status, "info", "Enviando link de acesso para seu e-mail...");
 
         const opcoes = {};
         if (window.location.protocol === "http:" || window.location.protocol === "https:") {
@@ -863,60 +1029,22 @@
           return;
         }
 
-        ultimoEmailEnviado = email;
         exibirStatus(
           status,
           "sucesso",
           "Pronto! Abra seu e-mail e clique no link \"Sign in\" para entrar."
         );
-        if (blocoCodigo) blocoCodigo.classList.remove("oculto");
       });
     }
 
-    // Formulário de verificação por código OTP (opcional, além do link mágico)
-    const formCodigo = $("form-login-codigo");
-    if (formCodigo) {
-      formCodigo.addEventListener("submit", async (ev) => {
-        ev.preventDefault();
-        if (!clienteSupabase || !ultimoEmailEnviado) return;
-
-        const campoCodigo = $("input-login-codigo");
-        const btnConfirmar = $("btn-confirmar-codigo");
-        const status = $("login-mensagem-status");
-        const codigo = campoCodigo ? campoCodigo.value.trim() : "";
-
-        if (!codigo) {
-          exibirStatus(status, "erro", "Digite o código recebido no seu e-mail.");
-          return;
-        }
-
-        if (btnConfirmar) btnConfirmar.disabled = true;
-        exibirStatus(status, "info", "Confirmando código...");
-
-        const { error } = await clienteSupabase.auth.verifyOtp({
-          email: ultimoEmailEnviado,
-          token: codigo,
-          type: "email"
-        });
-
-        if (btnConfirmar) btnConfirmar.disabled = false;
-
-        if (error) {
-          exibirStatus(status, "erro", "Código inválido ou expirado. Tente novamente ou clique no link do e-mail.");
-          return;
-        }
-
-        fecharModalLogin();
-        mostrarAviso("ok", "Login realizado com sucesso!");
-      });
-    }
-
-    // Formulário de primeira entrada / configuração do apelido e ranking
+    // Formulário de primeira entrada / configuração de perfil
     const formPerfil = $("form-perfil-supabase");
     if (formPerfil) {
       formPerfil.addEventListener("submit", async (ev) => {
         ev.preventDefault();
         const campoApelido = $("input-apelido-supabase");
+        const campoCurso = $("input-curso-supabase");
+        const selectCota = $("select-cota-supabase");
         const checkRanking = $("check-aparece-ranking");
         const btnSalvar = $("btn-salvar-perfil-supabase");
         const status = $("perfil-supa-status");
@@ -924,10 +1052,12 @@
         if (btnSalvar) btnSalvar.disabled = true;
         exibirStatus(status, "info", "Salvando...");
 
-        const resultado = await salvarConfiguracaoPerfil(
-          campoApelido ? campoApelido.value : "",
-          checkRanking ? checkRanking.checked : false
-        );
+        const resultado = await salvarConfiguracaoPerfil({
+          apelido: campoApelido ? campoApelido.value : "",
+          curso: campoCurso ? campoCurso.value : "",
+          cota: selectCota ? selectCota.value : "",
+          apareceNoRanking: checkRanking ? checkRanking.checked : false
+        });
 
         if (btnSalvar) btnSalvar.disabled = false;
 
@@ -936,19 +1066,23 @@
           return;
         }
 
+        ultimoUsuarioSincronizado = usuarioAtual ? usuarioAtual.id : null;
         fecharModalPerfil();
         mostrarAviso("ok", "Perfil salvo com sucesso!");
       });
     }
 
-    // Botão sair da conta
+    // Botão sair da conta: limpa o cache local para não misturar contas
     const btnSair = $("btn-sair-conta-supabase");
     if (btnSair) {
       btnSair.addEventListener("click", async () => {
         if (!clienteSupabase) return;
         await clienteSupabase.auth.signOut();
+        if (window.UFSM && typeof window.UFSM.limparDadosLocais === "function") {
+          window.UFSM.limparDadosLocais();
+        }
         fecharModalPerfil();
-        mostrarAviso("ok", "Você saiu da sua conta. Seu progresso local continua salvo.");
+        mostrarAviso("ok", "Você saiu da conta. Os dados locais foram limpos para proteger sua privacidade.");
       });
     }
   }
@@ -959,7 +1093,10 @@
     registrarEventosSincronizacao();
 
     clienteSupabase = iniciarClienteSupabase();
-    if (!clienteSupabase) return;
+    if (!clienteSupabase) {
+      atualizarAvisoVisitante();
+      return;
+    }
 
     const { data } = await clienteSupabase.auth.getSession();
     await tratarSessaoAtual(data ? data.session : null);

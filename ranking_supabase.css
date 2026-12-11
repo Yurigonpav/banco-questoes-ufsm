@@ -245,7 +245,8 @@
 }
 
 .supa-campo input[type="email"],
-.supa-campo input[type="text"] {
+.supa-campo input[type="text"],
+.supa-campo select {
   width: 100%;
   padding: 10px 12px;
   border-radius: 8px;
@@ -254,6 +255,21 @@
   color: var(--text, #1e293b);
   font-size: 0.95rem;
   box-sizing: border-box;
+}
+
+.aviso-visitante-supabase {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #d8dee6);
+  background: var(--surface, #ffffff);
+  font-size: 0.88rem;
+  color: var(--muted, #475569);
 }
 
 .supa-checkbox-linha {

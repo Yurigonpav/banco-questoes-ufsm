@@ -5424,6 +5424,9 @@
       if (window.UFSMCore) window.UFSMCore.saveUnifiedState({ nomeUsuario: novoNome });
       atualizarAvatarCabecalhoEPerfil();
       el.statusPerfilSalvo.textContent = "Nome salvo!";
+      document.dispatchEvent(
+        new CustomEvent("ufsm:perfil-atualizado", { detail: { nome: estado.perfil.nome } })
+      );
     };
     el.btnSalvarNome.addEventListener("click", salvarNome);
     el.inputNomeUsuario.addEventListener("keydown", (ev) => {
@@ -5592,6 +5595,123 @@
     }
   }
 
+  function exportarDadosCompletos() {
+    return {
+      versao: 2,
+      exportadoEm: new Date().toISOString(),
+      perfil: estado.perfil,
+      progresso: estado.progresso,
+      cadernoErros: estado.cadernoErros,
+      historicoDiario: estado.historicoDiario,
+      simulados: estado.simulados,
+      objetivoUnificado: window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null,
+      gamificacao:
+        window.UFSMGamificacao && typeof window.UFSMGamificacao.exportarEstadoGamificacao === "function"
+          ? window.UFSMGamificacao.exportarEstadoGamificacao()
+          : null,
+    };
+  }
+
+  function aplicarDadosCompletos(dados) {
+    if (!dados || typeof dados !== "object") return;
+    if (dados.perfil && typeof dados.perfil === "object") {
+      estado.perfil = {
+        nome: dados.perfil.nome || "Estudante",
+        foto: dados.perfil.foto || null,
+        metas: dados.perfil.metas || {},
+      };
+      salvarPerfil();
+    }
+    if (dados.progresso && typeof dados.progresso === "object") {
+      estado.progresso = dados.progresso;
+      salvarProgresso();
+    }
+    if (dados.cadernoErros && typeof dados.cadernoErros === "object") {
+      estado.cadernoErros = dados.cadernoErros;
+      salvarCadernoErros();
+    }
+    if (dados.historicoDiario && typeof dados.historicoDiario === "object") {
+      estado.historicoDiario = dados.historicoDiario;
+      salvarHistoricoDiario();
+    }
+    if (Array.isArray(dados.simulados)) {
+      estado.simulados = dados.simulados;
+      salvarSimulados();
+    }
+    if (dados.objetivoUnificado && window.UFSMCore && typeof window.UFSMCore.saveUnifiedState === "function") {
+      window.UFSMCore.saveUnifiedState(dados.objetivoUnificado);
+    }
+    if (
+      dados.gamificacao &&
+      window.UFSMGamificacao &&
+      typeof window.UFSMGamificacao.importarEstadoGamificacao === "function"
+    ) {
+      window.UFSMGamificacao.importarEstadoGamificacao(dados.gamificacao);
+    }
+
+    atualizarAvatarCabecalhoEPerfil();
+    atualizarResumoGlobal();
+    if (estado.modo === "perfil") {
+      renderizarTelaPerfil();
+    }
+    document.dispatchEvent(new CustomEvent("ufsm:perfil"));
+  }
+
+  function definirNomePerfil(novoNome) {
+    const limpo = String(novoNome || "").trim();
+    if (!limpo) return;
+    estado.perfil.nome = limpo;
+    salvarPerfil();
+    atualizarAvatarCabecalhoEPerfil();
+    if (el.inputNomeUsuario) el.inputNomeUsuario.value = limpo;
+  }
+
+  function limparDadosLocais() {
+    estado.perfil = { nome: "Estudante", foto: null, metas: {} };
+    estado.progresso = {};
+    estado.cadernoErros = {};
+    estado.historicoDiario = {};
+    estado.simulados = [];
+
+    [
+      CHAVE_PROGRESSO,
+      CHAVE_PERFIL,
+      CHAVE_CADERNO_ERROS,
+      CHAVE_HISTORICO_DIARIO,
+      CHAVE_SIMULADOS,
+      CHAVE_ONBOARDING,
+      "banco_ufsm_xp_v1",
+      "banco_ufsm_streak_v1",
+      "banco_ufsm_conquistas_v1",
+      "banco_ufsm_missoes_v2",
+      "banco_ufsm_semanais_v1",
+      "banco_ufsm_dominio_v1",
+      "banco_ufsm_marcos_v1",
+      "banco_ufsm_tematicos_v1",
+      "banco_ufsm_piso_supabase_v1"
+    ].forEach((chave) => {
+      try { localStorage.removeItem(chave); } catch (e) {}
+    });
+
+    if (window.UFSMGamificacao && typeof window.UFSMGamificacao.importarEstadoGamificacao === "function") {
+      window.UFSMGamificacao.importarEstadoGamificacao({
+        xp: { total: 0, idsPontuadosHoje: {}, diaRef: "" },
+        streak: { atual: 0, maior: 0, ultimoDia: "", escudos: 1, diasAcumuladosParaEscudo: 0, ultimoEscudoUsadoEm: "", emRetomada: false },
+        conquistadas: [],
+        estadoDominio: {},
+        marcosPremiados: [],
+        etapasTematicosPremiadas: {}
+      });
+    }
+
+    atualizarAvatarCabecalhoEPerfil();
+    atualizarResumoGlobal();
+    if (estado.modo === "perfil") {
+      renderizarTelaPerfil();
+    }
+    document.dispatchEvent(new CustomEvent("ufsm:perfil"));
+  }
+
   // Expõe o estado e utilitários de navegação para o módulo de gamificação e análises
   window.UFSM = {
     estado,
@@ -5605,6 +5725,10 @@
     renderizarPainelPerfilAprovacao,
     atualizarAnalisesVisiveis,
     atualizarResumoGlobal,
+    exportarDadosCompletos,
+    aplicarDadosCompletos,
+    definirNomePerfil,
+    limparDadosLocais,
   };
 
   // Inicialização

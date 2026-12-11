@@ -172,6 +172,12 @@
 
     <!-- Conteúdo principal -->
     <div id="aplicacao" class="oculto">
+      <!-- Aviso discreto para visitantes não logados -->
+      <div id="aviso-visitante-supabase" class="aviso-visitante-supabase oculto" role="status">
+        <span>Modo visitante: faça login para salvar seu progresso na nuvem e entrar no ranking.</span>
+        <button type="button" class="botao-primario botao-pequeno" id="btn-aviso-visitante-entrar">Entrar</button>
+      </div>
+
       <!-- Barra Unificada de Objetivo (Curso, Modalidade, Meta Exata vs Aproximada) -->
       <section id="barra-objetivo-unificado" class="ufsm-goal-strip" data-recolhivel="Objetivo e meta" aria-label="Objetivo ativo no Vestibular UFSM"></section>
 
@@ -608,122 +614,9 @@
       </section>
 
       <!-- ================================================================
-           SEÇÃO 4: MEU PERFIL — ONBOARDING + LAYOUT EM 2 COLUNAS (320px + 1fr)
+           SEÇÃO 4: MEU PERFIL — LAYOUT EM 2 COLUNAS (320px + 1fr)
            ================================================================ -->
       <section id="secao-perfil" class="secao-modulo oculto" aria-label="Perfil do estudante">
-        <!-- Painel de Boas-vindas, Personalização Inicial e Guia das Funcionalidades (destaque para novos usuários) -->
-        <div id="painel-onboarding-perfil" class="cartao onboarding-perfil-card oculto">
-          <div class="onboarding-cabecalho">
-            <div>
-              <span class="pill etiqueta-identificacao" id="onboarding-selo">Primeiro acesso · Configuração do estudante</span>
-              <h2 class="onboarding-titulo" id="onboarding-titulo">Personalize seu perfil e escolha por onde começar</h2>
-              <p class="texto-suave" id="onboarding-subtitulo">
-                Configure seu nome, curso pretendido e modalidade na UFSM para calcularmos automaticamente sua meta de acertos por prova. Em seguida, explore as ferramentas do caderno.
-              </p>
-            </div>
-            <button type="button" class="botao-texto oculto" id="btn-fechar-onboarding">
-              Ocultar guia
-            </button>
-          </div>
-
-          <div class="onboarding-etapas-grid">
-            <!-- Passo 1: Personalização rápida do perfil -->
-            <div class="onboarding-bloco onboarding-bloco-perfil">
-              <div class="onboarding-passo-topo">
-                <span class="onboarding-passo-num">1</span>
-                <div>
-                  <h3>Seu perfil e objetivo na UFSM</h3>
-                  <p class="texto-suave texto-pequeno">Dados salvos apenas neste navegador.</p>
-                </div>
-              </div>
-
-              <div class="onboarding-form-grid">
-                <div class="campo-filtro">
-                  <label for="onb-nome">Como você quer ser chamado(a)?</label>
-                  <input type="text" id="onb-nome" maxlength="40" placeholder="Ex.: Ana, Lucas...">
-                </div>
-                <div class="campo-filtro">
-                  <label for="onb-idioma">Língua Estrangeira na prova</label>
-                  <select id="onb-idioma">
-                    <option value="inglês">Inglês</option>
-                    <option value="espanhol">Espanhol</option>
-                  </select>
-                </div>
-                <div class="campo-filtro">
-                  <label for="onb-curso">Curso pretendido na UFSM</label>
-                  <input type="text" id="onb-curso" list="ufsm-cursos-datalist" placeholder="Digite ou escolha o curso...">
-                </div>
-                <div class="campo-filtro">
-                  <label for="onb-modalidade">Modalidade / Cota</label>
-                  <select id="onb-modalidade"></select>
-                </div>
-              </div>
-
-              <div class="onboarding-meta-preview" id="onb-meta-preview"></div>
-
-              <div class="onboarding-acoes-form">
-                <button type="button" class="botao-primario" id="btn-salvar-onboarding">
-                  Salvar perfil e liberar roteiro →
-                </button>
-                <span id="onb-status-salvo" class="texto-suave texto-pequeno"></span>
-              </div>
-            </div>
-
-            <!-- Passo 2: Direcionamento pelas funcionalidades do site -->
-            <div class="onboarding-bloco onboarding-bloco-guia" id="onboarding-bloco-guia">
-              <div class="onboarding-passo-topo">
-                <span class="onboarding-passo-num">2</span>
-                <div>
-                  <h3>Funcionalidades do site — por onde começar?</h3>
-                  <p class="texto-suave texto-pequeno">Clique em qualquer módulo abaixo para ir direto à ferramenta.</p>
-                </div>
-              </div>
-
-              <div class="onboarding-roteiro-lista">
-                <button type="button" class="roteiro-item" data-destino="prova">
-                  <div class="roteiro-item-corpo">
-                    <strong>Caderno por Prova (2023–2026)</strong>
-                    <span>Resolva as provas oficiais na ordem original, com textos de apoio, recortes e Tabela Periódica em Química.</span>
-                  </div>
-                  <span class="roteiro-seta">Abrir provas →</span>
-                </button>
-
-                <button type="button" class="roteiro-item" data-destino="conteudo">
-                  <div class="roteiro-item-corpo">
-                    <strong>Estudo por Matéria e Assunto</strong>
-                    <span>Filtre questões específicas de Biologia, Química, Matemática, Humanas ou Linguagens para treinar pontos fracos.</span>
-                  </div>
-                  <span class="roteiro-seta">Escolher matéria →</span>
-                </button>
-
-                <button type="button" class="roteiro-item" data-destino="simulados">
-                  <div class="roteiro-item-corpo">
-                    <strong>Simulados Cronometrados + Redação</strong>
-                    <span>Simule o dia do vestibular com cronômetro, cartão-resposta, proposta oficial de redação e correção detalhada.</span>
-                  </div>
-                  <span class="roteiro-seta">Ver simulados →</span>
-                </button>
-
-                <button type="button" class="roteiro-item" data-destino="caderno">
-                  <div class="roteiro-item-corpo">
-                    <strong>Caderno de Erros (Revisão 1, 7 e 30 dias)</strong>
-                    <span>Toda questão errada entra automaticamente na fila de revisão espaçada até você acertar os 3 ciclos.</span>
-                  </div>
-                  <span class="roteiro-seta">Abrir caderno →</span>
-                </button>
-
-                <button type="button" class="roteiro-item" data-destino="trilha">
-                  <div class="roteiro-item-corpo">
-                    <strong>Trilha de Domínio, Metas e Ofensiva</strong>
-                    <span>Acompanhe seu percentual de acerto em cada disciplina, missões diárias de XP e evolução nos últimos 7 dias.</span>
-                  </div>
-                  <span class="roteiro-seta">Ver trilha →</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <div class="perfil-layout-grid">
           <!-- COLUNA ESQUERDA (FIXA 320px): Card do Usuário -->
           <aside class="perfil-coluna-esquerda">
@@ -1071,8 +964,26 @@
       <p id="perfil-supa-email" class="texto-suave texto-pequeno"></p>
       <form id="form-perfil-supabase" class="supa-form">
         <div class="supa-campo">
-          <label for="input-apelido-supabase">Apelido</label>
-          <input type="text" id="input-apelido-supabase" maxlength="32" placeholder="Ex: Maria_Med" required>
+          <label for="input-apelido-supabase">Nome ou apelido</label>
+          <input type="text" id="input-apelido-supabase" maxlength="40" placeholder="Ex: Yuri Gonçalves" required>
+        </div>
+        <div class="supa-campo">
+          <label for="input-curso-supabase">Curso pretendido na UFSM (opcional)</label>
+          <input type="text" id="input-curso-supabase" list="ufsm-cursos-datalist" placeholder="Ex: Medicina, Direito, Engenharia...">
+        </div>
+        <div class="supa-campo">
+          <label for="select-cota-supabase">Modalidade / Cota (opcional)</label>
+          <select id="select-cota-supabase">
+            <option value="AC">Ampla Concorrência (AC)</option>
+            <option value="LB_PPI">LB_PPI — Escola pública, baixa renda, PPI</option>
+            <option value="LB_Q">LB_Q — Escola pública, baixa renda, Quilombola</option>
+            <option value="LB_PCD">LB_PCD — Escola pública, baixa renda, PcD</option>
+            <option value="LB_EP">LB_EP — Escola pública, baixa renda</option>
+            <option value="LI_PPI">LI_PPI — Escola pública, indep. renda, PPI</option>
+            <option value="LI_Q">LI_Q — Escola pública, indep. renda, Quilombola</option>
+            <option value="LI_PCD">LI_PCD — Escola pública, indep. renda, PcD</option>
+            <option value="LI_EP">LI_EP — Escola pública, indep. renda</option>
+          </select>
         </div>
         <label class="supa-checkbox-linha">
           <input type="checkbox" id="check-aparece-ranking">
