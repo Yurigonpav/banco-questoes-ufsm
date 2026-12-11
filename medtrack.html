@@ -737,6 +737,7 @@ function saveState() {
         }
       });
     }
+    if (typeof agendarSyncMedtrackSupabase === "function") agendarSyncMedtrackSupabase();
     return true;
   } catch (e) {
     showToast("Não foi possível salvar no armazenamento local (verifique permissões ou espaço).", "err");
@@ -3973,6 +3974,124 @@ document.addEventListener("DOMContentLoaded", () => {
   setInterval(updateLiveCountdowns, 1000);
 });
 
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config_supabase.js?v=20261211b"></script>
+<script>
+(() => {
+  "use strict";
+  const cfg = window.CONFIG_SUPABASE || {};
+  if (!cfg.urlProjeto || !cfg.chavePublica || !window.supabase || typeof window.supabase.createClient !== "function") return;
+
+  const TABELA = cfg.tabelaProgresso || "progresso";
+  const cliente = window.supabase.createClient(cfg.urlProjeto, cfg.chavePublica, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+
+  let usuarioId = null;
+  let timerSync = null;
+  let sincronizando = false;
+
+  function pontuacaoMedtrack(mt) {
+    if (!mt || typeof mt !== "object") return 0;
+    const hist = Array.isArray(mt.historico) ? mt.historico.length : 0;
+    const unid = mt.progressoUnidades ? Object.keys(mt.progressoUnidades).length : 0;
+    const red = Array.isArray(mt.redacoes) ? mt.redacoes.length : 0;
+    const rev = mt.revisoes ? Object.keys(mt.revisoes).length : 0;
+    return hist * 10 + unid * 5 + red * 5 + rev;
+  }
+
+  async function enviarMedtrackParaNuvem() {
+    if (!usuarioId || sincronizando) return;
+    sincronizando = true;
+    try {
+      const { data: atual, error: errLer } = await cliente
+        .from(TABELA)
+        .select("id, apelido, dados, questoes_respondidas, acertos")
+        .eq("id", usuarioId)
+        .maybeSingle();
+
+      if (errLer || !atual || !atual.apelido) return;
+
+      const dadosBase = atual.dados && typeof atual.dados === "object" ? { ...atual.dados } : {};
+      dadosBase.medtrack = JSON.parse(JSON.stringify(STATE));
+      if (window.UFSMCore && typeof window.UFSMCore.loadUnifiedState === "function") {
+        dadosBase.objetivoUnificado = window.UFSMCore.loadUnifiedState();
+      }
+
+      const patch = {
+        dados: dadosBase,
+        atualizado_em: new Date().toISOString()
+      };
+
+      if (window.UFSMCore && typeof window.UFSMCore.getCombinedStats === "function") {
+        const comb = window.UFSMCore.getCombinedStats();
+        if (comb) {
+          if (Number(comb.answered) > (Number(atual.questoes_respondidas) || 0)) {
+            patch.questoes_respondidas = Number(comb.answered);
+          }
+          if (Number(comb.correct) > (Number(atual.acertos) || 0)) {
+            patch.acertos = Number(comb.correct);
+          }
+        }
+      }
+
+      await cliente.from(TABELA).update(patch).eq("id", usuarioId);
+    } catch (e) {
+      console.warn("Erro ao sincronizar MedTrack com Supabase:", e);
+    } finally {
+      sincronizando = false;
+    }
+  }
+
+  window.agendarSyncMedtrackSupabase = function () {
+    if (!usuarioId) return;
+    if (timerSync) clearTimeout(timerSync);
+    timerSync = setTimeout(enviarMedtrackParaNuvem, 1800);
+  };
+
+  async function sincronizarMedtrackAoAbrir() {
+    try {
+      const { data: sessaoData } = await cliente.auth.getSession();
+      const user = sessaoData && sessaoData.session ? sessaoData.session.user : null;
+      if (!user) return;
+      usuarioId = user.id;
+
+      const { data: remoto, error } = await cliente
+        .from(TABELA)
+        .select("id, apelido, dados")
+        .eq("id", usuarioId)
+        .maybeSingle();
+
+      if (error || !remoto || !remoto.dados || typeof remoto.dados !== "object") return;
+
+      const mtRemoto = remoto.dados.medtrack;
+      const scoreLocal = pontuacaoMedtrack(STATE);
+      const scoreRemoto = pontuacaoMedtrack(mtRemoto);
+      const dataLocal = String((STATE && STATE.updatedAt) || "");
+      const dataRemoto = String((mtRemoto && mtRemoto.updatedAt) || "");
+
+      if (scoreRemoto > scoreLocal || (scoreRemoto === scoreLocal && scoreRemoto > 0 && dataRemoto > dataLocal)) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(mtRemoto));
+        if (remoto.dados.objetivoUnificado && window.UFSMCore && typeof window.UFSMCore.saveUnifiedState === "function") {
+          window.UFSMCore.saveUnifiedState(remoto.dados.objetivoUnificado);
+        }
+        STATE = loadState();
+        renderApp();
+      } else if (scoreLocal > scoreRemoto || (scoreLocal > 0 && !mtRemoto)) {
+        await enviarMedtrackParaNuvem();
+      }
+    } catch (e) {
+      console.warn("Erro ao restaurar MedTrack do Supabase:", e);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", sincronizarMedtrackAoAbrir);
+  } else {
+    sincronizarMedtrackAoAbrir();
+  }
+})();
 </script>
 </body>
 </html>

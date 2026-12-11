@@ -136,11 +136,32 @@
       historicoDiario: lerJSON("banco_ufsm_historico_diario_v1", {}),
       simulados: lerJSON(CHAVE_SIMULADOS_LOCAL, []),
       objetivoUnificado: window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null,
+      medtrack: lerJSON("medtrack_ufsm_2027_v1", null),
       gamificacao:
         window.UFSMGamificacao && typeof window.UFSMGamificacao.exportarEstadoGamificacao === "function"
           ? window.UFSMGamificacao.exportarEstadoGamificacao()
           : null
     };
+  }
+
+  function pontuacaoMedtrack(mt) {
+    if (!mt || typeof mt !== "object") return 0;
+    const hist = Array.isArray(mt.historico) ? mt.historico.length : 0;
+    const unid = mt.progressoUnidades ? Object.keys(mt.progressoUnidades).length : 0;
+    const red = Array.isArray(mt.redacoes) ? mt.redacoes.length : 0;
+    const rev = mt.revisoes ? Object.keys(mt.revisoes).length : 0;
+    return hist * 10 + unid * 5 + red * 5 + rev;
+  }
+
+  function mesclarMedtrack(mLocal, mRemoto) {
+    const scoreL = pontuacaoMedtrack(mLocal);
+    const scoreR = pontuacaoMedtrack(mRemoto);
+    if (scoreL === 0 && scoreR === 0) return mRemoto || mLocal || null;
+    if (scoreL > scoreR) return mLocal;
+    if (scoreR > scoreL) return mRemoto;
+    const dataL = String((mLocal && mLocal.updatedAt) || "");
+    const dataR = String((mRemoto && mRemoto.updatedAt) || "");
+    return dataL > dataR ? mLocal : mRemoto;
   }
 
   function temProgressoSignificativo(dados) {
@@ -152,7 +173,8 @@
       dados.gamificacao && Array.isArray(dados.gamificacao.conquistadas)
         ? dados.gamificacao.conquistadas.length
         : 0;
-    return xp > 0 || qtdQuestoes > 0 || qtdSimulados > 0 || qtdConquistas > 0;
+    const temMedtrack = pontuacaoMedtrack(dados.medtrack) > 0;
+    return xp > 0 || qtdQuestoes > 0 || qtdSimulados > 0 || qtdConquistas > 0 || temMedtrack;
   }
 
   function calcularResumoNumerico(dados) {
@@ -291,6 +313,7 @@
       historicoDiario: mesclarHistoricoDiario(local.historicoDiario, remoto.historicoDiario),
       simulados: mesclarSimulados(local.simulados, remoto.simulados),
       objetivoUnificado: remoto.objetivoUnificado || local.objetivoUnificado || null,
+      medtrack: mesclarMedtrack(local.medtrack, remoto.medtrack),
       gamificacao: mesclarGamificacao(local.gamificacao, remoto.gamificacao)
     };
   }

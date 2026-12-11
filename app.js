@@ -5596,6 +5596,11 @@
   }
 
   function exportarDadosCompletos() {
+    let medtrackDados = null;
+    try {
+      const bruto = localStorage.getItem("medtrack_ufsm_2027_v1");
+      if (bruto) medtrackDados = JSON.parse(bruto);
+    } catch (e) {}
     return {
       versao: 2,
       exportadoEm: new Date().toISOString(),
@@ -5605,6 +5610,7 @@
       historicoDiario: estado.historicoDiario,
       simulados: estado.simulados,
       objetivoUnificado: window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null,
+      medtrack: medtrackDados,
       gamificacao:
         window.UFSMGamificacao && typeof window.UFSMGamificacao.exportarEstadoGamificacao === "function"
           ? window.UFSMGamificacao.exportarEstadoGamificacao()
@@ -5640,6 +5646,11 @@
     }
     if (dados.objetivoUnificado && window.UFSMCore && typeof window.UFSMCore.saveUnifiedState === "function") {
       window.UFSMCore.saveUnifiedState(dados.objetivoUnificado);
+    }
+    if (dados.medtrack && typeof dados.medtrack === "object") {
+      try {
+        localStorage.setItem("medtrack_ufsm_2027_v1", JSON.stringify(dados.medtrack));
+      } catch (e) {}
     }
     if (
       dados.gamificacao &&
@@ -5688,7 +5699,8 @@
       "banco_ufsm_dominio_v1",
       "banco_ufsm_marcos_v1",
       "banco_ufsm_tematicos_v1",
-      "banco_ufsm_piso_supabase_v1"
+      "banco_ufsm_piso_supabase_v1",
+      "medtrack_ufsm_2027_v1"
     ].forEach((chave) => {
       try { localStorage.removeItem(chave); } catch (e) {}
     });
