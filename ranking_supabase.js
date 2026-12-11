@@ -36,8 +36,8 @@
       rotulo: "Questões",
       coluna: "acertos",
       desempate: "xp_total",
-      filtroPositivo: "acertos",
-      vazio: "Nenhum estudante com questões acertadas ainda.",
+      filtroPositivo: null,
+      vazio: "Ainda não há estudantes participando do ranking.",
       formatar: (linha) => `${formatarNumero(linha.acertos)} acertos`,
       detalhe: () => ""
     },
@@ -46,17 +46,17 @@
       rotulo: "Simulados",
       coluna: "melhor_nota_simulado",
       desempate: "simulados_finalizados",
-      filtroPositivo: "simulados_finalizados",
-      vazio: "Nenhum simulado finalizado no ranking ainda.",
+      filtroPositivo: null,
+      vazio: "Ainda não há estudantes participando do ranking.",
       formatar: (linha) => {
         const qtd = Number(linha.simulados_finalizados) || 0;
-        if (qtd <= 0) return "—";
+        if (qtd <= 0) return "0%";
         const nota = Number(linha.melhor_nota_simulado) || 0;
         return `${nota.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
       },
       detalhe: (linha) => {
         const qtd = Number(linha.simulados_finalizados) || 0;
-        if (qtd <= 0) return "Melhor nota";
+        if (qtd <= 0) return "0 simulados";
         return qtd === 1 ? "1 simulado · Melhor nota" : `${qtd} simulados · Melhor nota`;
       }
     }
