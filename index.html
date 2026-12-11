@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="ufsm_theme.css?v=20261209b">
   <link rel="stylesheet" href="responsivo_mobile.css">
+  <link rel="stylesheet" href="ranking_supabase.css">
 </head>
 <body>
   <!-- Barra de navegação principal limpa (64px) -->
@@ -96,6 +97,16 @@
           <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="aba-rotulo-completo">Meu perfil</span><span class="aba-rotulo-curto">Perfil</span>
           <span class="contador-aba contador-aba-violeta oculto" id="badge-conquistas">0</span>
         </button>
+        <button
+          type="button"
+          class="aba-principal"
+          id="aba-ranking"
+          role="tab"
+          aria-selected="false"
+          data-modo="ranking"
+        >
+          <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="aba-rotulo-completo">Ranking</span><span class="aba-rotulo-curto">Ranking</span>
+        </button>
         <a href="medtrack.html" class="aba-principal" id="link-medtrack" title="Abrir Painel de Metas, Trilhas e Simulados">
           Metas &amp; Trilhas
         </a>
@@ -126,6 +137,15 @@
 
         <button
           type="button"
+          class="nav-pill btn-conta-supabase"
+          id="btn-conta-supabase"
+          title="Entrar com e-mail para salvar progresso e participar do ranking"
+        >
+          <span id="rotulo-conta-supabase">Entrar</span>
+        </button>
+
+        <button
+          type="button"
           class="nav-pill btn-tema-toggle"
           id="btn-alternar-tema"
           aria-label="Alternar entre tema claro e escuro"
@@ -139,6 +159,7 @@
     <!-- Painel do menu (somente mobile) -->
     <div class="painel-menu-mobile" id="painel-menu-mobile" hidden>
       <a href="medtrack.html" class="painel-menu-item">Metas &amp; Trilhas</a>
+      <button type="button" class="painel-menu-item" id="btn-menu-conta-supabase">Entrar / Criar conta</button>
       <button type="button" class="painel-menu-item" id="btn-menu-tema">Alternar tema claro/escuro</button>
     </div>
   </header>
@@ -949,6 +970,37 @@
           </div>
         </div>
       </section>
+
+      <!-- ================================================================
+           TELA DE RANKING (SUPABASE)
+           ================================================================ -->
+      <section id="secao-ranking" class="secao-modulo oculto" aria-label="Ranking dos estudantes">
+        <div class="cartao">
+          <div class="ranking-cabecalho">
+            <div>
+              <h2 class="titulo-cartao">Ranking dos Estudantes</h2>
+              <p class="texto-suave texto-pequeno">
+                Top 20 entre os alunos que escolheram aparecer no ranking.
+              </p>
+            </div>
+            <button type="button" class="botao-secundario botao-pequeno" id="btn-atualizar-ranking">
+              Atualizar
+            </button>
+          </div>
+
+          <div class="ranking-subabas" role="tablist" aria-label="Categorias do ranking">
+            <button type="button" class="ranking-subaba ativa" role="tab" aria-selected="true" data-ranking-aba="nivel">Nível</button>
+            <button type="button" class="ranking-subaba" role="tab" aria-selected="false" data-ranking-aba="questoes">Questões</button>
+            <button type="button" class="ranking-subaba" role="tab" aria-selected="false" data-ranking-aba="xp">Pontos (XP)</button>
+            <button type="button" class="ranking-subaba" role="tab" aria-selected="false" data-ranking-aba="simulados">Simulados</button>
+          </div>
+
+          <div id="ranking-status-usuario" class="ranking-status-usuario"></div>
+
+          <div id="ranking-estado" class="ranking-estado">Carregando ranking...</div>
+          <div id="ranking-lista-corpo" class="ranking-lista"></div>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -969,6 +1021,70 @@
     </div>
   </div>
 
+  <!-- Modal de Login por E-mail (Supabase Auth) -->
+  <div id="modal-login-supabase" class="modal-imagem oculto" role="dialog" aria-modal="true" aria-label="Entrar com e-mail">
+    <div class="supa-modal-caixa">
+      <div class="supa-modal-topo">
+        <h3>Entrar com e-mail</h3>
+        <button type="button" class="botao-secundario botao-pequeno" id="btn-fechar-modal-login">Fechar</button>
+      </div>
+      <p class="texto-suave texto-pequeno">
+        Digite seu e-mail para receber um link de acesso ou código. Não precisa criar senha.
+      </p>
+      <form id="form-login-email" class="supa-form">
+        <div class="supa-campo">
+          <label for="input-login-email">Seu e-mail</label>
+          <input type="email" id="input-login-email" placeholder="voce@exemplo.com" required autocomplete="email">
+        </div>
+        <button type="submit" class="botao-primario" id="btn-enviar-login-email">Enviar acesso por e-mail</button>
+      </form>
+
+      <div id="login-mensagem-status" class="supa-status oculto"></div>
+
+      <div id="login-bloco-codigo" class="supa-bloco-codigo oculto">
+        <form id="form-login-codigo" class="supa-form">
+          <div class="supa-campo">
+            <label for="input-login-codigo">Ou digite o código recebido no e-mail</label>
+            <input type="text" id="input-login-codigo" placeholder="Ex: 123456" inputmode="numeric" autocomplete="one-time-code">
+          </div>
+          <button type="submit" class="botao-secundario" id="btn-confirmar-codigo">Confirmar código</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Primeira Entrada / Configuração do Ranking -->
+  <div id="modal-perfil-supabase" class="modal-imagem oculto" role="dialog" aria-modal="true" aria-label="Configurar apelido e ranking">
+    <div class="supa-modal-caixa">
+      <div class="supa-modal-topo">
+        <h3 id="perfil-supa-titulo">Bem-vindo(a)! Configure seu apelido</h3>
+        <button type="button" class="botao-secundario botao-pequeno" id="btn-fechar-modal-perfil">Fechar</button>
+      </div>
+      <p id="perfil-supa-subtitulo" class="texto-suave texto-pequeno">
+        Escolha como você quer ser chamado(a). Participar do ranking é opcional.
+      </p>
+      <p id="perfil-supa-email" class="texto-suave texto-pequeno"></p>
+      <form id="form-perfil-supabase" class="supa-form">
+        <div class="supa-campo">
+          <label for="input-apelido-supabase">Apelido</label>
+          <input type="text" id="input-apelido-supabase" maxlength="32" placeholder="Ex: Maria_Med" required>
+        </div>
+        <label class="supa-checkbox-linha">
+          <input type="checkbox" id="check-aparece-ranking">
+          <span>
+            <strong>Quero aparecer no ranking público</strong><br>
+            <small class="texto-suave">Desligado por padrão. Apenas seu apelido e seus números ficam visíveis.</small>
+          </span>
+        </label>
+        <div id="perfil-supa-status" class="supa-status oculto"></div>
+        <div class="supa-acoes">
+          <button type="submit" class="botao-primario" id="btn-salvar-perfil-supabase">Salvar</button>
+          <button type="button" class="botao-texto botao-perigo oculto" id="btn-sair-conta-supabase">Sair da conta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Pilha de Toast Notifications estilo MEDTRACK -->
   <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
 
@@ -984,5 +1100,8 @@
   <script src="app.js?v=20261209b"></script>
   <script src="gamificacao.js?v=20261209b"></script>
   <script src="responsivo_mobile.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config_supabase.js"></script>
+  <script src="ranking_supabase.js"></script>
 </body>
 </html>
