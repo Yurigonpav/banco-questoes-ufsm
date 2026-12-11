@@ -319,6 +319,7 @@
     sincronizandoAgora = true;
     try {
       const resumo = calcularResumoNumerico(dadosCompletos);
+      const dadosLimpos = JSON.parse(JSON.stringify(dadosCompletos || {}));
       const dadosEnvio = {
         id: usuarioAtual.id,
         apelido: apelidoAtual,
@@ -328,7 +329,7 @@
         questoes_respondidas: resumo.questoes_respondidas,
         acertos: resumo.acertos,
         simulados_finalizados: resumo.simulados_finalizados,
-        dados: dadosCompletos,
+        dados: dadosLimpos,
         atualizado_em: new Date().toISOString()
       };
 
@@ -394,6 +395,7 @@
     dadosCompletos.perfil.nome = apelidoLimpo;
 
     const resumo = calcularResumoNumerico(dadosCompletos);
+    const dadosLimpos = JSON.parse(JSON.stringify(dadosCompletos || {}));
     const dadosEnvio = {
       id: usuarioAtual.id,
       apelido: apelidoLimpo,
@@ -403,7 +405,7 @@
       questoes_respondidas: resumo.questoes_respondidas,
       acertos: resumo.acertos,
       simulados_finalizados: resumo.simulados_finalizados,
-      dados: dadosCompletos,
+      dados: dadosLimpos,
       atualizado_em: new Date().toISOString()
     };
 
