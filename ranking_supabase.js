@@ -414,7 +414,8 @@
       .single();
 
     if (error) {
-      return { erro: "Não foi possível salvar agora. Tente novamente em instantes." };
+      console.error("Erro ao salvar perfil no Supabase:", error);
+      return { erro: `Não foi possível salvar agora (${error.message || "erro de conexão"}).` };
     }
 
     perfilRemoto = data;

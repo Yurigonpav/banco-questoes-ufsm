@@ -11,3 +11,6 @@ alter table public.progresso
 
 -- 2. Garantir que o RLS continue ativado (sem remover políticas existentes)
 alter table public.progresso enable row level security;
+
+-- 3. Recarregar o cache da API do Supabase para reconhecer a nova coluna imediatamente
+notify pgrst, 'reload schema';
