@@ -1,0 +1,107 @@
+/* ==========================================================================
+   Layout Desktop & Tablet (>= 900px) — Melhor aproveitamento de espaço
+   Carregado por último; não altera nada na versão mobile (< 900px).
+   ========================================================================== */
+
+@media (min-width: 900px) {
+  /* ---------- 1. Container mais largo ---------- */
+  .container,
+  .container.principal {
+    max-width: 1600px !important;
+    padding-inline: clamp(24px, 3vw, 48px) !important;
+  }
+
+  /* ---------- 2. Navegação principal com mais respiro e centralizada ---------- */
+  .cabecalho.navbar-topo .navbar-interna,
+  .navbar-interna {
+    max-width: 1600px !important;
+    min-height: 68px !important;
+    padding-block: 8px !important;
+    padding-inline: clamp(24px, 3vw, 48px) !important;
+    gap: 20px !important;
+  }
+
+  .cabecalho.navbar-topo .navbar-abas,
+  .navbar-abas {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    gap: 10px !important;
+  }
+
+  .cabecalho.navbar-topo .navbar-abas .aba-principal,
+  .navbar-abas .aba-principal {
+    padding: 8px 14px !important;
+  }
+
+  /* ---------- 3. Sub-abas do perfil em linha única ---------- */
+  .barra-subabas-perfil-underline,
+  .perfil-subabas {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+
+  .barra-subabas-perfil-underline::-webkit-scrollbar,
+  .perfil-subabas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .barra-subabas-perfil-underline .subaba-perfil,
+  .perfil-subabas .subaba-perfil {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    padding: 9px 12px !important;
+    font-size: 0.875rem !important;
+  }
+
+  /* ---------- 4. Remoção de elementos sem função / poluindo o topo ---------- */
+  #btn-reabrir-onboarding,
+  .btn-reabrir-guia,
+  #barra-objetivo-unificado,
+  .ufsm-goal-strip,
+  #badge-conquistas {
+    display: none !important;
+  }
+
+  /* ---------- 5. Perfil em 2 colunas fluidas com coluna esquerda sticky ---------- */
+  .perfil-layout-grid {
+    display: grid !important;
+    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) !important;
+    gap: 28px !important;
+    align-items: start !important;
+  }
+
+  .perfil-coluna-esquerda {
+    position: sticky !important;
+    top: 80px !important;
+    align-self: start !important;
+  }
+
+  .perfil-coluna-direita {
+    min-width: 0 !important;
+  }
+
+  /* ---------- 6. Cards de missão com grid automático ---------- */
+  .grade-missoes,
+  .missoes-grid,
+  #grade-missoes-perfil,
+  #lista-missoes-perfil,
+  #lista-missoes-diarias {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)) !important;
+    gap: 16px !important;
+  }
+
+  /* ---------- 7. Legibilidade: limite de largura para textos de apoio ---------- */
+  .texto-apoio,
+  .texto-apoio p,
+  .enunciado,
+  .cabecalho-secao-cartao p,
+  .cartao > .texto-suave,
+  .card-missao p {
+    max-width: 70ch;
+  }
+}
