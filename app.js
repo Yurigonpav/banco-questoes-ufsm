@@ -268,7 +268,6 @@
     // Onboarding e guia de funcionalidades no perfil
     painelOnboardingPerfil: document.getElementById("painel-onboarding-perfil"),
     btnFecharOnboarding: document.getElementById("btn-fechar-onboarding"),
-    btnReabrirOnboarding: document.getElementById("btn-reabrir-onboarding"),
     onbNome: document.getElementById("onb-nome"),
     onbIdioma: document.getElementById("onb-idioma"),
     onbCurso: document.getElementById("onb-curso"),
@@ -5255,15 +5254,6 @@
           localStorage.setItem(CHAVE_ONBOARDING, "1");
         } catch {}
         el.painelOnboardingPerfil.classList.add("oculto");
-      });
-    }
-
-    if (el.btnReabrirOnboarding) {
-      el.btnReabrirOnboarding.addEventListener("click", () => {
-        renderizarOnboardingPerfil(true);
-        if (el.painelOnboardingPerfil) {
-          el.painelOnboardingPerfil.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
       });
     }
 
