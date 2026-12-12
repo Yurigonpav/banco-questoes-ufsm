@@ -1,107 +1,107 @@
-/* Layout amplo para desktop e tablet (>= 900px). Não altera o mobile. */
+/* ==========================================================================
+   Layout Desktop & Tablet (>= 900px) — Melhor aproveitamento de espaço
+   Carregado por último; não altera nada na versão mobile (< 900px).
+   ========================================================================== */
+
 @media (min-width: 900px) {
-  /* 1. Container mais largo */
+  /* ---------- 1. Container mais largo ---------- */
   .container,
-  .container.principal,
-  .navbar-interna,
-  .ufsm-global-nav-inner,
-  .content {
+  .container.principal {
     max-width: 1600px !important;
-    padding-inline: clamp(24px, 3vw, 48px);
+    padding-inline: clamp(24px, 3vw, 48px) !important;
   }
 
-  .perfil-layout-grid {
-    max-width: none;
-  }
-
-  /* 2. Navegação principal: mais gap, centralizada, header com respiro */
-  .cabecalho.navbar-topo {
-    min-height: 68px;
-    height: auto !important;
-  }
-
+  /* ---------- 2. Navegação principal com mais respiro e centralizada ---------- */
+  .cabecalho.navbar-topo .navbar-interna,
   .navbar-interna {
+    max-width: 1600px !important;
     min-height: 68px !important;
-    padding-block: 8px;
-    gap: 16px !important;
+    padding-block: 8px !important;
+    padding-inline: clamp(24px, 3vw, 48px) !important;
+    gap: 20px !important;
   }
 
+  .cabecalho.navbar-topo .navbar-abas,
   .navbar-abas {
-    flex: 1 1 auto;
+    flex: 1 1 auto !important;
     justify-content: center !important;
-    gap: 12px !important;
+    gap: 10px !important;
   }
 
+  .cabecalho.navbar-topo .navbar-abas .aba-principal,
   .navbar-abas .aba-principal {
     padding: 8px 14px !important;
   }
 
-  /* 3. Sub-abas do perfil em linha única */
-  .barra-subabas-perfil-underline {
+  /* ---------- 3. Sub-abas do perfil em linha única ---------- */
+  .barra-subabas-perfil-underline,
+  .perfil-subabas {
+    display: flex !important;
     flex-wrap: nowrap !important;
-    white-space: nowrap;
-    overflow-x: auto;
-    gap: 4px;
+    align-items: center !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
   }
 
-  .barra-subabas-perfil-underline .subaba-perfil {
-    flex-shrink: 0;
-    flex-wrap: nowrap;
-    white-space: nowrap;
-    padding: 8px 10px !important;
-    font-size: 0.84rem !important;
-  }
-
-  .rotulo-subaba-extenso {
+  .barra-subabas-perfil-underline::-webkit-scrollbar,
+  .perfil-subabas::-webkit-scrollbar {
     display: none;
   }
 
-  /* 4. Elementos removidos / sem função */
+  .barra-subabas-perfil-underline .subaba-perfil,
+  .perfil-subabas .subaba-perfil {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    padding: 9px 12px !important;
+    font-size: 0.875rem !important;
+  }
+
+  /* ---------- 4. Remoção de elementos sem função / poluindo o topo ---------- */
   #btn-reabrir-onboarding,
   .btn-reabrir-guia,
   #barra-objetivo-unificado,
   .ufsm-goal-strip,
-  #badge-escudo-estudo,
-  #badge-conquistas,
-  #aba-perfil .contador-aba {
+  #badge-conquistas {
     display: none !important;
   }
 
-  /* 5. Perfil em 2 colunas fluidas */
+  /* ---------- 5. Perfil em 2 colunas fluidas com coluna esquerda sticky ---------- */
   .perfil-layout-grid {
-    display: grid;
-    grid-template-columns: minmax(300px, 340px) 1fr !important;
-    gap: 28px;
-    align-items: start;
+    display: grid !important;
+    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) !important;
+    gap: 28px !important;
+    align-items: start !important;
   }
 
   .perfil-coluna-esquerda {
     position: sticky !important;
     top: 80px !important;
+    align-self: start !important;
   }
 
   .perfil-coluna-direita {
-    min-width: 0;
+    min-width: 0 !important;
   }
 
-  /* 6. Cards de missão preenchendo a largura */
+  /* ---------- 6. Cards de missão com grid automático ---------- */
   .grade-missoes,
-  .grade-missoes-2col,
   .missoes-grid,
-  #lista-missoes-perfil,
-  #lista-missoes-diarias,
   #grade-missoes-perfil,
-  #grade-missoes-estudo,
-  #central-grade-diarias {
+  #lista-missoes-perfil,
+  #lista-missoes-diarias {
+    display: grid !important;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)) !important;
+    gap: 16px !important;
   }
 
-  /* 7. Legibilidade dos textos de apoio */
+  /* ---------- 7. Legibilidade: limite de largura para textos de apoio ---------- */
   .texto-apoio,
   .texto-apoio p,
+  .enunciado,
   .cabecalho-secao-cartao p,
-  .card-sub,
-  .subtitulo-secao {
+  .cartao > .texto-suave,
+  .card-missao p {
     max-width: 70ch;
   }
 }
