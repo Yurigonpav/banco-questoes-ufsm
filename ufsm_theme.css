@@ -133,8 +133,10 @@
 
   --text-0: #E6ECF5;
   --text-1: #B4C1D4;
-  --text-2: #8495AE;
-  --text-3: #64758F;
+  /* Texto auxiliar legível nos cartões azul-grafite, inclusive em telas
+     pequenas com brilho reduzido. */
+  --text-2: #AAB9CD;
+  --text-3: #8FA1BA;
 
   /* Tom UFSM adaptado para leitura noturna confortável (sem verde ácido) */
   --primary: #528BFF;
@@ -198,6 +200,13 @@
 
   --sombra: 0 2px 8px rgba(5, 10, 18, 0.35);
   --sombra-forte: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+/* Um controle indisponível deve continuar identificável; 45% de opacidade
+   reduzia demais o contraste no modo escuro. */
+[data-theme="dark"] .botao-primario:disabled,
+[data-theme="dark"] .botao-secundario:disabled {
+  opacity: 0.68;
 }
 
 /* ==========================================================================
