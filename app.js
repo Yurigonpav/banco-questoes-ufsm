@@ -145,6 +145,7 @@
     simuladoCronometro: document.getElementById("simulado-cronometro"),
     btnIniciarSimulado: document.getElementById("btn-iniciar-simulado"),
     btnRedacaoSimulado: document.getElementById("btn-redacao-simulado"),
+    btnEscreverRedacaoSimulado: document.getElementById("btn-escrever-redacao-simulado"),
     btnPausarSimulado: document.getElementById("btn-pausar-simulado"),
     btnFinalizarSimulado: document.getElementById("btn-finalizar-simulado"),
     btnCancelarSimulado: document.getElementById("btn-cancelar-simulado"),
@@ -284,6 +285,7 @@
     modalRedacao: document.getElementById("modal-redacao"),
     modalRedacaoTitulo: document.getElementById("modal-redacao-titulo"),
     modalRedacaoCorpo: document.getElementById("modal-redacao-corpo"),
+    btnModalEscreverRedacao: document.getElementById("btn-modal-escrever-redacao"),
     btnFecharModalRedacao: document.getElementById("btn-fechar-modal-redacao"),
   };
 
@@ -2022,6 +2024,9 @@
     if (!el.modalRedacao || !el.modalRedacaoCorpo) return;
     const paginas = (window.UFSM_REDACOES_OFICIAIS && window.UFSM_REDACOES_OFICIAIS[String(ano)]) || [];
     el.modalRedacaoTitulo.textContent = `Proposta Original de Redação — Vestibular UFSM ${ano}`;
+    if (el.btnModalEscreverRedacao) {
+      el.btnModalEscreverRedacao.href = urlPaginaRedacao(ano, true);
+    }
     if (paginas.length === 0) {
       el.modalRedacaoCorpo.innerHTML = `<p class="texto-suave">Proposta original de redação não disponível nos arquivos para o ano ${ano}.</p>`;
     } else {
@@ -2033,6 +2038,14 @@
       `).join("");
     }
     el.modalRedacao.classList.remove("oculto");
+  }
+
+  function urlPaginaRedacao(ano, simulado = false) {
+    const parametros = new URLSearchParams();
+    if (ano) parametros.set("ano", String(ano));
+    if (simulado) parametros.set("modo", "simulado");
+    const query = parametros.toString();
+    return `redacao.html${query ? `?${query}` : ""}`;
   }
 
   function fecharModalRedacao() {
@@ -2114,6 +2127,10 @@
       el.btnRedacaoSimulado.classList.toggle("oculto", !temRedacao);
       el.btnRedacaoSimulado.onclick = () => abrirModalRedacaoOficial(ano);
     }
+    if (el.btnEscreverRedacaoSimulado) {
+      el.btnEscreverRedacaoSimulado.classList.toggle("oculto", !temRedacao);
+      el.btnEscreverRedacaoSimulado.href = urlPaginaRedacao(ano, true);
+    }
 
     el.painelResultadoSimulado.classList.add("oculto");
     el.painelFiltros.classList.add("oculto");
@@ -2171,7 +2188,10 @@
         <div class="bloco-ano-simulados">
           <div class="ano-simulado-cabecalho">
             <h3>${estrutura.subtituloAno}</h3>
-            <span class="pill accent">${todasCompletas ? `${provasInfo.length} provas individuais + 1 integrado (${estrutura.esperadoIntegrado}q)` : "Provas individuais"}</span>
+            <div class="simulado-card-acoes">
+              <span class="pill accent">${todasCompletas ? `${provasInfo.length} provas individuais + 1 integrado (${estrutura.esperadoIntegrado}q)` : "Provas individuais"}</span>
+              ${temRedacao ? `<a class="botao-primario botao-pequeno btn-simular-redacao" href="${urlPaginaRedacao(ano, true)}" target="_blank" rel="noopener noreferrer">Simular só a redação</a>` : ""}
+            </div>
           </div>
           <div class="grade-simulados-provas">${cardsIndiv}</div>
           ${todasCompletas ? `
@@ -2211,7 +2231,6 @@
     el.catalogoSimuladosAnos.querySelectorAll(".btn-ver-redacao").forEach((btn) => {
       btn.addEventListener("click", () => abrirModalRedacaoOficial(btn.dataset.ano));
     });
-
     renderizarResumoSimuladosTopo();
   }
 
@@ -5190,6 +5209,12 @@
         mq.addEventListener("change", aoMudarTemaSistema);
       }
     }
+    window.addEventListener("storage", (ev) => {
+      if (ev.key !== CHAVE_TEMA) return;
+      if (ev.newValue === "dark" || ev.newValue === "light") {
+        aplicarTema(ev.newValue, false);
+      }
+    });
 
     // Abas principais e atalho do cabeçalho
     el.abaProva.addEventListener("click", () => alternarModo("prova"));

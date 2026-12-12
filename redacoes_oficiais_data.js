@@ -17,3 +17,22 @@ window.UFSM_REDACOES_OFICIAIS = {
     "imagens/redacao_2026_p34.png"
   ]
 };
+
+window.UFSM_REDACOES_METADADOS = {
+  "2023": {
+    tema: "A felicidade por meio das interações nas redes sociais",
+    genero: "artigo_opiniao"
+  },
+  "2024": {
+    tema: "O uso de elementos culturais fora do contexto original: desrespeito ou valorização do grupo de origem e da sua cultura?",
+    genero: "carta_aberta"
+  },
+  "2025": {
+    tema: "Uso de ferramentas de Inteligência Artificial na produção de textos na universidade",
+    genero: "artigo_opiniao"
+  },
+  "2026": {
+    tema: "Flexibilização das relações de trabalho no Brasil",
+    genero: "artigo_opiniao"
+  }
+};
