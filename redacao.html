@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Escrever e corrigir redação | UFSM</title>
+  <script>
+    try {
+      const temaSalvo = localStorage.getItem("ufsm_tema_v1");
+      if (temaSalvo === "light" || temaSalvo === "dark") {
+        document.documentElement.setAttribute("data-theme", temaSalvo);
+      }
+    } catch {}
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --fundo: #f5f7fb;
+      --cartao: #fff;
+      --texto: #172033;
+      --suave: #64748b;
+      --borda: #d7deea;
+      --destaque: #5b4bdb;
+      --destaque-hover: #4939c6;
+      --ok: #087f5b;
+      --alerta: #b45309;
+      --erro: #be123c;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --fundo: #0c1220;
+      --cartao: #151e30;
+      --texto: #e8edf7;
+      --suave: #a0aec0;
+      --borda: #2b3850;
+      --destaque: #a79bff;
+      --destaque-hover: #b8afff;
+      --ok: #34d399;
+      --alerta: #fbbf24;
+      --erro: #fb7185;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]):not([data-theme="dark"]) {
+        color-scheme: dark;
+        --fundo: #0c1220;
+        --cartao: #151e30;
+        --texto: #e8edf7;
+        --suave: #a0aec0;
+        --borda: #2b3850;
+        --destaque: #a79bff;
+        --destaque-hover: #b8afff;
+        --ok: #34d399;
+        --alerta: #fbbf24;
+        --erro: #fb7185;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--fundo);
+      color: var(--texto);
+      font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    h1 { margin: 0 0 4px; font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.2; }
+    h2 { font-size: 1.05rem; margin: 0 0 12px; }
+    p { margin: 0 0 10px; }
+    .suave { color: var(--suave); font-size: .88rem; }
+    .cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+    .cabecalho-acoes, .botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .linha { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: 12px; margin-bottom: 12px; }
+    label { display: block; font-size: .86rem; font-weight: 650; margin: 0 0 5px; }
+    input:not([type="checkbox"]), select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 9px;
+      background: var(--fundo); color: var(--texto); font: inherit;
+    }
+    textarea { min-height: 400px; resize: vertical; line-height: 1.6; }
+    input[type="checkbox"] { width: auto; margin: 0 8px 0 0; accent-color: var(--destaque); }
+    button, .link-botao {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 40px; padding: 9px 14px; border: 1px solid var(--borda);
+      border-radius: 9px; background: var(--cartao); color: var(--texto);
+      font: inherit; font-weight: 650; text-decoration: none; cursor: pointer;
+    }
+    button:hover, .link-botao:hover { border-color: var(--destaque); }
+    button.principal { background: var(--destaque); border-color: var(--destaque); color: #fff; }
+    :root[data-theme="dark"] button.principal { color: #101326; }
+    button.principal:hover { background: var(--destaque-hover); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .topo-acao { border-color: var(--destaque); color: var(--destaque); }
+    .contador { margin: 6px 0 12px; font-size: .86rem; color: var(--suave); }
+    .contador.ok { color: var(--ok); font-weight: 650; }
+    .contador.erro { color: var(--erro); font-weight: 650; }
+    .faixa { font-size: .8rem; color: var(--suave); font-weight: 400; }
+    fieldset { border: 1px solid var(--borda); border-radius: 10px; margin: 14px 0 0; padding: 12px; }
+    legend { padding: 0 6px; font-size: .87rem; font-weight: 700; }
+    .opcoes label { display: flex; align-items: center; font-weight: 450; margin: 7px 0; }
+    .opcoes select { margin: 3px 0 8px; }
+    details summary { cursor: pointer; font-weight: 700; }
+    .proposta-paginas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 12px; margin-top: 12px; }
+    figure { margin: 0; }
+    figure img { display: block; width: 100%; height: auto; border: 1px solid var(--borda); border-radius: 8px; }
+    figcaption { margin-top: 5px; color: var(--suave); font-size: .8rem; }
+    .timer { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .timer strong { display: block; font-size: 1.65rem; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+    #aviso { min-height: 1.5em; margin: 10px 0 0; font-size: .88rem; }
+    #aviso.ok { color: var(--ok); }
+    #aviso.erro { color: var(--erro); }
+    #aviso.alerta { color: var(--alerta); }
+    #listaHistorico { padding-left: 20px; margin: 10px 0 0; }
+    #listaHistorico li { margin: 4px 0; }
+    .historico-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nota-input { max-width: 160px; }
+    @media (max-width: 600px) {
+      main { padding: 18px 12px 32px; }
+      header { flex-direction: column; }
+      .linha { grid-template-columns: 1fr; }
+      textarea { min-height: 320px; }
+      .cartao { padding: 14px; }
+      .timer { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Escrever e corrigir redação UFSM</h1>
+        <p class="suave">Escreva sua redação, consulte a proposta oficial e peça uma correção orientada pelos critérios da banca.</p>
+      </div>
+      <div class="cabecalho-acoes">
+        <button type="button" id="botaoTema" aria-label="Alternar tema">Alternar tema</button>
+        <a class="link-botao topo-acao" href="index.html">Voltar ao banco</a>
+      </div>
+    </header>
+
+    <section class="cartao">
+      <strong>Como funciona</strong>
+      <ol style="margin:8px 0 0;padding-left:22px">
+        <li>Escolha uma proposta oficial ou escreva livremente; selecione o gênero e informe o tema.</li>
+        <li>Escreva entre 15 e 30 linhas, marque as opções desejadas e clique em <em>Corrigir no ChatGPT</em>.</li>
+        <li>O ChatGPT abre com um pedido baseado nos 10 critérios oficiais da UFSM e nos casos de nota zero.</li>
+        <li>Registre a nota recebida no histórico para acompanhar sua evolução neste navegador.</li>
+      </ol>
+    </section>
+
+    <section class="cartao">
+      <h2>Proposta e redação</h2>
+      <div class="linha">
+        <div>
+          <label for="ano">Proposta oficial</label>
+          <select id="ano">
+            <option value="">Modo livre</option>
+            <option value="2023">UFSM 2023</option>
+            <option value="2024">UFSM 2024</option>
+            <option value="2025">UFSM 2025</option>
+            <option value="2026">UFSM 2026</option>
+          </select>
+        </div>
+        <div>
+          <label for="tema">Tema / proposta</label>
+          <input id="tema" placeholder="Ex.: Impactos da IA na saúde pública">
+        </div>
+      </div>
+      <div class="linha">
+        <div>
+          <label for="genero">Gênero textual</label>
+          <select id="genero">
+            <option value="artigo_opiniao">Artigo de Opinião</option>
+            <option value="carta_aberta">Carta Aberta</option>
+          </select>
+        </div>
+        <div id="painelProposta" hidden>
+          <details id="detalhesProposta">
+            <summary id="tituloProposta">Consultar comando e textos de apoio</summary>
+            <div id="paginasProposta" class="proposta-paginas"></div>
+          </details>
+        </div>
+      </div>
+
+      <label for="texto">Sua redação</label>
+      <textarea id="texto" placeholder="Escreva ou cole sua redação aqui..." spellcheck="true"></textarea>
+      <div id="contador" class="contador" aria-live="polite">0 palavras · ~0 linhas <span class="faixa">(faixa oficial: 15 a 30)</span></div>
+
+      <fieldset class="opcoes">
+        <legend>Opções da correção</legend>
+        <label for="rigor">Rigor da avaliação</label>
+        <select id="rigor">
+          <option value="moderado, fiel à grade oficial e ao nível de exigência da banca">Moderado (banca)</option>
+          <option value="rigoroso, com aprimoramento detalhado de cada parágrafo e de cada critério">Rigoroso (aprimoramento detalhado)</option>
+        </select>
+        <label><input type="checkbox" id="optErros" checked>Apontar erros de gramática, pontuação e coesão</label>
+        <label><input type="checkbox" id="optReescrita" checked>Reescrever a redação melhorando as ideias</label>
+        <label><input type="checkbox" id="optRepertorio">Sugerir repertório (dados, autores, leis) para o tema</label>
+        <label><input type="checkbox" id="optFlashcards">Gerar flashcards sobre os erros</label>
+      </fieldset>
+      <div class="botoes" style="margin-top:14px">
+        <button type="button" class="principal" id="botaoChatGPT">Corrigir no ChatGPT</button>
+      </div>
+      <div id="aviso" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="cartao">
+      <div class="timer">
+        <div>
+          <h2 style="margin-bottom:2px">Cronômetro de redação</h2>
+          <p id="avisoModo" class="suave">Opcional · use para controlar o tempo de uma redação isolada.</p>
+          <strong id="tempoRedacao" aria-live="off">00:00:00</strong>
+        </div>
+        <div class="botoes">
+          <button type="button" class="principal" id="botaoIniciarTimer">Iniciar</button>
+          <button type="button" id="botaoZerarTimer">Zerar</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="cartao">
+      <h2 style="margin-bottom:4px">Histórico de notas</h2>
+      <p class="suave">Depois da correção, informe a nota final recebida. Os registros ficam salvos neste navegador.</p>
+      <div class="historico-acoes">
+        <input id="notaIA" class="nota-input" inputmode="decimal" placeholder="Nota (0 a 10)" aria-label="Nota de 0 a 10">
+        <button type="button" id="botaoSalvarNota">Salvar nota</button>
+        <button type="button" id="botaoLimparHistorico">Limpar histórico</button>
+      </div>
+      <div id="resumoHistorico" class="suave" style="margin-top:10px"></div>
+      <ul id="listaHistorico"></ul>
+    </section>
+  </main>
+
+  <script src="redacoes_oficiais_data.js"></script>
+  <script>
+    "use strict";
+
+    const CRITERIOS = {
+      artigo_opiniao: {
+        nome: "Artigo de Opinião",
+        lista: [
+          "1. Etapas típicas do gênero: título; contextualização; tomada de posição; argumentação; conclusão.",
+          "2. Questão proposta contextualizada na introdução e abordada com unidade e progressão temáticas.",
+          "3. Marcas linguísticas permitem distinguir a voz do articulista da(s) outra(s) voz(es).",
+          "4. A tese resume o ponto de vista do articulista, é compatível com o tema e regula as inter-relações textuais.",
+          "5. Argumentos apoiam-se em informações, fatos e outras vozes, ponderando e/ou refutando argumentos contrários.",
+          "6. Conclusão reforça o ponto de vista do articulista e/ou propõe alternativas para a questão analisada.",
+          "7. Seleção lexical apropriada ao campo semântico, à tese (avaliatividade, modalidade, gradação) e às estratégias argumentativas.",
+          "8. Recursos linguísticos de coesão referencial e sequencial usados adequadamente.",
+          "9. Registro linguístico formal, respeito às normas de urbanidade e adequação sintática e ortográfica.",
+          "10. Marcas de segmentação em função do gênero (paragrafação e pontuação apropriadas)."
+        ]
+      },
+      carta_aberta: {
+        nome: "Carta Aberta",
+        lista: [
+          "1. Etapas típicas do gênero: título e/ou vocativo; motivo/objetivo; argumentação; conclusão; remetente.",
+          "2. Interlocutor(es) específico(s) e remetente(s) explicitados; seleção lexical adequada às formas de tratamento e marcas de interação.",
+          "3. Problema de interesse coletivo contextualizado conforme motivação e tema proposto.",
+          "4. Análise norteada por ponto de vista compatível com o tema e situação comunicativa.",
+          "5. Argumentos pertinentes e consistentes com previsão de argumento(s) do oponente e/ou contra-argumentação.",
+          "6. Análise concluída com síntese do que foi exposto e/ou proposta para o(s) interlocutor(es).",
+          "7. Emprego adequado de recursos linguísticos (avaliatividade, modalidade, gradação, operadores argumentativos).",
+          "8. Recursos linguísticos para unidade/progressão temáticas e coesão referencial e sequencial.",
+          "9. Registro linguístico formal, respeito às normas de urbanidade e adequação sintática e ortográfica.",
+          "10. Marcas de segmentação em função do gênero (paragrafação e pontuação apropriadas)."
+        ]
+      }
+    };
+    const CASOS_NOTA_ZERO = [
+      "Fuga do tema solicitado",
+      "Propósito e estrutura diferentes do gênero textual solicitado",
+      "Grafia ilegível",
+      "Marca de identificação do(a) candidato(a) (nome, assinatura, rubrica, apelido, figuras, desenhos)",
+      "Número de linhas inferior a 15 ou superior a 30",
+      "Evidência(s) de plágio"
+    ];
+    const CHAVE_TEMA = "ufsm_tema_v1";
+    const CHAVE_HISTORICO = "teste_redacao_historico";
+    const LIMITE_URL = 6000;
+
+    const el = {
+      ano: document.getElementById("ano"),
+      genero: document.getElementById("genero"),
+      tema: document.getElementById("tema"),
+      texto: document.getElementById("texto"),
+      contador: document.getElementById("contador"),
+      aviso: document.getElementById("aviso"),
+      painelProposta: document.getElementById("painelProposta"),
+      detalhesProposta: document.getElementById("detalhesProposta"),
+      tituloProposta: document.getElementById("tituloProposta"),
+      paginasProposta: document.getElementById("paginasProposta"),
+      notaIA: document.getElementById("notaIA"),
+      listaHistorico: document.getElementById("listaHistorico"),
+      resumoHistorico: document.getElementById("resumoHistorico"),
+      tempoRedacao: document.getElementById("tempoRedacao"),
+      botaoIniciarTimer: document.getElementById("botaoIniciarTimer")
+    };
+    let temaOficialAtual = "";
+    let generoOficialAtual = "";
+
+    function mostrarAviso(mensagem, tipo) {
+      el.aviso.textContent = mensagem;
+      el.aviso.className = tipo || "";
+    }
+
+    function aplicarTema(tema, salvar) {
+      const novoTema = tema === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", novoTema);
+      document.documentElement.style.colorScheme = novoTema;
+      if (salvar) {
+        try {
+          localStorage.setItem(CHAVE_TEMA, novoTema);
+        } catch {
+          mostrarAviso("Não foi possível salvar a preferência de tema neste navegador.", "erro");
+        }
+      }
+    }
+
+    function carregarTema() {
+      try {
+        const tema = localStorage.getItem(CHAVE_TEMA);
+        if (tema === "light" || tema === "dark") {
+          aplicarTema(tema, false);
+          return;
+        }
+      } catch {}
+      aplicarTema(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", false);
+    }
+
+    function carregarProposta(ano) {
+      const metadados = (window.UFSM_REDACOES_METADADOS || {})[ano];
+      const paginas = (window.UFSM_REDACOES_OFICIAIS || {})[ano] || [];
+      if (!metadados || !paginas.length) {
+        el.painelProposta.hidden = true;
+        el.paginasProposta.replaceChildren();
+        return;
+      }
+      el.tema.value = metadados.tema;
+      el.genero.value = metadados.genero;
+      temaOficialAtual = metadados.tema;
+      generoOficialAtual = metadados.genero;
+      el.tituloProposta.textContent = `Comando e textos de apoio oficiais — UFSM ${ano}`;
+      el.paginasProposta.replaceChildren();
+      paginas.forEach((src, indice) => {
+        const figura = document.createElement("figure");
+        const imagem = document.createElement("img");
+        imagem.src = src;
+        imagem.alt = `Proposta oficial de redação da UFSM ${ano}, página ${indice + 1}`;
+        imagem.loading = "lazy";
+        const legenda = document.createElement("figcaption");
+        legenda.textContent = `UFSM ${ano} · página ${indice + 1}`;
+        figura.append(imagem, legenda);
+        el.paginasProposta.appendChild(figura);
+      });
+      el.painelProposta.hidden = false;
+      atualizarContador();
+    }
+
+    function atualizarContador() {
+      const texto = el.texto.value.trim();
+      const palavras = texto ? texto.split(/\s+/).length : 0;
+      const linhasDigitadas = texto ? texto.split(/\r?\n/).filter((linha) => linha.trim()).length : 0;
+      const linhasEstimadas = texto ? Math.max(linhasDigitadas, Math.ceil(palavras / 10.5)) : 0;
+      const dentro = linhasEstimadas >= 15 && linhasEstimadas <= 30;
+      el.contador.textContent = `${palavras} palavras · ~${linhasEstimadas} linhas (faixa oficial: 15 a 30)`;
+      el.contador.className = linhasEstimadas === 0 ? "contador" : `contador ${dentro ? "ok" : "erro"}`;
+    }
+
+    function montarInstrucoesSaida() {
+      const passos = [
+        "TABELA com 10 linhas: critério | nota (0 a 1, em passos de 0,25) | justificativa em 1 frase citando um trecho do texto.",
+        "NOTA FINAL (soma, de 0 a 10) e classificação: abaixo de 3 elimina; de 3 a 5 fraca; de 5 a 7,5 mediana; acima de 7,5 forte.",
+        "RISCO DE NOTA ZERO: verifique cada caso listado acima e responda sim ou não."
+      ];
+      if (document.getElementById("optErros").checked) {
+        passos.push("ERROS A CORRIGIR: liste os erros de gramática, pontuação e coesão, citando o trecho e a correção.");
+      }
+      if (document.getElementById("optReescrita").checked) {
+        passos.push("REESCRITA: reescreva a redação completa mantendo a tese do autor, melhorando as ideias, a argumentação e a estrutura do gênero, dentro de 15 a 30 linhas, e explique em poucas linhas o que mudou.");
+      }
+      if (document.getElementById("optRepertorio").checked) {
+        passos.push("REPERTÓRIO: sugira dados, autores ou leis reais e verificáveis que fortaleçam a argumentação (não invente fontes).");
+      }
+      if (document.getElementById("optFlashcards").checked) {
+        passos.push("FLASHCARDS: crie de 5 a 8 flashcards sobre os erros e dificuldades deste texto, no formato Frente: pergunta ou trecho com erro | Verso: correção e regra em 1 frase.");
+      }
+      passos.push("TRÊS MELHORIAS PRIORITÁRIAS, em ordem de ganho de pontos.");
+      passos.push("Termine com a linha exata: NOTA FINAL: X,X/10");
+      return `Rigor da correção: ${document.getElementById("rigor").value}.
+Responda em português, neste formato:
+${passos.map((passo, indice) => `${indice + 1}) ${passo}`).join("\n")}
+Aviso: a nota é uma estimativa, não a nota oficial da banca.`;
+    }
+
+    function montarPrompt() {
+      const dados = CRITERIOS[el.genero.value];
+      return `Corrija a redação abaixo como um avaliador do Vestibular UFSM (NÃO use a grade do ENEM).
+
+Gênero: ${dados.nome}
+Tema: ${el.tema.value.trim() || "não informado"}
+Extensão oficial: 15 a 30 linhas.
+
+Avalie os 10 critérios oficiais (1,0 ponto cada, total 10):
+${dados.lista.join("\n")}
+
+Casos de nota zero: ${CASOS_NOTA_ZERO.join("; ")}.
+
+${montarInstrucoesSaida()}
+
+REDAÇÃO:
+${el.texto.value.trim()}`;
+    }
+
+    async function copiarPrompt(prompt) {
+      try {
+        await navigator.clipboard.writeText(prompt);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function corrigirNoChatGPT() {
+      if (!el.texto.value.trim()) {
+        mostrarAviso("Escreva sua redação antes de enviar.", "alerta");
+        return;
+      }
+      const chatTab = window.open("about:blank", "_blank");
+      if (!chatTab) {
+        mostrarAviso("Permita a abertura de pop-ups para continuar.", "alerta");
+        return;
+      }
+      chatTab.opener = null;
+      const prompt = montarPrompt();
+      const url = `https://chatgpt.com/?q=${encodeURIComponent(prompt)}`;
+      if (url.length <= LIMITE_URL) {
+        chatTab.location.href = url;
+        mostrarAviso("ChatGPT aberto com o pedido de correção. Confira e envie o prompt.", "ok");
+        return;
+      }
+      const copiou = await copiarPrompt(prompt);
+      chatTab.location.href = "https://chatgpt.com/";
+      mostrarAviso(
+        copiou ? "O texto é longo: o prompt foi copiado. Cole-o no ChatGPT (Ctrl+V)." : "Não foi possível copiar o prompt. Tente novamente ou reduza o texto.",
+        copiou ? "ok" : "erro"
+      );
+    }
+
+    function lerHistorico() {
+      try {
+        const salvo = localStorage.getItem(CHAVE_HISTORICO);
+        if (!salvo) return [];
+        const lista = JSON.parse(salvo);
+        if (!Array.isArray(lista)) throw new Error("Formato de histórico inválido.");
+        return lista;
+      } catch {
+        mostrarAviso("Não foi possível ler o histórico salvo neste navegador.", "erro");
+        return [];
+      }
+    }
+
+    function gravarHistorico(lista) {
+      try {
+        localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(lista));
+        return true;
+      } catch {
+        mostrarAviso("Não foi possível salvar o histórico neste navegador.", "erro");
+        return false;
+      }
+    }
+
+    function atualizarHistorico() {
+      const lista = lerHistorico();
+      el.listaHistorico.replaceChildren();
+      lista.forEach((item) => {
+        const li = document.createElement("li");
+        const nota = Number(item.nota);
+        li.textContent = `${item.data} · ${item.genero} · ${item.tema}: ${nota.toFixed(1).replace(".", ",")}/10`;
+        el.listaHistorico.appendChild(li);
+      });
+      if (!lista.length) {
+        el.resumoHistorico.textContent = "Nenhuma nota salva ainda.";
+        return;
+      }
+      const media = lista.reduce((soma, item) => soma + Number(item.nota || 0), 0) / lista.length;
+      const variacao = lista.length > 1 ? Number(lista[0].nota) - Number(lista[1].nota) : 0;
+      const sinal = variacao > 0 ? "▲ +" : variacao < 0 ? "▼ " : "= ";
+      el.resumoHistorico.textContent = `Média: ${media.toFixed(1).replace(".", ",")}/10 · Última vs. anterior: ${sinal}${variacao.toFixed(1).replace(".", ",")}`;
+    }
+
+    function salvarNota() {
+      const nota = Number.parseFloat(el.notaIA.value.trim().replace(",", "."));
+      if (!Number.isFinite(nota) || nota < 0 || nota > 10) {
+        mostrarAviso("Digite uma nota entre 0 e 10.", "alerta");
+        return;
+      }
+      const lista = lerHistorico();
+      lista.unshift({
+        data: new Date().toLocaleDateString("pt-BR"),
+        genero: CRITERIOS[el.genero.value].nome,
+        tema: el.tema.value.trim() || "sem tema",
+        nota
+      });
+      if (!gravarHistorico(lista.slice(0, 30))) return;
+      el.notaIA.value = "";
+      mostrarAviso("Nota salva no histórico.", "ok");
+      atualizarHistorico();
+    }
+
+    let segundosTimer = 0;
+    let inicioTimer = null;
+    let timerId = null;
+
+    function formatarTempo(segundos) {
+      const horas = Math.floor(segundos / 3600);
+      const minutos = Math.floor((segundos % 3600) / 60);
+      const resto = segundos % 60;
+      return [horas, minutos, resto].map((parte) => String(parte).padStart(2, "0")).join(":");
+    }
+
+    function atualizarTimer() {
+      const total = segundosTimer + (inicioTimer === null ? 0 : Math.floor((Date.now() - inicioTimer) / 1000));
+      el.tempoRedacao.textContent = formatarTempo(total);
+    }
+
+    function alternarTimer() {
+      if (inicioTimer === null) {
+        inicioTimer = Date.now();
+        timerId = window.setInterval(atualizarTimer, 250);
+        el.botaoIniciarTimer.textContent = "Pausar";
+        return;
+      }
+      segundosTimer += Math.floor((Date.now() - inicioTimer) / 1000);
+      inicioTimer = null;
+      window.clearInterval(timerId);
+      timerId = null;
+      el.botaoIniciarTimer.textContent = segundosTimer ? "Retomar" : "Iniciar";
+      atualizarTimer();
+    }
+
+    function zerarTimer() {
+      if (timerId !== null) window.clearInterval(timerId);
+      timerId = null;
+      inicioTimer = null;
+      segundosTimer = 0;
+      el.botaoIniciarTimer.textContent = "Iniciar";
+      atualizarTimer();
+    }
+
+    document.getElementById("botaoTema").addEventListener("click", () => {
+      const atual = document.documentElement.getAttribute("data-theme") || "light";
+      aplicarTema(atual === "dark" ? "light" : "dark", true);
+    });
+    window.addEventListener("storage", (evento) => {
+      if (evento.key === CHAVE_TEMA) carregarTema();
+    });
+    el.ano.addEventListener("change", () => {
+      if (el.ano.value) carregarProposta(el.ano.value);
+      else {
+        if (el.tema.value === temaOficialAtual) el.tema.value = "";
+        if (el.genero.value === generoOficialAtual) el.genero.value = "artigo_opiniao";
+        temaOficialAtual = "";
+        generoOficialAtual = "";
+        el.painelProposta.hidden = true;
+        el.paginasProposta.replaceChildren();
+      }
+    });
+    el.texto.addEventListener("input", atualizarContador);
+    document.getElementById("botaoChatGPT").addEventListener("click", corrigirNoChatGPT);
+    document.getElementById("botaoSalvarNota").addEventListener("click", salvarNota);
+    document.getElementById("botaoLimparHistorico").addEventListener("click", () => {
+      if (gravarHistorico([])) {
+        mostrarAviso("Histórico apagado.", "ok");
+        atualizarHistorico();
+      }
+    });
+    document.getElementById("botaoIniciarTimer").addEventListener("click", alternarTimer);
+    document.getElementById("botaoZerarTimer").addEventListener("click", zerarTimer);
+
+    carregarTema();
+    atualizarHistorico();
+    atualizarContador();
+    const parametros = new URLSearchParams(window.location.search);
+    const anoInicial = parametros.get("ano");
+    if (anoInicial && (window.UFSM_REDACOES_METADADOS || {})[anoInicial]) {
+      el.ano.value = anoInicial;
+      carregarProposta(anoInicial);
+    }
+    if (parametros.get("modo") === "simulado") {
+      document.getElementById("avisoModo").textContent = "Modo simulado só de redação · cronometre sua produção sem afetar o simulado da outra aba.";
+    }
+  </script>
+</body>
+</html>
