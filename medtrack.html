@@ -667,7 +667,6 @@ let SESSION_TIMER = null;
 // Filters
 let FILTER_TRILHA = { area: "ALL", prova: "ALL", status: "ALL" };
 let FILTER_CONTEUDO = { area: "ALL", disc: "ALL", prova: "ALL", q: "", chk: "ALL", showAudit: false };
-let FILTER_ERROS = { disc: "ALL", onlyActive: true, motivo: "ALL" };
 
 /* ---------- Storage & Backup (com migração segura v1 → v2) ---------- */
 function loadState() {
@@ -1191,8 +1190,6 @@ const NAV_ITEMS = [
   { id: "dashboard", label: "Painel de progresso", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>` },
   { id: "trilhas", label: "Trilhas de aprendizagem", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.4l6.8 3.2M15.4 13.4l-6.8 3.2"/></svg>` },
   { id: "conteudos", label: "Conteúdos e auditoria", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>` },
-  { id: "treinamento", label: "Treinamento de questões", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>` },
-  { id: "erros", label: "Banco de erros", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>` },
   { id: "revisoes", label: "Revisões", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>` },
   { id: "redacao", label: "Redação UFSM", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>` },
   { id: "historico", label: "Histórico", icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>` },
@@ -1463,7 +1460,6 @@ function renderSidebar() {
   const nav = document.getElementById("navList");
   nav.innerHTML = NAV_ITEMS.map(item => {
     let badge = "";
-    if (item.id === "erros" && m.activeErrors > 0) badge = `<span class="nav-badge danger">${m.activeErrors}</span>`;
     if (item.id === "revisoes" && m.dueReviews > 0) badge = `<span class="nav-badge warn">${m.dueReviews}</span>`;
     if (item.id === "trilhas") badge = `<span class="nav-badge">${m.dominadas + m.concluidas}/${m.totalUnits}</span>`;
     return `<button class="nav-item ${CURRENT_TAB === item.id ? "active" : ""}" onclick="navigate('${item.id}')">${item.icon}<span>${item.label}</span>${badge}</button>`;
@@ -1497,8 +1493,6 @@ function renderApp() {
     dashboard: ["Painel de Progresso", ""],
     trilhas: ["Trilhas de Aprendizagem", "Percurso oficial por área, disciplina e prova (1º, 2º e 3º anos)"],
     conteudos: ["Conteúdos Oficiais e Auditoria", "1.295 vínculos oficiais de habilidades dos 3 Cadernos da UFSM"],
-    treinamento: ["Treinamento de Questões", "Sessões personalizadas com feedback imediato — Banco autoral padrão UFSM"],
-    erros: ["Banco de Erros", "Registro automático de dificuldades e reforço direcionado"],
     revisoes: ["Revisões Espaçadas", "Consolidação de memória em janelas de domínio (sem agenda fixa)"],
     redacao: ["Redação UFSM", "Artigo de Opinião e Carta Aberta · 15 a 30 linhas · 10 critérios oficiais (Anexo 5)"],
     historico: ["Histórico de Atividades", "Registro cronológico de treinamentos, verificações e simulados"],
@@ -1521,8 +1515,6 @@ function renderApp() {
   if (CURRENT_TAB === "dashboard") el.innerHTML = viewDashboard();
   else if (CURRENT_TAB === "trilhas") el.innerHTML = viewTrilhas();
   else if (CURRENT_TAB === "conteudos") el.innerHTML = viewConteudos();
-  else if (CURRENT_TAB === "treinamento") el.innerHTML = viewTreinamento();
-  else if (CURRENT_TAB === "erros") el.innerHTML = viewErros();
   else if (CURRENT_TAB === "revisoes") el.innerHTML = viewRevisoes();
   else if (CURRENT_TAB === "redacao") el.innerHTML = viewRedacao();
   else if (CURRENT_TAB === "historico") el.innerHTML = viewHistorico();
@@ -1635,8 +1627,8 @@ function viewDashboard() {
     `).join("");
 
   const recAction = rec.unidade
-    ? `abrirModalFase('${rec.unidade.id}', '${rec.tipo === "verificacao" || rec.tipo === "revisao" ? "verificacao" : rec.tipo === "reforco" ? "treinamento" : "estudo"}')`
-    : `location.href='index.html'`;
+    ? `<button class="btn btn-primary" onclick="abrirModalFase('${rec.unidade.id}', '${rec.tipo === "verificacao" || rec.tipo === "revisao" ? "verificacao" : rec.tipo === "reforco" ? "treinamento" : "estudo"}')">${esc(rec.acaoLabel)}</button>`
+    : `<a href="index.html" class="btn btn-primary">${esc(rec.acaoLabel)}</a>`;
 
   return `
     <!-- PAINEL DIDÁTICO DE METAS COM NOTAS REAIS DO PDF UFSM 2026 (0 A 130 PONTOS) -->
@@ -1824,7 +1816,7 @@ function viewDashboard() {
           <div style="font-size:17px;font-weight:800;color:var(--text-0);margin-bottom:4px">${esc(rec.titulo)}</div>
           <p style="font-size:13px;color:var(--text-1)">${esc(rec.motivo)}</p>
         </div>
-        <button class="btn btn-primary" onclick="${recAction}">${esc(rec.acaoLabel)}</button>
+        ${recAction}
       </div>
     </div>
 
@@ -1851,7 +1843,7 @@ function viewDashboard() {
             <div class="card-title">Diagnóstico por Habilidades BNCC (EM13...)</div>
             <div class="card-sub">Habilidades abaixo da meta de ${g.taxaAlvoPct.toFixed(0)}% da cota ${g.cota.id}</div>
           </div>
-          <button class="btn btn-sm" onclick="navigate('treinamento')">Filtrar BNCC</button>
+          <a class="btn btn-sm" href="index.html">Filtrar BNCC</a>
         </div>
         ${bnccHtml}
       </div>
@@ -2200,172 +2192,6 @@ function viewConteudos() {
   `;
 }
 
-/* ---------- VIEW 4: TREINAMENTO DE QUESTÕES (FILTROS COMPLETOS + BNCC + SIMULADO OFICIAL) ---------- */
-function viewTreinamento() {
-  const discs = getActiveDisciplines();
-  const units = getActiveUnits();
-  const activeIds = new Set(discs.map(d => d.id));
-  const bnccCodes = Array.from(new Set(BANCO_QUESTOES.filter(q => activeIds.has(q.disc) && q.habilidade).map(q => q.habilidade))).sort();
-  const tel = computeApprovalTelemetry();
-  const g = tel.g;
-
-  return `
-    <div class="card card-hi mb-16">
-      <div class="flex justify-between items-center wrap gap-12">
-        <div>
-          <div class="card-title">Gerador de Simulado Oficial UFSM (40 questões · Escala 0 a 10)</div>
-          <div class="card-sub">Distribuição oficial exata: <strong>10 CHSA · 12 CNT · 5 MAT · 13 LGG</strong> (1 ponto por acerto). Sua meta atual (${g.cota.id}): <strong>${g.acertosPorProva}/40 pts</strong> (${g.acertosTotal120}/120 no total).</div>
-        </div>
-        <div class="flex gap-8 wrap">
-          <a href="index.html" class="btn btn-primary">Simulados →</a>
-        </div>
-      </div>
-    </div>
-
-    <div class="card mb-16">
-      <div class="card-title">Banco de Questões — Filtros por Prova, Área, Disciplina, Unidade e BNCC</div>
-      <div class="card-sub mb-16">Feedback imediato com justificativa, ponte direta para os Guias de Estudo e envio automático de erros e flags para o Caderno de Erros.</div>
-      <div class="grid g-3 mb-12">
-        <div class="field">
-          <label>Prova / Ano</label>
-          <select id="trProva" class="select">
-            <option value="ALL">Todas (P1, P2 e P3)</option>
-            <option value="1">Prova 1 (1º Ano)</option>
-            <option value="2">Prova 2 (2º Ano)</option>
-            <option value="3">Prova 3 (3º Ano)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Grande Área</label>
-          <select id="trArea" class="select">
-            <option value="ALL">Todas as áreas</option>
-            ${AREAS.map(a => `<option value="${a.id}">${esc(a.sigla)} — ${esc(a.nome)} (${a.questoesPorProva}q)</option>`).join("")}
-          </select>
-        </div>
-        <div class="field">
-          <label>Disciplina</label>
-          <select id="trDisc" class="select">
-            <option value="ALL">Todas as disciplinas ativas</option>
-            ${discs.map(d => `<option value="${d.id}">${esc(d.nome)}</option>`).join("")}
-          </select>
-        </div>
-      </div>
-      <div class="grid g-3 mb-16">
-        <div class="field">
-          <label>Unidade Curricular</label>
-          <select id="trUnidade" class="select">
-            <option value="ALL">Todas as unidades (${units.length})</option>
-            ${units.map(u => `<option value="${u.id}">P${u.prova} · ${esc(DISCIPLINAS[u.disc].curto)} — ${esc(u.nome.slice(0, 48))}</option>`).join("")}
-          </select>
-        </div>
-        <div class="field">
-          <label>Código BNCC (EM13...)</label>
-          <select id="trBncc" class="select">
-            <option value="ALL">Todas as habilidades (${bnccCodes.length})</option>
-            ${bnccCodes.map(c => `<option value="${c}">${esc(c)}</option>`).join("")}
-          </select>
-        </div>
-        <div class="field">
-          <label>Quantidade</label>
-          <select id="trQty" class="select">
-            <option value="6">6 questões</option>
-            <option value="10" selected>10 questões</option>
-            <option value="15">15 questões</option>
-            <option value="20">20 questões</option>
-          </select>
-        </div>
-      </div>
-      <div class="flex gap-8 wrap">
-        <button class="btn btn-primary" onclick="launchCustomTraining()">Iniciar treinamento filtrado</button>
-        <button class="btn" onclick="launchAreaTraining('CNT')">CNT (12q)</button>
-        <button class="btn" onclick="launchAreaTraining('MAT')">MAT (5–10q)</button>
-        <button class="btn" onclick="launchAreaTraining('CHSA')">CHSA (10q)</button>
-        <button class="btn" onclick="launchAreaTraining('LGG')">LGG (13q)</button>
-      </div>
-    </div>
-
-    ${tel.bnccAbaixoMeta.length > 0 ? `
-      <div class="card mb-16">
-        <div class="card-title">Mini-Diagnóstico BNCC — Habilidades Abaixo da Meta (${g.taxaAlvoPct.toFixed(0)}%)</div>
-        <div class="card-sub mb-12">Clique em "Treinar esta habilidade" para atacar diretamente os códigos BNCC que mais puxam sua nota para baixo.</div>
-        ${tel.bnccAbaixoMeta.slice(0, 6).map(h => `
-          <div class="bncc-diag-row">
-            <div style="flex:1;min-width:0">
-              <div class="flex items-center gap-8 wrap">
-                <span class="code-tag">${esc(h.code)}</span>
-                <span class="st-badge ${h.status.cls}">${h.status.label}</span>
-                <span style="font-size:12px;color:var(--text-2)">${h.acertos}/${h.total} (${h.pct}%)</span>
-              </div>
-              <div style="font-size:12px;color:var(--text-1);margin-top:4px">${esc(h.texto.slice(0, 140))}</div>
-            </div>
-            <button class="btn btn-sm btn-primary" onclick="launchSkillTraining('${esc(h.code)}')">Treinar esta habilidade</button>
-          </div>
-        `).join("")}
-      </div>
-    ` : ""}
-
-    <div class="card">
-      <div class="card-title">Resumo do Banco Local Integrado</div>
-      <div class="card-sub mb-12">Total de ${BANCO_QUESTOES.length} questões autorais embutidas com código BNCC, gabarito e resolução comentada.</div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Disciplina</th><th>Prova 1</th><th>Prova 2</th><th>Prova 3</th><th>Total</th><th>Ação rápida</th></tr></thead>
-          <tbody>
-            ${discs.map(d => {
-              const c1 = BANCO_QUESTOES.filter(q => q.disc === d.id && q.prova === 1).length;
-              const c2 = BANCO_QUESTOES.filter(q => q.disc === d.id && q.prova === 2).length;
-              const c3 = BANCO_QUESTOES.filter(q => q.disc === d.id && q.prova === 3).length;
-              return `<tr>
-                <td><strong>${esc(d.nome)}</strong></td>
-                <td>${c1}</td><td>${c2}</td><td>${c3}</td><td><strong>${c1+c2+c3}</strong></td>
-                <td><button class="btn btn-sm" onclick="launchDiscTraining('${d.id}')">Treinar</button></td>
-              </tr>`;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-
-function launchCustomTraining() {
-  const disc = document.getElementById("trDisc").value;
-  const area = document.getElementById("trArea")?.value || "ALL";
-  const prova = document.getElementById("trProva").value;
-  const unidade = document.getElementById("trUnidade")?.value || "ALL";
-  const bncc = document.getElementById("trBncc")?.value || "ALL";
-  const qty = Number(document.getElementById("trQty").value);
-  const activeIds = new Set(getActiveDisciplines().map(d => d.id));
-  let pool = BANCO_QUESTOES.filter(q => activeIds.has(q.disc));
-  if (area !== "ALL") pool = pool.filter(q => DISCIPLINAS[q.disc]?.area === area);
-  if (disc !== "ALL") pool = pool.filter(q => q.disc === disc);
-  if (prova !== "ALL") pool = pool.filter(q => String(q.prova) === prova);
-  if (unidade !== "ALL") pool = pool.filter(q => q.unidadeId === unidade);
-  if (bncc !== "ALL") pool = pool.filter(q => q.habilidade === bncc);
-  if (pool.length === 0) { showToast("Nenhuma questão encontrada com esses filtros.", "warn"); return; }
-  const picked = shuffle(pool).slice(0, Math.min(qty, pool.length));
-  iniciarSessaoQuestoes({
-    modo: "treinamento",
-    titulo: `Treinamento filtrado (${picked.length} questões${bncc !== "ALL" ? " · " + bncc : ""})`,
-    questoes: picked,
-    feedbackImediato: true,
-    unidadeId: unidade !== "ALL" ? unidade : null
-  });
-}
-
-function launchAreaTraining(areaId) {
-  const activeIds = new Set(getActiveDisciplines().filter(d => d.area === areaId).map(d => d.id));
-  const pool = shuffle(BANCO_QUESTOES.filter(q => activeIds.has(q.disc)));
-  const qty = Math.min(areaId === "CNT" ? 12 : 10, pool.length);
-  iniciarSessaoQuestoes({
-    modo: "treinamento",
-    titulo: `Treinamento — ${AREAS.find(a => a.id === areaId).nome}`,
-    questoes: pool.slice(0, qty),
-    feedbackImediato: true,
-    unidadeId: null
-  });
-}
-
 function launchDiscTraining(discId) {
   const pool = shuffle(BANCO_QUESTOES.filter(q => q.disc === discId));
   iniciarSessaoQuestoes({
@@ -2375,88 +2201,6 @@ function launchDiscTraining(discId) {
     feedbackImediato: true,
     unidadeId: null
   });
-}
-
-/* ---------- VIEW 5: CADERNO DE ERROS (ERRADAS + FLAG DE REVISÃO) ---------- */
-function viewErros() {
-  const allErrs = Object.values(STATE.bancoErros).sort((a, b) => (b.ultimoErro || "").localeCompare(a.ultimoErro || ""));
-  const filtered = allErrs.filter(e => {
-    if (FILTER_ERROS.onlyActive && e.resolvido) return false;
-    if (FILTER_ERROS.disc !== "ALL" && e.disc !== FILTER_ERROS.disc) return false;
-    if (FILTER_ERROS.motivo === "erro" && e.motivo === "flag") return false;
-    if (FILTER_ERROS.motivo === "flag" && !(e.motivo === "flag" || e.motivo === "erro_flag")) return false;
-    return true;
-  });
-  const activeCount = allErrs.filter(e => !e.resolvido).length;
-
-  return `
-    <div class="card mb-16">
-      <div class="flex justify-between items-center wrap gap-12">
-        <div>
-          <div class="card-title">Caderno Automático de Erros &amp; Revisões (${activeCount} ativos)</div>
-          <div class="card-sub">Alimentado automaticamente por todas as questões <strong>erradas</strong> ou marcadas com <strong>bandeira de revisão (flag)</strong> nas sessões e simulados.</div>
-        </div>
-        <div class="flex gap-8 wrap">
-          <select class="select" style="width:auto" onchange="FILTER_ERROS.disc=this.value;renderApp()">
-            <option value="ALL">Todas as disciplinas</option>
-            ${getActiveDisciplines().map(d => `<option value="${d.id}" ${FILTER_ERROS.disc === d.id ? "selected" : ""}>${esc(d.nome)}</option>`).join("")}
-          </select>
-          <select class="select" style="width:auto" onchange="FILTER_ERROS.motivo=this.value;renderApp()">
-            <option value="ALL" ${FILTER_ERROS.motivo === "ALL" ? "selected" : ""}>Origem: Erros e Flags</option>
-            <option value="erro" ${FILTER_ERROS.motivo === "erro" ? "selected" : ""}>Somente Erradas</option>
-            <option value="flag" ${FILTER_ERROS.motivo === "flag" ? "selected" : ""}>Somente Marcadas (Flag)</option>
-          </select>
-          <button class="tab-btn ${FILTER_ERROS.onlyActive ? "active" : ""}" onclick="FILTER_ERROS.onlyActive=!FILTER_ERROS.onlyActive;renderApp()">
-            ${FILTER_ERROS.onlyActive ? "Apenas ativos" : "Ativos e resolvidos"}
-          </button>
-          <button class="btn btn-primary" ${activeCount === 0 ? "disabled" : ""} onclick="launchErrorReinforcement()">Iniciar reforço (até 6q)</button>
-          <button class="btn btn-danger" ${activeCount === 0 ? "disabled" : ""} onclick="confirmarLimparErros()">Limpar erros ativos</button>
-        </div>
-      </div>
-    </div>
-
-    ${filtered.length === 0 ? `<div class="card"><p style="color:var(--text-2)">Nenhum item ${FILTER_ERROS.onlyActive ? "ativo" : ""} registrado com os filtros atuais.</p></div>` : `
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Disciplina / Prova</th><th>Unidade &amp; Habilidade</th><th>Enunciado</th><th>Origem</th><th>Status</th><th>Ação</th></tr></thead>
-          <tbody>
-            ${filtered.map(e => {
-              const q = QUESTAO_BY_ID[e.id];
-              const u = UNIDADE_BY_ID[e.unidadeId];
-              const origemTag = e.motivo === "flag"
-                ? `<span class="pill amber">Flag</span>`
-                : e.motivo === "erro_flag"
-                ? `<span class="pill rose">Erro (${e.erros}x) + Flag</span>`
-                : `<span class="pill rose">Erro (${e.erros}x)</span>`;
-              return `<tr>
-                <td><strong>${esc(DISCIPLINAS[e.disc]?.nome || e.disc)}</strong><div style="font-size:11.5px;color:var(--text-2)">Prova ${e.prova}</div></td>
-                <td><div>${esc(u?.nome || e.unidadeId)}</div><span class="code-tag">${esc(e.habilidade)}</span></td>
-                <td style="max-width:340px;font-size:12.5px;color:var(--text-1)">${esc((q?.enunciado || "").slice(0, 125))}...</td>
-                <td>${origemTag}<div style="font-size:11px;color:var(--text-2);margin-top:3px">${fmtDate(e.ultimoErro)}</div></td>
-                <td><span class="pill ${e.resolvido ? "green" : "rose"}">${e.resolvido ? "Resolvido" : "Ativo"}</span></td>
-                <td><button class="btn btn-sm" onclick="retrySingleError('${e.id}')">Refazer</button></td>
-              </tr>`;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    `}
-  `;
-}
-
-function confirmarLimparErros() {
-  const ativos = Object.values(STATE.bancoErros).filter(e => !e.resolvido).length;
-  if (ativos === 0) return;
-  openConfirmModal(
-    "Limpar todos os erros ativos?",
-    `Você tem ${ativos} registro(s) ativo(s) no Banco de Erros. Deseja remover todos agora? Esta ação não apaga seu histórico de simulados.`,
-    () => {
-      STATE.bancoErros = {};
-      saveState();
-      showToast("Banco de erros limpo com sucesso.", "ok");
-      renderApp();
-    }
-  );
 }
 
 function launchErrorReinforcement(unidadeId = null) {
