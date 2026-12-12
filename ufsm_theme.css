@@ -45,6 +45,10 @@
   --text-1: #3B4A63;
   --text-2: #5E6E87;
   --text-3: #8494AB;
+  /* Aliases usados pelos componentes de ranking e conta. */
+  --text: var(--text-0);
+  --muted: var(--text-2);
+  --surface-alt: var(--surface-soft);
 
   /* Azul Heráldico UFSM (derivado do brasão oficial — usado só em ações e questão atual) */
   --primary: #1B3B6F;
@@ -137,6 +141,10 @@
      pequenas com brilho reduzido. */
   --text-2: #AAB9CD;
   --text-3: #8FA1BA;
+  /* Impede que o ranking use os fallbacks escuros do tema claro. */
+  --text: var(--text-0);
+  --muted: var(--text-2);
+  --surface-alt: var(--surface-soft);
 
   /* Tom UFSM adaptado para leitura noturna confortável (sem verde ácido) */
   --primary: #528BFF;
