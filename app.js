@@ -595,7 +595,7 @@
     el.btnEnviarRevisao.classList.toggle("na-revisao", jaNaFila);
     el.btnEnviarRevisao.setAttribute("aria-disabled", String(jaNaFila));
     el.btnEnviarRevisao.innerHTML = jaNaFila
-      ? "✓ Na revisão (Caderno de Erros)"
+      ? "✓ Na revisão"
       : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>Enviar para revisão';
   }
 
@@ -1241,7 +1241,7 @@
               ${
                 r.aprovado
                   ? `Excelente! Você demonstrou domínio consistente em ${d.materiaAlvo}. Navegue pelas questões abaixo para conferir o gabarito oficial.`
-                  : `Você acertou ${r.acertos} de ${r.total} (mínimo exigido: ${d.metaAcertos}). As questões erradas entraram no Caderno de Erros — revise-as abaixo e tente uma nova bateria.`
+                  : `Você acertou ${r.acertos} de ${r.total} (mínimo exigido: ${d.metaAcertos}). As questões erradas foram adicionadas às revisões — revise-as abaixo e tente uma nova bateria.`
               }
             </p>
           </div>
@@ -1831,7 +1831,7 @@
           <span class="feedback-icone-box" aria-hidden="true">✗</span>
           <div class="feedback-texto-bloco">
             <strong>✗ Resposta incorreta — Você marcou ${letraMarcada} · Gabarito oficial: ${letraGabarito}</strong>
-            <span>Questão adicionada ao Caderno de Erros para revisão espaçada (1, 7 e 30 dias).${mensagemExtraRevisao || ""}</span>
+            <span>Questão adicionada às revisões espaçadas (1, 7 e 30 dias).${mensagemExtraRevisao || ""}</span>
           </div>
         `;
       }
@@ -1879,7 +1879,7 @@
           avancouRevisao = true;
           if (atualizado.dominada) {
             dominouRevisao = true;
-            mensagemExtraRevisao = " Parabéns! Você completou o ciclo de 1, 7 e 30 dias — questão marcada como dominada no Caderno de Erros.";
+            mensagemExtraRevisao = " Parabéns! Você completou o ciclo de 1, 7 e 30 dias — questão marcada como dominada.";
           } else {
             const proxIntervalo = INTERVALOS_REVISAO[atualizado.estagio];
             mensagemExtraRevisao = ` Próxima revisão espaçada agendada para ${formatarDataBR(atualizado.proximaRevisao)} (${proxIntervalo} dias).`;
@@ -2565,7 +2565,7 @@
       const qtdErros = Number(sim.erros || 0);
       el.btnAbrirCadernoPosSimulado.disabled = qtdErros <= 0;
       el.btnAbrirCadernoPosSimulado.textContent =
-        qtdErros > 0 ? `Ver erros no caderno (${qtdErros})` : "Nenhum erro neste simulado";
+        qtdErros > 0 ? `Ver revisões (${qtdErros})` : "Nenhuma revisão neste simulado";
     }
 
     const questoesSimulado = reconstruirQuestoesDoSimulado(sim);
@@ -4585,15 +4585,15 @@
           <p class="texto-suave">
             ${
               ativos.length > 0
-                ? `Você tem ${ativos.length} erro(s) agendado(s) para os próximos dias. Veja todos na aba "Todos os erros ativos".`
+                ? `Você tem ${ativos.length} revisão(ões) agendada(s) para os próximos dias. Veja todas na aba "Todas as revisões ativas".`
                 : "Quando você errar uma questão em qualquer prova ou simulado, ela aparecerá aqui automaticamente."
             }
           </p>
         `;
       } else if (estado.subabaCaderno === "ativos") {
         vazio.innerHTML = `
-          <h3>Seu caderno de erros está limpo!</h3>
-          <p class="texto-suave">Nenhuma questão errada pendente de revisão.</p>
+          <h3>Não há revisões ativas!</h3>
+          <p class="texto-suave">Nenhuma questão pendente de revisão.</p>
         `;
       } else {
         vazio.innerHTML = `
@@ -4659,7 +4659,7 @@
       });
 
       card.querySelector(".btn-remover-caderno").addEventListener("click", () => {
-        if (!confirm("Remover esta questão do Caderno de Erros?")) return;
+        if (!confirm("Remover esta questão das revisões?")) return;
         delete estado.cadernoErros[questao.id];
         salvarCadernoErros();
         atualizarBadgeCaderno();
@@ -5548,6 +5548,12 @@
   function inicializarInterface() {
     el.painelEstado.classList.add("oculto");
     el.aplicacao.classList.remove("oculto");
+
+    if (el.abaCaderno) {
+      el.abaCaderno.querySelectorAll(".aba-rotulo-completo, .aba-rotulo-curto").forEach((rotulo) => {
+        rotulo.textContent = "Revisão";
+      });
+    }
 
     popularFiltrosIniciais();
     atualizarAvatarCabecalhoEPerfil();

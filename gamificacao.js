@@ -528,7 +528,7 @@ const DATA_ALVO_VESTIBULAR =
         xp: 60,
         icone: "refresh-cw",
         titulo: `Memória ativa: revise e acerte ${metaRev} ${metaRev === 1 ? "questão vencida" : "questões vencidas"}`,
-        detalhe: "Você tem revisões agendadas para hoje (ciclo 1, 7 e 30 dias) no Caderno de Erros.",
+        detalhe: "Você tem revisões agendadas para hoje (ciclo 1, 7 e 30 dias).",
         acao: "revisao_hoje",
         acaoRotulo: "Iniciar revisão",
         concluida: false
@@ -544,7 +544,7 @@ const DATA_ALVO_VESTIBULAR =
         xp: 50,
         icone: "rotate-ccw",
         titulo: `Transforme erro em ponto: recupere ${metaErros} ${metaErros === 1 ? "erro ativo" : "erros ativos"}`,
-        detalhe: "Reabra questões pendentes no Caderno de Erros e valide a compreensão.",
+        detalhe: "Reabra questões pendentes e valide a compreensão.",
         acao: "abrir_caderno",
         acaoRotulo: "Ver caderno",
         concluida: false
@@ -838,7 +838,7 @@ const DATA_ALVO_VESTIBULAR =
         id: "m_revisao_ativa",
         etapa: "Etapa 3",
         titulo: "Consolidação pela Revisão Espaçada",
-        descricao: "Conclua 10 revisões bem-sucedidas no Caderno de Erros, convertendo falhas passadas em retenção duradoura.",
+        descricao: "Conclua 10 revisões bem-sucedidas, convertendo falhas passadas em retenção duradoura.",
         atual: Math.min(10, estadoDominio.revisoesEspacadasConcluidas || 0),
         meta: 10,
         rotuloProgresso: `${Math.min(10, estadoDominio.revisoesEspacadasConcluidas || 0)} / 10 revisões acertadas`,
@@ -1128,7 +1128,7 @@ const DATA_ALVO_VESTIBULAR =
       icone: "rotate-ccw",
       cor: "azul",
       nome: "Erro Transformado em Aprendizado",
-      dica: "Acerte sua 1ª revisão no Caderno de Erros",
+      dica: "Acerte sua 1ª revisão",
       pct: (s) => Math.min(100, s.revisoesFeitas * 100),
       progresso: (s) => `${Math.min(s.revisoesFeitas, 1)} / 1 revisão`,
       ok: (s) => s.revisoesFeitas >= 1
@@ -1139,7 +1139,7 @@ const DATA_ALVO_VESTIBULAR =
       icone: "refresh-cw",
       cor: "dourada",
       nome: "Guardião da Memória",
-      dica: "Conclua com acerto 10 revisões espaçadas no Caderno de Erros",
+      dica: "Conclua com acerto 10 revisões espaçadas",
       pct: (s) => Math.min(100, Math.round((s.revisoesFeitas / 10) * 100)),
       progresso: (s) => `${Math.min(s.revisoesFeitas, 10)} / 10 revisões`,
       ok: (s) => s.revisoesFeitas >= 10
