@@ -340,6 +340,62 @@
   color: #b91c1c;
 }
 
+/* Contraste explícito dos formulários de conta e ranking em ambos os temas.
+   O modo escuro não deve combinar fundo claro herdado com texto claro. */
+[data-theme="dark"] .supa-modal-caixa {
+  background: var(--surface, #1b2434);
+  color: var(--text-0, #e6ecf5);
+  border-color: var(--border-hi, #3d4f6e);
+}
+
+[data-theme="dark"] .supa-campo input[type="email"],
+[data-theme="dark"] .supa-campo input[type="text"],
+[data-theme="dark"] .supa-campo select {
+  background: var(--surface-subtle, #27344b);
+  color: var(--text-0, #e6ecf5);
+  border-color: var(--border-hi, #3d4f6e);
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .supa-campo input::placeholder {
+  color: var(--text-2, #aab9cd);
+  opacity: 1;
+}
+
+[data-theme="dark"] .supa-campo select option {
+  background: var(--surface-subtle, #27344b);
+  color: var(--text-0, #e6ecf5);
+}
+
+[data-theme="dark"] .supa-modal-caixa .texto-suave,
+[data-theme="dark"] .supa-modal-caixa #perfil-supa-email {
+  color: var(--text-2, #aab9cd);
+}
+
+[data-theme="dark"] .supa-checkbox-linha {
+  background: var(--surface-soft, #212c3f);
+  border-color: var(--border-hi, #3d4f6e);
+  color: var(--text-0, #e6ecf5);
+}
+
+[data-theme="dark"] .ranking-cabecalho,
+[data-theme="dark"] .ranking-subaba,
+[data-theme="dark"] .ranking-linha,
+[data-theme="dark"] .ranking-convite-login,
+[data-theme="dark"] .ranking-minha-posicao,
+[data-theme="dark"] .ranking-faixa-posicao,
+[data-theme="dark"] .ranking-estado {
+  color: var(--text-0, #e6ecf5);
+}
+
+[data-theme="dark"] .ranking-subaba,
+[data-theme="dark"] .ranking-convite-login,
+[data-theme="dark"] .ranking-minha-posicao,
+[data-theme="dark"] .ranking-faixa-posicao {
+  background: var(--surface-soft, #212c3f);
+  border-color: var(--border-hi, #3d4f6e);
+}
+
 .supa-bloco-codigo {
   margin-top: 14px;
   padding-top: 14px;
