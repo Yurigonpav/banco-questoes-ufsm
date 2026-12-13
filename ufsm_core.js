@@ -1138,6 +1138,140 @@
     return { respondidas, acertos, erros, aproveitamento, banco: b, medtrack: m };
   }
 
+  /* ------------------------------------------------------------------------
+     MÉTRICAS DO RANKING (fonte única, usada pelo banco e pelas trilhas)
+     - acertos/respondidas: banco de questões + trilhas (igual ao Perfil)
+     - trilhas_concluidas: trilhas concluídas ou com domínio confirmado
+     - ofensiva_*: sequência atual de dias estudando (já considera quebra)
+     ------------------------------------------------------------------------ */
+  const STREAK_KEY = "banco_ufsm_streak_v1";
+
+  function dataLocalISO(offsetDias = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDias);
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const dia = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${m}-${dia}`;
+  }
+
+  function diferencaDiasISO(isoAntigo, isoRecente) {
+    if (!isoAntigo || !isoRecente) return 999;
+    const [a1, m1, d1] = String(isoAntigo).split("-").map(Number);
+    const [a2, m2, d2] = String(isoRecente).split("-").map(Number);
+    const t1 = new Date(a1, m1 - 1, d1).getTime();
+    const t2 = new Date(a2, m2 - 1, d2).getTime();
+    if (isNaN(t1) || isNaN(t2)) return 999;
+    return Math.round((t2 - t1) / 86400000);
+  }
+
+  function inteiroNaoNegativo(v) {
+    const n = Math.floor(Number(v) || 0);
+    return n > 0 ? n : 0;
+  }
+
+  /** Ofensiva "viva": zera se o aluno ficou mais de 1 dia sem estudar (respeitando escudos). */
+  function calcularOfensivaEfetiva(streak) {
+    const st = streak && typeof streak === "object" ? streak : {};
+    const atual = inteiroNaoNegativo(st.atual);
+    const recorde = Math.max(atual, inteiroNaoNegativo(st.maior));
+    const ultimoDia = /^\d{4}-\d{2}-\d{2}$/.test(String(st.ultimoDia || "")) ? String(st.ultimoDia) : null;
+    const escudos = inteiroNaoNegativo(st.escudos);
+    let efetiva = 0;
+    if (ultimoDia && atual > 0) {
+      const diff = diferencaDiasISO(ultimoDia, dataLocalISO());
+      if (diff <= 1 || (diff === 2 && escudos > 0)) efetiva = atual;
+    }
+    return { atual: efetiva, recorde, ultimoDia, escudos };
+  }
+
+  function escolherStreakMaisRecente(a, b) {
+    const sa = a && typeof a === "object" ? a : null;
+    const sb = b && typeof b === "object" ? b : null;
+    if (!sa) return sb;
+    if (!sb) return sa;
+    const da = String(sa.ultimoDia || "");
+    const db = String(sb.ultimoDia || "");
+    if (da !== db) return da > db ? sa : sb;
+    return (Number(sa.atual) || 0) >= (Number(sb.atual) || 0) ? sa : sb;
+  }
+
+  function calcularMetricasRanking(dados) {
+    const pacote = dados && typeof dados === "object" ? dados : {};
+    const objetivo = pacote.objetivoUnificado && typeof pacote.objetivoUnificado === "object"
+      ? pacote.objetivoUnificado
+      : loadUnifiedState();
+    const progresso = pacote.progresso && typeof pacote.progresso === "object" ? pacote.progresso : {};
+
+    // 1. Banco de questões (mesma regra do Perfil: ignora questões anuladas)
+    let bancoResp = 0;
+    let bancoAcertos = 0;
+    const bancoQuestoes = global.UFSM && global.UFSM.estado && Array.isArray(global.UFSM.estado.bancoQuestoes)
+      ? global.UFSM.estado.bancoQuestoes
+      : null;
+    const bancoStats = objetivo && objetivo.bancoStats ? objetivo.bancoStats : null;
+    if (bancoQuestoes && bancoQuestoes.length > 0) {
+      bancoQuestoes.forEach((q) => {
+        if (!q || String(q.gabarito || "").trim().toUpperCase() === "ANULADA") return;
+        const r = progresso[q.id];
+        if (!r || typeof r !== "object") return;
+        bancoResp++;
+        if (r.correta || r.acertou) bancoAcertos++;
+      });
+    } else if (bancoStats && Number(bancoStats.respondidas) > 0) {
+      bancoResp = inteiroNaoNegativo(bancoStats.respondidas);
+      bancoAcertos = inteiroNaoNegativo(bancoStats.acertos);
+    } else {
+      Object.values(progresso).forEach((r) => {
+        if (!r || typeof r !== "object") return;
+        bancoResp++;
+        if (r.correta || r.acertou) bancoAcertos++;
+      });
+    }
+
+    // 2. Trilhas (questões resolvidas nas unidades das trilhas)
+    let medResp = 0;
+    let medAcertos = 0;
+    const mt = pacote.medtrack && typeof pacote.medtrack === "object" ? pacote.medtrack : null;
+    const medStats = objetivo && objetivo.medtrackStats ? objetivo.medtrackStats : {};
+    if (mt && Array.isArray(mt.historico)) {
+      mt.historico.forEach((h) => {
+        if (h && typeof h.acertos === "number" && typeof h.total === "number" && h.total > 0) {
+          medAcertos += h.acertos;
+          medResp += h.total;
+        }
+      });
+    } else {
+      medResp = inteiroNaoNegativo(medStats.respondidas);
+      medAcertos = inteiroNaoNegativo(medStats.acertos);
+    }
+
+    // 3. Trilhas concluídas (calculado pelo painel de Metas & Trilhas)
+    let trilhas = Number(medStats.trilhasConcluidas);
+    if (!Number.isFinite(trilhas)) {
+      const local = loadUnifiedState().medtrackStats || {};
+      trilhas = Number(local.trilhasConcluidas);
+    }
+
+    // 4. Ofensiva (usa o registro mais recente entre o pacote e este aparelho)
+    let streakLocal = null;
+    try {
+      const bruto = localStorage.getItem(STREAK_KEY);
+      streakLocal = bruto ? JSON.parse(bruto) : null;
+    } catch (e) {}
+    const streakPacote = pacote.gamificacao && pacote.gamificacao.streak ? pacote.gamificacao.streak : null;
+    const ofensiva = calcularOfensivaEfetiva(escolherStreakMaisRecente(streakPacote, streakLocal));
+
+    return {
+      questoes_respondidas: Math.round(bancoResp + medResp),
+      acertos: Math.round(bancoAcertos + medAcertos),
+      trilhas_concluidas: inteiroNaoNegativo(trilhas),
+      ofensiva_atual: ofensiva.atual,
+      ofensiva_recorde: ofensiva.recorde,
+      ofensiva_ultimo_dia: ofensiva.ultimoDia,
+      ofensiva_escudos: ofensiva.escudos
+    };
+  }
+
   global.UFSMCore = {
     UNIFIED_KEY,
     MEDTRACK_KEY,
@@ -1164,6 +1298,9 @@
     analyzeAdmissionChances,
     syncBancoStats,
     syncMedtrackStats,
-    getCombinedStats
+    getCombinedStats,
+    dataLocalISO,
+    calcularOfensivaEfetiva,
+    calcularMetricasRanking
   };
 })(window);

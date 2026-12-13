@@ -2009,6 +2009,8 @@ const DATA_ALVO_VESTIBULAR =
     const porProva = { 1: { acertos: 0, total: 0 }, 2: { acertos: 0, total: 0 }, 3: { acertos: 0, total: 0 } };
     let respondidas = 0, acertos = 0, erros = 0;
     bancoQuestoes.forEach((q) => {
+      // Mesma regra do Perfil: questões anuladas não entram nas estatísticas
+      if (String(q.gabarito || "").trim().toUpperCase() === "ANULADA") return;
       const r = progresso[q.id];
       if (!r) return;
       respondidas++;

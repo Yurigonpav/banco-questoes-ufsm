@@ -39,7 +39,51 @@
       filtroPositivo: null,
       vazio: "Ainda não há estudantes participando do ranking.",
       formatar: (linha) => `${formatarNumero(linha.acertos)} acertos`,
-      detalhe: () => ""
+      detalhe: (linha) => {
+        const resp = Number(linha.questoes_respondidas) || 0;
+        return resp > 0 ? `${formatarNumero(resp)} respondidas` : "";
+      }
+    },
+    trilhas: {
+      id: "trilhas",
+      rotulo: "Trilhas",
+      coluna: "trilhas_concluidas",
+      desempate: "xp_total",
+      filtroPositivo: null,
+      exigeColunasNovas: true,
+      vazio: "Ainda não há estudantes participando do ranking.",
+      formatar: (linha) => {
+        const n = Number(linha.trilhas_concluidas) || 0;
+        return n === 1 ? "1 trilha" : `${formatarNumero(n)} trilhas`;
+      },
+      detalhe: (linha) => ((Number(linha.trilhas_concluidas) || 0) > 0 ? "concluídas" : "")
+    },
+    ofensiva: {
+      id: "ofensiva",
+      rotulo: "Ofensiva",
+      coluna: "ofensiva_atual",
+      desempate: "ofensiva_recorde",
+      filtroPositivo: null,
+      exigeColunasNovas: true,
+      // Só entram ofensivas ainda vivas (estudou ontem/hoje, ou anteontem com escudo)
+      aplicarFiltro: (consulta) => {
+        const ontem = dataLocalISO(-1);
+        const anteontem = dataLocalISO(-2);
+        return consulta
+          .gt("ofensiva_atual", 0)
+          .or(`ofensiva_ultimo_dia.gte.${ontem},and(ofensiva_ultimo_dia.eq.${anteontem},ofensiva_escudos.gt.0)`);
+      },
+      participa: (perfil) => ofensivaViva(perfil) > 0,
+      valorAluno: (perfil) => ofensivaViva(perfil),
+      vazio: "Nenhum estudante com ofensiva ativa no momento. Estude hoje para aparecer aqui!",
+      formatar: (linha) => {
+        const n = ofensivaViva(linha);
+        return n === 1 ? "1 dia" : `${formatarNumero(n)} dias`;
+      },
+      detalhe: (linha) => {
+        const rec = Math.max(Number(linha.ofensiva_recorde) || 0, ofensivaViva(linha));
+        return rec > 0 ? `Recorde: ${formatarNumero(rec)}d` : "";
+      }
     },
     simulados: {
       id: "simulados",
@@ -62,6 +106,24 @@
     }
   };
 
+  const COLUNAS_BASE = [
+    "xp_total",
+    "nivel",
+    "questoes_respondidas",
+    "acertos",
+    "simulados_finalizados",
+    "melhor_nota_simulado"
+  ];
+  const COLUNAS_NOVAS = [
+    "trilhas_concluidas",
+    "ofensiva_atual",
+    "ofensiva_recorde",
+    "ofensiva_ultimo_dia",
+    "ofensiva_escudos"
+  ];
+  // Fica false se a migração SQL das novas colunas ainda não foi executada no Supabase
+  let colunasNovasDisponiveis = true;
+
   let clienteSupabase = null;
   let usuarioAtual = null;
   let perfilRemoto = null;
@@ -73,6 +135,10 @@
   let sincronizandoAgora = false;
   let timerDebounce = null;
   let motivoPendente = "";
+  let avisoPendente = false;
+  let reenviarAposSincronizar = false;
+  let contadorPedidosRanking = 0;
+  let ultimaAssinaturaAutoSync = "";
   let ultimoUsuarioSincronizado = null;
 
   const $ = (id) => document.getElementById(id);
@@ -80,6 +146,44 @@
   /* ---------- Utilitários ---------- */
   function formatarNumero(valor) {
     return (Number(valor) || 0).toLocaleString("pt-BR");
+  }
+
+  function dataLocalISO(offsetDias = 0) {
+    if (window.UFSMCore && typeof window.UFSMCore.dataLocalISO === "function") {
+      return window.UFSMCore.dataLocalISO(offsetDias);
+    }
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDias);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  /** Ofensiva ainda válida hoje, a partir de uma linha da tabela. */
+  function ofensivaViva(linha) {
+    if (!linha) return 0;
+    const streak = {
+      atual: linha.ofensiva_atual,
+      maior: linha.ofensiva_recorde,
+      ultimoDia: linha.ofensiva_ultimo_dia ? String(linha.ofensiva_ultimo_dia).slice(0, 10) : "",
+      escudos: linha.ofensiva_escudos
+    };
+    if (window.UFSMCore && typeof window.UFSMCore.calcularOfensivaEfetiva === "function") {
+      return window.UFSMCore.calcularOfensivaEfetiva(streak).atual;
+    }
+    return Number(linha.ofensiva_atual) || 0;
+  }
+
+  function colunasSelecionaveis() {
+    return colunasNovasDisponiveis ? [...COLUNAS_BASE, ...COLUNAS_NOVAS] : [...COLUNAS_BASE];
+  }
+
+  function erroDeColunaAusente(error) {
+    if (!error) return false;
+    const msg = `${error.code || ""} ${error.message || ""} ${error.details || ""}`.toLowerCase();
+    return (
+      msg.includes("pgrst204") ||
+      msg.includes("42703") ||
+      COLUNAS_NOVAS.some((c) => msg.includes(c))
+    );
   }
 
   function escaparHTML(texto) {
@@ -184,23 +288,33 @@
     );
     const nivel = calcularNivelPorXP(xpTotal);
 
-    const entradas = Object.values((dados && dados.progresso) || {});
-    let questoesRespondidas = 0;
-    let acertos = 0;
-    entradas.forEach((item) => {
-      if (item && typeof item === "object") {
-        questoesRespondidas++;
-        if (item.correta || item.acertou) acertos++;
+    // Acertos gerais (banco + trilhas), trilhas concluídas e ofensiva: mesma fonte do Perfil
+    let metricas = null;
+    if (window.UFSMCore && typeof window.UFSMCore.calcularMetricasRanking === "function") {
+      try {
+        metricas = window.UFSMCore.calcularMetricasRanking(dados);
+      } catch (e) {
+        console.warn("Falha ao calcular métricas do ranking:", e);
       }
-    });
-
-    // Inclui também estatísticas combinadas do UFSMCore se forem maiores
-    if (window.UFSMCore && typeof window.UFSMCore.getCombinedStats === "function") {
-      const comb = window.UFSMCore.getCombinedStats();
-      if (comb) {
-        if (Number(comb.answered) > questoesRespondidas) questoesRespondidas = Number(comb.answered);
-        if (Number(comb.correct) > acertos) acertos = Number(comb.correct);
-      }
+    }
+    if (!metricas) {
+      let resp = 0;
+      let ac = 0;
+      Object.values((dados && dados.progresso) || {}).forEach((item) => {
+        if (item && typeof item === "object") {
+          resp++;
+          if (item.correta || item.acertou) ac++;
+        }
+      });
+      metricas = {
+        questoes_respondidas: resp,
+        acertos: ac,
+        trilhas_concluidas: 0,
+        ofensiva_atual: 0,
+        ofensiva_recorde: 0,
+        ofensiva_ultimo_dia: null,
+        ofensiva_escudos: 0
+      };
     }
 
     const listaSimulados = Array.isArray(dados && dados.simulados) ? dados.simulados : [];
@@ -220,11 +334,60 @@
     return {
       xp_total: xpTotal,
       nivel,
-      questoes_respondidas: questoesRespondidas,
-      acertos,
+      questoes_respondidas: metricas.questoes_respondidas,
+      acertos: metricas.acertos,
       simulados_finalizados: simuladosFinalizados,
-      melhor_nota_simulado: melhorNotaSimulado
+      melhor_nota_simulado: melhorNotaSimulado,
+      trilhas_concluidas: metricas.trilhas_concluidas,
+      ofensiva_atual: metricas.ofensiva_atual,
+      ofensiva_recorde: metricas.ofensiva_recorde,
+      ofensiva_ultimo_dia: metricas.ofensiva_ultimo_dia,
+      ofensiva_escudos: metricas.ofensiva_escudos
     };
+  }
+
+  /** Monta a linha enviada ao Supabase (sem colunas novas se a migração não foi executada). */
+  function montarLinhaProgresso(resumo, extras) {
+    const linha = { ...(extras || {}) };
+    colunasSelecionaveis().forEach((col) => {
+      linha[col] = resumo[col] === undefined ? null : resumo[col];
+    });
+    return linha;
+  }
+
+  function normalizarValorComparacao(col, valor) {
+    if (col === "ofensiva_ultimo_dia") return valor ? String(valor).slice(0, 10) : "";
+    return Number(valor) || 0;
+  }
+
+  /** true se algum número do ranking salvo na nuvem difere do progresso atual. */
+  function resumoDifereDoRemoto(resumo, remoto) {
+    if (!remoto) return true;
+    return colunasSelecionaveis().some(
+      (col) => normalizarValorComparacao(col, resumo[col]) !== normalizarValorComparacao(col, remoto[col])
+    );
+  }
+
+  /** Upsert com recuo automático caso as colunas novas ainda não existam no banco. */
+  async function upsertProgresso(resumo, extras) {
+    let resposta = await clienteSupabase
+      .from(TABELA_PROGRESSO)
+      .upsert(montarLinhaProgresso(resumo, extras), { onConflict: "id" })
+      .select()
+      .single();
+
+    if (resposta.error && colunasNovasDisponiveis && erroDeColunaAusente(resposta.error)) {
+      console.warn(
+        "Colunas de Trilhas/Ofensiva ausentes no Supabase. Execute supabase_ranking_trilhas_ofensiva.sql."
+      );
+      colunasNovasDisponiveis = false;
+      resposta = await clienteSupabase
+        .from(TABELA_PROGRESSO)
+        .upsert(montarLinhaProgresso(resumo, extras), { onConflict: "id" })
+        .select()
+        .single();
+    }
+    return resposta;
   }
 
   function mesclarArraysUnicos(a, b) {
@@ -337,11 +500,18 @@
   async function carregarPerfilRemoto() {
     if (!clienteSupabase || !usuarioAtual) return null;
 
-    const { data, error } = await clienteSupabase
-      .from(TABELA_PROGRESSO)
-      .select("id, apelido, aparece_no_ranking, xp_total, nivel, questoes_respondidas, acertos, simulados_finalizados, melhor_nota_simulado, dados, atualizado_em")
-      .eq("id", usuarioAtual.id)
-      .maybeSingle();
+    const consultar = () =>
+      clienteSupabase
+        .from(TABELA_PROGRESSO)
+        .select(["id", "apelido", "aparece_no_ranking", ...colunasSelecionaveis(), "dados", "atualizado_em"].join(", "))
+        .eq("id", usuarioAtual.id)
+        .maybeSingle();
+
+    let { data, error } = await consultar();
+    if (error && colunasNovasDisponiveis && erroDeColunaAusente(error)) {
+      colunasNovasDisponiveis = false;
+      ({ data, error } = await consultar());
+    }
 
     if (error) {
       console.warn("Erro ao carregar progresso no Supabase:", error.message);
@@ -353,7 +523,12 @@
   }
 
   async function enviarProgressoCompleto(motivo, silencioso = false) {
-    if (!clienteSupabase || !usuarioAtual || sincronizandoAgora) return false;
+    if (!clienteSupabase || !usuarioAtual) return false;
+    if (sincronizandoAgora) {
+      // Já existe um envio em andamento: reenvia ao terminar para não perder progresso
+      reenviarAposSincronizar = true;
+      return false;
+    }
 
     const dadosCompletos = coletarDadosLocaisCompletos();
     const apelidoAtual =
@@ -365,28 +540,17 @@
     if (!apelidoAtual) return false;
 
     sincronizandoAgora = true;
+    let sucesso = false;
     try {
       const resumo = calcularResumoNumerico(dadosCompletos);
       const dadosLimpos = JSON.parse(JSON.stringify(dadosCompletos || {}));
-      const dadosEnvio = {
+      const { data, error } = await upsertProgresso(resumo, {
         id: usuarioAtual.id,
         apelido: apelidoAtual,
         aparece_no_ranking: Boolean(perfilRemoto && perfilRemoto.aparece_no_ranking),
-        xp_total: resumo.xp_total,
-        nivel: resumo.nivel,
-        questoes_respondidas: resumo.questoes_respondidas,
-        acertos: resumo.acertos,
-        simulados_finalizados: resumo.simulados_finalizados,
-        melhor_nota_simulado: resumo.melhor_nota_simulado,
         dados: dadosLimpos,
         atualizado_em: new Date().toISOString()
-      };
-
-      const { data, error } = await clienteSupabase
-        .from(TABELA_PROGRESSO)
-        .upsert(dadosEnvio, { onConflict: "id" })
-        .select()
-        .single();
+      });
 
       if (error) {
         console.warn("Não foi possível sincronizar progresso:", error.message);
@@ -394,27 +558,35 @@
       }
 
       perfilRemoto = data;
+      sucesso = true;
       atualizarContadoresBase();
       if (motivo && !silencioso) {
         mostrarAviso("ok", `Progresso salvo na nuvem (${motivo}).`);
       }
-      if (rankingAberto) {
-        carregarRanking();
-      }
       return true;
     } finally {
       sincronizandoAgora = false;
+      if (reenviarAposSincronizar) {
+        reenviarAposSincronizar = false;
+        agendarSincronizacao("", true);
+      } else if (sucesso && rankingAberto) {
+        carregarRanking();
+      }
     }
   }
 
   function agendarSincronizacao(motivo, silencioso = false) {
     if (!usuarioAtual || !perfilRemoto || !perfilRemoto.apelido) return;
     motivoPendente = motivo || motivoPendente;
+    if (!silencioso && motivo) avisoPendente = true;
     if (timerDebounce) clearTimeout(timerDebounce);
     timerDebounce = setTimeout(() => {
       const mot = motivoPendente;
+      const mostrar = avisoPendente;
       motivoPendente = "";
-      enviarProgressoCompleto(mot, silencioso);
+      avisoPendente = false;
+      timerDebounce = null;
+      enviarProgressoCompleto(mot, !mostrar);
     }, ATRASO_DEBOUNCE_MS);
   }
 
@@ -445,25 +617,13 @@
 
     const resumo = calcularResumoNumerico(dadosCompletos);
     const dadosLimpos = JSON.parse(JSON.stringify(dadosCompletos || {}));
-    const dadosEnvio = {
+    const { data, error } = await upsertProgresso(resumo, {
       id: usuarioAtual.id,
       apelido: apelidoLimpo,
       aparece_no_ranking: Boolean(apareceNoRanking),
-      xp_total: resumo.xp_total,
-      nivel: resumo.nivel,
-      questoes_respondidas: resumo.questoes_respondidas,
-      acertos: resumo.acertos,
-      simulados_finalizados: resumo.simulados_finalizados,
-      melhor_nota_simulado: resumo.melhor_nota_simulado,
       dados: dadosLimpos,
       atualizado_em: new Date().toISOString()
-    };
-
-    const { data, error } = await clienteSupabase
-      .from(TABELA_PROGRESSO)
-      .upsert(dadosEnvio, { onConflict: "id" })
-      .select()
-      .single();
+    });
 
     if (error) {
       console.error("Erro ao salvar perfil no Supabase:", error);
@@ -512,13 +672,7 @@
       atualizarContadoresBase();
       // Se os contadores numéricos no banco estiverem desatualizados (ex: acertos=0 ou simulados_finalizados=0), atualiza agora
       const resumoAtual = calcularResumoNumerico(remotoDados);
-      if (
-        resumoAtual.xp_total !== (Number(perfilRemoto.xp_total) || 0) ||
-        resumoAtual.acertos > (Number(perfilRemoto.acertos) || 0) ||
-        resumoAtual.questoes_respondidas > (Number(perfilRemoto.questoes_respondidas) || 0) ||
-        resumoAtual.simulados_finalizados > (Number(perfilRemoto.simulados_finalizados) || 0) ||
-        resumoAtual.melhor_nota_simulado > (Number(perfilRemoto.melhor_nota_simulado) || 0)
-      ) {
+      if (resumoDifereDoRemoto(resumoAtual, perfilRemoto)) {
         await enviarProgressoCompleto("", true);
       }
       mostrarAviso("ok", "Progresso restaurado da sua conta!");
@@ -741,8 +895,13 @@
     if (abaInfo.filtroPositivo && (Number(perfilRemoto[abaInfo.filtroPositivo]) || 0) <= 0) {
       return null;
     }
+    if (typeof abaInfo.participa === "function" && !abaInfo.participa(perfilRemoto)) {
+      return null;
+    }
 
-    const valorAluno = Number(perfilRemoto[abaInfo.coluna]) || 0;
+    const valorAluno = typeof abaInfo.valorAluno === "function"
+      ? abaInfo.valorAluno(perfilRemoto)
+      : Number(perfilRemoto[abaInfo.coluna]) || 0;
     let consulta = clienteSupabase
       .from(TABELA_PROGRESSO)
       .select("id", { count: "exact", head: true })
@@ -751,6 +910,9 @@
 
     if (abaInfo.filtroPositivo) {
       consulta = consulta.gt(abaInfo.filtroPositivo, 0);
+    }
+    if (typeof abaInfo.aplicarFiltro === "function") {
+      consulta = abaInfo.aplicarFiltro(consulta);
     }
 
     const { count, error } = await consulta;
@@ -838,6 +1000,8 @@
     const corpoTabela = $("ranking-lista-corpo");
     const estadoCarregando = $("ranking-estado");
     const abaInfo = ABAS_RANKING[abaRankingAtiva] || ABAS_RANKING.nivel;
+    const pedido = ++contadorPedidosRanking;
+    const pedidoObsoleto = () => pedido !== contadorPedidosRanking;
 
     if (!clienteSupabase) {
       if (estadoCarregando) {
@@ -854,26 +1018,42 @@
     }
 
     if (usuarioAtual && perfilRemoto && perfilRemoto.apelido && !sincronizandoAgora) {
+      // Garante que o ranking reflita o progresso atual (banco + trilhas) antes de exibir
       const resumoLocal = calcularResumoNumerico(coletarDadosLocaisCompletos());
-      const desatualizado =
-        resumoLocal.xp_total !== (Number(perfilRemoto.xp_total) || 0) ||
-        resumoLocal.acertos !== (Number(perfilRemoto.acertos) || 0) ||
-        resumoLocal.questoes_respondidas !== (Number(perfilRemoto.questoes_respondidas) || 0) ||
-        resumoLocal.simulados_finalizados !== (Number(perfilRemoto.simulados_finalizados) || 0) ||
-        resumoLocal.melhor_nota_simulado !== (Number(perfilRemoto.melhor_nota_simulado) || 0);
-      if (desatualizado) {
+      const assinatura = JSON.stringify(resumoLocal);
+      if (resumoDifereDoRemoto(resumoLocal, perfilRemoto) && assinatura !== ultimaAssinaturaAutoSync) {
+        ultimaAssinaturaAutoSync = assinatura; // evita repetir o mesmo envio em laço
+        if (timerDebounce) {
+          clearTimeout(timerDebounce);
+          timerDebounce = null;
+          motivoPendente = "";
+          avisoPendente = false;
+        }
         const enviou = await enviarProgressoCompleto("", true);
-        if (enviou && rankingAberto) return;
+        if (enviou && rankingAberto) return; // enviarProgressoCompleto recarrega o ranking
       }
+    }
+
+    if (abaInfo.exigeColunasNovas && !colunasNovasDisponiveis) {
+      if (corpoTabela) corpoTabela.innerHTML = "";
+      if (estadoCarregando) {
+        estadoCarregando.textContent = `O ranking de ${abaInfo.rotulo} ainda não está disponível. Tente novamente mais tarde.`;
+        estadoCarregando.classList.remove("oculto");
+      }
+      renderizarBannerUsuario([], null, abaInfo);
+      return;
     }
 
     let consulta = clienteSupabase
       .from(TABELA_PROGRESSO)
-      .select("id, apelido, xp_total, nivel, questoes_respondidas, acertos, simulados_finalizados, melhor_nota_simulado")
+      .select(["id", "apelido", ...colunasSelecionaveis()].join(", "))
       .eq("aparece_no_ranking", true);
 
     if (abaInfo.filtroPositivo) {
       consulta = consulta.gt(abaInfo.filtroPositivo, 0);
+    }
+    if (typeof abaInfo.aplicarFiltro === "function") {
+      consulta = abaInfo.aplicarFiltro(consulta);
     }
 
     const { data, error } = await consulta
@@ -881,7 +1061,14 @@
       .order(abaInfo.desempate, { ascending: false })
       .limit(LIMITE_RANKING);
 
+    if (pedidoObsoleto()) return;
+
     if (error) {
+      if (colunasNovasDisponiveis && erroDeColunaAusente(error)) {
+        colunasNovasDisponiveis = false;
+        carregarRanking();
+        return;
+      }
       if (estadoCarregando) {
         estadoCarregando.textContent = "Não foi possível carregar o ranking agora. Tente novamente em instantes.";
         estadoCarregando.classList.remove("oculto");
@@ -893,6 +1080,7 @@
 
     const lista = Array.isArray(data) ? data : [];
     const posicaoExata = await buscarPosicaoAluno(abaInfo);
+    if (pedidoObsoleto()) return;
     renderizarBannerUsuario(lista, posicaoExata, abaInfo);
 
     if (!corpoTabela) return;
@@ -935,6 +1123,15 @@
   }
 
   /* ---------- Gatilhos de Sincronização (com debounce) ---------- */
+  function progressoLocalMudou() {
+    if (!usuarioAtual || !perfilRemoto || !perfilRemoto.apelido) return false;
+    try {
+      return resumoDifereDoRemoto(calcularResumoNumerico(coletarDadosLocaisCompletos()), perfilRemoto);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function registrarEventosSincronizacao() {
     atualizarContadoresBase();
 
@@ -959,11 +1156,14 @@
           return;
         }
 
+        // Toda resposta atualiza o ranking (silenciosamente, com debounce)
         questoesNoBlocoAtual++;
         if (questoesNoBlocoAtual >= TAMANHO_BLOCO) {
           questoesNoBlocoAtual = 0;
           agendarSincronizacao("bloco de questões");
+          return;
         }
+        agendarSincronizacao("", true);
       }, 300);
     });
 
@@ -982,7 +1182,28 @@
       }, 350);
     });
 
-    // 4. Ao editar "Nome do estudante" na aba Perfil: atualiza apelido no banco
+    // 4. Progresso feito nas Trilhas em outra aba (Metas & Trilhas) ou ofensiva atualizada
+    window.addEventListener("storage", (ev) => {
+      const chavesObservadas = [
+        "medtrack_ufsm_2027_v1",
+        "banco_ufsm_streak_v1",
+        window.UFSMCore ? window.UFSMCore.UNIFIED_KEY : "ufsm_unified_state_v1"
+      ];
+      if (!ev.key || !chavesObservadas.includes(ev.key)) return;
+      if (progressoLocalMudou()) agendarSincronizacao("", true);
+    });
+
+    // 5. Ao voltar para esta aba do navegador: recarrega o progresso e o ranking
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible" || !usuarioAtual) return;
+      if (rankingAberto) {
+        carregarRanking();
+      } else if (progressoLocalMudou()) {
+        agendarSincronizacao("", true);
+      }
+    });
+
+    // 6. Ao editar "Nome do estudante" na aba Perfil: atualiza apelido no banco
     document.addEventListener("ufsm:perfil-atualizado", (ev) => {
       if (!usuarioAtual) return;
       const novoNome = ev && ev.detail && ev.detail.nome ? String(ev.detail.nome).trim() : "";
