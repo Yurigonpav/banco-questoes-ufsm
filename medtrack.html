@@ -404,7 +404,7 @@ tr:hover td { background: rgba(255,255,255,0.02); }
   .topbar { padding: 10px 14px; }
 }
 </style>
-<link rel="stylesheet" href="ufsm_theme.css?v=20261214">
+<link rel="stylesheet" href="ufsm_theme.css?v=20261214b">
 <link rel="stylesheet" href="responsivo_mobile.css">
 <link rel="stylesheet" href="desktop_layout.css?v=20261211e">
 </head>
@@ -3598,24 +3598,30 @@ window.MEDTRACK = {
 
 function sincronizarBotaoTemaMedtrack() {
   const tema = document.documentElement.getAttribute("data-theme") || "light";
-  const escuro = tema === "dark";
+  const mapa = {
+    light: { icone: "☀", rotulo: "Claro" },
+    sepia: { icone: "📖", rotulo: "Sépia" },
+    dark: { icone: "☾", rotulo: "Escuro" }
+  };
+  const info = mapa[tema] || mapa.light;
   const icone = document.getElementById("icone-tema");
   const rotulo = document.getElementById("rotulo-tema");
   const btn = document.getElementById("btn-alternar-tema");
-  if (icone) icone.textContent = escuro ? "☀" : "☾";
-  if (rotulo) rotulo.textContent = escuro ? "Claro" : "Escuro";
+  if (icone) icone.textContent = info.icone;
+  if (rotulo) rotulo.textContent = info.rotulo;
   if (btn) {
-    const txt = escuro ? "Mudar para tema claro" : "Mudar para tema escuro";
+    const txt = "Tema atual: " + info.rotulo + " (atalho: T)";
     btn.setAttribute("aria-label", txt);
     btn.setAttribute("title", txt);
   }
 }
 
 function alternarTemaMedtrack() {
+  const ordem = ["light", "sepia", "dark"];
   const atual = document.documentElement.getAttribute("data-theme") || "light";
-  const novo = atual === "dark" ? "light" : "dark";
+  const novo = ordem[(ordem.indexOf(atual) + 1) % ordem.length];
   document.documentElement.setAttribute("data-theme", novo);
-  document.documentElement.style.colorScheme = novo;
+  document.documentElement.style.colorScheme = novo === "dark" ? "dark" : "light";
   try {
     localStorage.setItem("ufsm_tema_v1", novo);
   } catch (e) {}
@@ -3627,9 +3633,9 @@ window.addEventListener("storage", (ev) => {
     STATE = loadState();
     renderApp();
   }
-  if (ev.key === "ufsm_tema_v1" && (ev.newValue === "dark" || ev.newValue === "light")) {
+  if (ev.key === "ufsm_tema_v1" && (ev.newValue === "dark" || ev.newValue === "light" || ev.newValue === "sepia")) {
     document.documentElement.setAttribute("data-theme", ev.newValue);
-    document.documentElement.style.colorScheme = ev.newValue;
+    document.documentElement.style.colorScheme = ev.newValue === "dark" ? "dark" : "light";
     sincronizarBotaoTemaMedtrack();
   }
 });
@@ -3801,6 +3807,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 })();
 </script>
-<script src="tema_aparencia.js?v=20261214"></script>
+<script src="tema_aparencia.js?v=20261214b"></script>
 </body>
 </html>

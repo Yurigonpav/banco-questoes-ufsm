@@ -28,17 +28,18 @@
   gap: 10px;
   padding: 11px 16px;
   border-radius: 10px;
-  border: 1px solid var(--border, #cbd5e1);
-  background: #ffffff;
-  color: #1f2937;
+  border: 1px solid var(--border-hi, #cbd5e1);
+  background: var(--surface-soft, #f7f9fc);
+  color: var(--text-0, #1f2937);
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-google-supabase:hover {
-  background: #f8fafc;
+  background: var(--surface, #ffffff);
+  border-color: var(--primary, #1b3b6f);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
@@ -270,9 +271,9 @@
   width: 100%;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border, #cbd5e1);
-  background: var(--bg, #ffffff);
-  color: var(--text, #1e293b);
+  border: 1px solid var(--border-hi, #bcc8da);
+  background: var(--surface-soft, #f7f9fc);
+  color: var(--text-0, #141e30);
   font-size: 0.95rem;
   box-sizing: border-box;
 }
@@ -289,7 +290,7 @@
   border: 1px solid var(--border, #d8dee6);
   background: var(--surface, #ffffff);
   font-size: 0.88rem;
-  color: var(--muted, #475569);
+  color: var(--text-1, #475569);
 }
 
 .supa-checkbox-linha {
@@ -299,6 +300,8 @@
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--border, #d8dee6);
+  background: var(--surface-soft, #f7f9fc);
+  color: var(--text-0, #141e30);
   cursor: pointer;
 }
 

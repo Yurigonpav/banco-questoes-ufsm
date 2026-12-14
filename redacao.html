@@ -15,45 +15,63 @@
     } catch {}
   </script>
   <style>
-    :root {
+    :root,
+    :root[data-theme="light"] {
       color-scheme: light;
-      --fundo: #f5f7fb;
-      --cartao: #fff;
-      --texto: #172033;
-      --suave: #64748b;
-      --borda: #d7deea;
-      --destaque: #5b4bdb;
-      --destaque-hover: #4939c6;
-      --ok: #087f5b;
-      --alerta: #b45309;
-      --erro: #be123c;
+      --fundo: #F1F4F9;
+      --cartao: #FFFFFF;
+      --campo: #F7F9FC;
+      --texto: #141E30;
+      --suave: #5E6E87;
+      --borda: #D8E0EC;
+      --destaque: #1B3B6F;
+      --destaque-hover: #12294F;
+      --ok: #116342;
+      --alerta: #8A5007;
+      --erro: #A81E27;
+    }
+    :root[data-theme="sepia"] {
+      color-scheme: light;
+      --fundo: #DFD5C3;
+      --cartao: #EAE1D0;
+      --campo: #E2D7C3;
+      --texto: #2A2118;
+      --suave: #6E5D4B;
+      --borda: #C7B99F;
+      --destaque: #5B3A1E;
+      --destaque-hover: #422914;
+      --ok: #225E3B;
+      --alerta: #7C4A0C;
+      --erro: #962828;
     }
     :root[data-theme="dark"] {
       color-scheme: dark;
-      --fundo: #0c1220;
-      --cartao: #151e30;
-      --texto: #e8edf7;
-      --suave: #a0aec0;
-      --borda: #2b3850;
-      --destaque: #a79bff;
-      --destaque-hover: #b8afff;
-      --ok: #34d399;
-      --alerta: #fbbf24;
-      --erro: #fb7185;
+      --fundo: #131A26;
+      --cartao: #1B2434;
+      --campo: #212C3F;
+      --texto: #E6ECF5;
+      --suave: #AAB9CD;
+      --borda: #2C3A52;
+      --destaque: #528BFF;
+      --destaque-hover: #6E9EFF;
+      --ok: #5CE0AF;
+      --alerta: #F7CA82;
+      --erro: #FDA4A9;
     }
     @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]):not([data-theme="dark"]) {
+      :root:not([data-theme="light"]):not([data-theme="sepia"]):not([data-theme="dark"]) {
         color-scheme: dark;
-        --fundo: #0c1220;
-        --cartao: #151e30;
-        --texto: #e8edf7;
-        --suave: #a0aec0;
-        --borda: #2b3850;
-        --destaque: #a79bff;
-        --destaque-hover: #b8afff;
-        --ok: #34d399;
-        --alerta: #fbbf24;
-        --erro: #fb7185;
+        --fundo: #131A26;
+        --cartao: #1B2434;
+        --campo: #212C3F;
+        --texto: #E6ECF5;
+        --suave: #AAB9CD;
+        --borda: #2C3A52;
+        --destaque: #528BFF;
+        --destaque-hover: #6E9EFF;
+        --ok: #5CE0AF;
+        --alerta: #F7CA82;
+        --erro: #FDA4A9;
       }
     }
     * { box-sizing: border-box; }
@@ -75,7 +93,7 @@
     label { display: block; font-size: .86rem; font-weight: 650; margin: 0 0 5px; }
     input:not([type="checkbox"]), select, textarea {
       width: 100%; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 9px;
-      background: var(--fundo); color: var(--texto); font: inherit;
+      background: var(--campo, var(--fundo)); color: var(--texto); font: inherit;
     }
     textarea { min-height: 400px; resize: vertical; line-height: 1.6; }
     input[type="checkbox"] { width: auto; margin: 0 8px 0 0; accent-color: var(--destaque); }
@@ -103,6 +121,9 @@
     .proposta-paginas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 12px; margin-top: 12px; }
     figure { margin: 0; }
     figure img { display: block; width: 100%; height: auto; border: 1px solid var(--borda); border-radius: 8px; }
+    :root[data-theme="light"] figure img,
+    :root[data-theme="sepia"] figure img { mix-blend-mode: multiply; }
+    :root[data-theme="dark"] figure img { filter: brightness(0.86) contrast(1.04); }
     figcaption { margin-top: 5px; color: var(--suave); font-size: .8rem; }
     .timer { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
     .timer strong { display: block; font-size: 1.65rem; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
@@ -304,9 +325,9 @@
     }
 
     function aplicarTema(tema, salvar) {
-      const novoTema = tema === "dark" ? "dark" : "light";
+      const novoTema = (tema === "dark" || tema === "sepia" || tema === "light") ? tema : "light";
       document.documentElement.setAttribute("data-theme", novoTema);
-      document.documentElement.style.colorScheme = novoTema;
+      document.documentElement.style.colorScheme = novoTema === "dark" ? "dark" : "light";
       if (salvar) {
         try {
           localStorage.setItem(CHAVE_TEMA, novoTema);
@@ -319,7 +340,7 @@
     function carregarTema() {
       try {
         const tema = localStorage.getItem(CHAVE_TEMA);
-        if (tema === "light" || tema === "dark") {
+        if (tema === "light" || tema === "sepia" || tema === "dark") {
           aplicarTema(tema, false);
           return;
         }
@@ -548,8 +569,9 @@ ${el.texto.value.trim()}`;
     }
 
     document.getElementById("botaoTema").addEventListener("click", () => {
+      const ordem = ["light", "sepia", "dark"];
       const atual = document.documentElement.getAttribute("data-theme") || "light";
-      aplicarTema(atual === "dark" ? "light" : "dark", true);
+      aplicarTema(ordem[(ordem.indexOf(atual) + 1) % ordem.length], true);
     });
     window.addEventListener("storage", (evento) => {
       if (evento.key === CHAVE_TEMA) carregarTema();
@@ -590,6 +612,6 @@ ${el.texto.value.trim()}`;
       document.getElementById("avisoModo").textContent = "Modo simulado só de redação · cronometre sua produção sem afetar o simulado da outra aba.";
     }
   </script>
-  <script src="tema_aparencia.js?v=20261214"></script>
+  <script src="tema_aparencia.js?v=20261214b"></script>
 </body>
 </html>

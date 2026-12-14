@@ -18,6 +18,8 @@
       var salvo = localStorage.getItem(STORAGE_KEY);
       if (temaValido(salvo)) return salvo;
     } catch (e) {}
+    var attr = document.documentElement.getAttribute("data-theme");
+    if (temaValido(attr)) return attr;
     var prefereEscuro =
       window.matchMedia &&
       window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -58,16 +60,27 @@
         "Alternar tema de aparência. Atual: " + info.rotulo
       );
     }
+
+    var btnRedacao = document.getElementById("botaoTema");
+    if (btnRedacao) {
+      btnRedacao.textContent = info.icone + " Tema: " + info.rotulo;
+      btnRedacao.setAttribute(
+        "title",
+        "Tema atual: " + info.rotulo + " (atalho: T)"
+      );
+    }
   }
 
-  function aplicarTema(tema) {
+  function aplicarTema(tema, salvar) {
     var escolhido = temaValido(tema) ? tema : "light";
     document.documentElement.setAttribute("data-theme", escolhido);
     document.documentElement.style.colorScheme =
       escolhido === "dark" ? "dark" : "light";
-    try {
-      localStorage.setItem(STORAGE_KEY, escolhido);
-    } catch (e) {}
+    if (salvar !== false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, escolhido);
+      } catch (e) {}
+    }
     atualizarBotoes(escolhido);
     return escolhido;
   }
@@ -94,7 +107,7 @@
     var atual = document.documentElement.getAttribute("data-theme");
     var idx = TEMAS.indexOf(atual);
     var proximo = TEMAS[(idx + 1) % TEMAS.length];
-    aplicarTema(proximo);
+    aplicarTema(proximo, true);
     if (exibirToast) mostrarToastTema(proximo);
     return proximo;
   }
@@ -106,7 +119,7 @@
   }
 
   function vincularBotoes() {
-    var ids = ["btn-alternar-tema", "btn-menu-tema"];
+    var ids = ["btn-alternar-tema", "btn-menu-tema", "botaoTema"];
     for (var i = 0; i < ids.length; i++) {
       var el = document.getElementById(ids[i]);
       if (el && !el.dataset.temaCicloVinculado) {
@@ -134,8 +147,14 @@
     ciclarTema(true);
   });
 
+  window.addEventListener("storage", function (ev) {
+    if (ev.key === STORAGE_KEY && temaValido(ev.newValue)) {
+      aplicarTema(ev.newValue, false);
+    }
+  });
+
   function iniciar() {
-    aplicarTema(obterTemaInicial());
+    aplicarTema(obterTemaInicial(), true);
     vincularBotoes();
   }
 

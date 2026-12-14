@@ -3,41 +3,29 @@
    Carregado por último para unificar Desktop, Tablet e Mobile sem quebrar JS.
    ========================================================================== */
 
-:root {
-  --rd-bg: #f6f7f9;
-  --rd-surface: #ffffff;
-  --rd-surface-subtle: #f1f4f8;
-  --rd-border: #e2e8f0;
-  --rd-border-soft: #edf1f5;
-  --rd-text: #0f172a;
-  --rd-text-secondary: #475569;
-  --rd-text-muted: #64748b;
-  --rd-primary: #1e40af;
-  --rd-primary-hover: #1d4ed8;
-  --rd-primary-soft: rgba(30, 64, 175, 0.08);
-  --rd-gold: #b45309;
-  --rd-gold-soft: rgba(180, 83, 9, 0.08);
+:root,
+[data-theme="light"],
+[data-theme="sepia"],
+[data-theme="dark"] {
+  --rd-bg: var(--bg-app, #F1F4F9);
+  --rd-surface: var(--surface, #FFFFFF);
+  --rd-surface-subtle: var(--surface-soft, #F7F9FC);
+  --rd-border: var(--border, #D8E0EC);
+  --rd-border-soft: var(--surface-subtle, #EBF0F7);
+  --rd-text: var(--text-0, #141E30);
+  --rd-text-secondary: var(--text-1, #3B4A63);
+  --rd-text-muted: var(--text-2, #5E6E87);
+  --rd-primary: var(--primary, #1B3B6F);
+  --rd-primary-hover: var(--primary-hover, #12294F);
+  --rd-primary-soft: var(--primary-soft, rgba(27, 59, 111, 0.08));
+  --rd-gold: var(--cor-aviso, #8A5007);
+  --rd-gold-soft: var(--cor-aviso-fundo, #FEF8EE);
   --rd-radius: 10px;
   --rd-radius-sm: 8px;
 }
 
-[data-theme="dark"] {
-  --rd-bg: #0b111b;
-  --rd-surface: #121a27;
-  --rd-surface-subtle: #182233;
-  --rd-border: #243044;
-  --rd-border-soft: #1c2638;
-  --rd-text: #f1f5f9;
-  --rd-text-secondary: #cbd5e1;
-  --rd-text-muted: #94a3b8;
-  --rd-primary: #3b82f6;
-  --rd-primary-hover: #60a5fa;
-  --rd-primary-soft: rgba(59, 130, 246, 0.14);
-  --rd-gold: #f59e0b;
-  --rd-gold-soft: rgba(245, 158, 11, 0.14);
-}
-
 /* ---------- 1. Base limpa e tipografia ---------- */
+html,
 body {
   background-color: var(--rd-bg) !important;
   color: var(--rd-text);
@@ -55,7 +43,7 @@ body {
   background: var(--rd-surface) !important;
   border: 1px solid var(--rd-border) !important;
   border-radius: var(--rd-radius) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  box-shadow: var(--sombra, 0 1px 2px rgba(15, 23, 42, 0.04)) !important;
 }
 
 /* Alinhamento à esquerda em textos de estudo para leitura confortável */
