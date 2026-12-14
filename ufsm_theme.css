@@ -23,13 +23,13 @@
   --fonte-texto: var(--font-sans);
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Superfícies — Papel frio técnico e calmo */
-  --bg-app: #F1F4F9;
-  --surface: #FFFFFF;
-  --surface-soft: #F7F9FC;
-  --surface-subtle: #EBF0F7;
-  --border: #D8E0EC;
-  --border-hi: #BCC8DA;
+  /* Superfícies — Papel Algodão confortável (sem branco puro agressivo) */
+  --bg-app: #ECEAE3;
+  --surface: #F6F4EF;
+  --surface-soft: #E5E2DA;
+  --surface-subtle: #DDD9CF;
+  --border: #D2CEC3;
+  --border-hi: #B8B3A6;
 
   /* Mapeamento unificado para medtrack.html */
   --bg-0: var(--bg-app);
@@ -41,10 +41,10 @@
   --shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 
   /* Textos */
-  --text-0: #141E30;
-  --text-1: #3B4A63;
-  --text-2: #5E6E87;
-  --text-3: #8494AB;
+  --text-0: #1D2228;
+  --text-1: #434B54;
+  --text-2: #636C76;
+  --text-3: #828B95;
   /* Aliases usados pelos componentes de ranking e conta. */
   --text: var(--text-0);
   --muted: var(--text-2);
@@ -55,7 +55,7 @@
   --primary-hover: #12294F;
   --primary-soft: rgba(27, 59, 111, 0.08);
   --primary-border: rgba(27, 59, 111, 0.28);
-  --header-bg: #132A4E;
+  --header-bg: #152946;
 
   --accent: #1B3B6F;
   --accent-dim: rgba(27, 59, 111, 0.08);
@@ -106,10 +106,10 @@
   --marinho: var(--primary);
 
   /* Moldura de folha de papel para recortes de prova */
-  --papel-moldura-bg: #F8FAFD;
-  --papel-moldura-borda: #D0DAE8;
-  --papel-moldura-texto: #475569;
-  --papel-img-filtro: none;
+  --papel-moldura-bg: #F6F4EF;
+  --papel-moldura-borda: #C7C2B6;
+  --papel-moldura-texto: #434B54;
+  --papel-img-filtro: contrast(1.02);
 
   --sombra: 0 1px 3px rgba(15, 23, 42, 0.05);
   --sombra-forte: 0 12px 32px rgba(15, 23, 42, 0.14);
@@ -201,10 +201,10 @@
   --marinho: var(--primary);
 
   /* Moldura clara ("folha de papel sobre a mesa") para não ofuscar nem inverter cores */
-  --papel-moldura-bg: #E5EAF2;
+  --papel-moldura-bg: #BAC3D1;
   --papel-moldura-borda: #465875;
   --papel-moldura-texto: #2D3B4E;
-  --papel-img-filtro: brightness(0.95) contrast(1.01);
+  --papel-img-filtro: brightness(0.86) contrast(1.04);
 
   --sombra: 0 2px 8px rgba(5, 10, 18, 0.35);
   --sombra-forte: 0 14px 36px rgba(0, 0, 0, 0.55);
@@ -3232,4 +3232,67 @@ input[type="number"]:focus {
 #btn-abrir-caderno-pos-simulado:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* ==========================================================================
+   TEMA SÉPIA — Leitura editorial quente e confortável
+   ========================================================================== */
+[data-theme="sepia"] {
+  --bg-app: #DFD5C3;
+  --surface: #EAE1D0;
+  --surface-soft: #D6CBB7;
+  --surface-subtle: #CCC0AA;
+  --border: #C0B39C;
+  --border-hi: #A69880;
+  --bg-0: var(--bg-app);
+  --bg-1: var(--surface);
+  --bg-2: var(--surface-soft);
+  --bg-3: var(--surface-subtle);
+  --text-0: #2A2118;
+  --text-1: #524334;
+  --text-2: #73614F;
+  --text-3: #8E7B68;
+  --text: var(--text-0);
+  --muted: var(--text-2);
+  --surface-alt: var(--surface-soft);
+  --primary: #5C3A1E;
+  --primary-hover: #422914;
+  --primary-soft: rgba(92, 58, 30, 0.11);
+  --primary-border: rgba(92, 58, 30, 0.30);
+  --header-bg: #2B2016;
+  --accent: #5C3A1E;
+  --accent-dim: rgba(92, 58, 30, 0.11);
+  --cor-fundo: var(--bg-app);
+  --cor-superficie: var(--surface);
+  --cor-superficie-suave: var(--surface-soft);
+  --cor-borda: var(--border);
+  --cor-borda-forte: var(--border-hi);
+  --cor-texto: var(--text-0);
+  --cor-texto-secundario: var(--text-1);
+  --cor-texto-suave: var(--text-2);
+  --cor-primaria: var(--primary);
+  --cor-primaria-hover: var(--primary-hover);
+  --cor-primaria-clara: var(--primary-soft);
+  --marinho: var(--primary);
+  --papel-moldura-bg: #EAE1D0;
+  --papel-moldura-borda: #B5A78E;
+  --papel-moldura-texto: #524334;
+  --papel-img-filtro: sepia(0.08) contrast(1.02);
+}
+
+/* Fusão tonal das imagens de prova nos modos claros (fundo branco assume a cor da página) */
+[data-theme="light"] .figura-questao img,
+[data-theme="light"] .texto-base-corpo img,
+[data-theme="light"] .galeria-imagens img,
+[data-theme="light"] .tabela-periodica-corpo img,
+[data-theme="light"] #modal-img-alvo,
+[data-theme="sepia"] .figura-questao img,
+[data-theme="sepia"] .texto-base-corpo img,
+[data-theme="sepia"] .galeria-imagens img,
+[data-theme="sepia"] .tabela-periodica-corpo img,
+[data-theme="sepia"] #modal-img-alvo {
+  mix-blend-mode: multiply;
+  background-color: transparent !important;
+  border-color: transparent;
+  padding: 0;
 }

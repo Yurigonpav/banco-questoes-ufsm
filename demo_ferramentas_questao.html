@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demonstração – Ferramentas da questão</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f3f4f6; margin: 0; padding: 24px; color: #1f2937; }
+    .pagina { max-width: 760px; margin: 0 auto; }
+    .caixa-questao { background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 16px; }
+    .caixa-questao img { display: block; max-width: 100%; height: auto; cursor: zoom-in; }
+    .legenda { text-align: center; font-size: 12px; color: #4b5563; margin: 10px 0 0; }
+    .alternativas { display: grid; gap: 10px; margin-top: 24px; }
+    .alternativa {
+      display: flex; align-items: center; gap: 12px; width: 100%;
+      padding: 14px 16px; border-radius: 10px; border: 1px solid #d1d5db;
+      background: #fff; font: inherit; text-align: left; cursor: pointer;
+    }
+    .alternativa.selecionada { border-color: #14305f; box-shadow: 0 0 0 1px #14305f; }
+    .letra {
+      width: 30px; height: 30px; border-radius: 50%; border: 1px solid #9ca3af;
+      display: grid; place-items: center; font-weight: 700; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="pagina">
+    <h1>Demonstração</h1>
+
+    <div class="caixa-questao" id="caixa-questao">
+      <!-- A questão é uma imagem, como no banco de questões -->
+      <img id="imagem-questao" alt="Enunciado da questão" src="">
+      <p class="legenda">Clique na imagem para ampliar.</p>
+    </div>
+
+    <div class="alternativas" id="alternativas"></div>
+  </main>
+
+  <script src="ferramentas_questao.js"></script>
+  <script>
+    // Imagem de exemplo (SVG) simulando o recorte de uma questão
+    const svgQuestao = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360">
+        <rect width="900" height="360" fill="#ffffff"/>
+        <g font-family="Arial, sans-serif" font-size="26" fill="#1f2937">
+          <text x="30" y="55">Em relação à fórmula estrutural da dopamina, é INCORRETO afirmar que</text>
+          <text x="30" y="120">a) possui fórmula molecular C8H11NO2 e nomenclatura 3,4-dihidroxi-feniletanamina.</text>
+          <text x="30" y="170">b) apresenta as funções orgânicas fenol e amina primária.</text>
+          <text x="30" y="220">c) apresenta caráter básico pela presença do grupo amino.</text>
+          <text x="30" y="270">d) é solúvel em água e forma ligações de hidrogênio intermolecular.</text>
+          <text x="30" y="320">e) apresenta uma cadeia carbônica heterogênea e mista.</text>
+        </g>
+      </svg>`;
+    document.getElementById('imagem-questao').src =
+      'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgQuestao);
+
+    // Alternativas de exemplo
+    const listaAlternativas = document.getElementById('alternativas');
+    ['A', 'B', 'C', 'D', 'E'].forEach(function (letra) {
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'alternativa';
+      botao.innerHTML = '<span class="letra">' + letra + '</span><span>Alternativa ' + letra + '</span>';
+      botao.addEventListener('click', function () {
+        listaAlternativas.querySelectorAll('.alternativa').forEach(function (outra) {
+          outra.classList.remove('selecionada');
+        });
+        botao.classList.add('selecionada');
+      });
+      listaAlternativas.appendChild(botao);
+    });
+
+    // Ativa as ferramentas para esta questão
+    FerramentasQuestao.montar({
+      idQuestao: 'demo-questao-1',
+      elementoImagem: document.getElementById('imagem-questao'),
+      elementosAlternativas: listaAlternativas.querySelectorAll('.alternativa')
+    });
+  </script>
+</body>
+</html>

@@ -7,10 +7,11 @@
   <title>Escrever e corrigir redação | UFSM</title>
   <script>
     try {
-      const temaSalvo = localStorage.getItem("ufsm_tema_v1");
-      if (temaSalvo === "light" || temaSalvo === "dark") {
-        document.documentElement.setAttribute("data-theme", temaSalvo);
-      }
+      const salvo = localStorage.getItem("ufsm_tema_v1");
+      const prefereEscuro = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const tema = (salvo === "dark" || salvo === "light" || salvo === "sepia") ? salvo : (prefereEscuro ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", tema);
+      document.documentElement.style.colorScheme = (tema === "dark" ? "dark" : "light");
     } catch {}
   </script>
   <style>
@@ -589,5 +590,6 @@ ${el.texto.value.trim()}`;
       document.getElementById("avisoModo").textContent = "Modo simulado só de redação · cronometre sua produção sem afetar o simulado da outra aba.";
     }
   </script>
+  <script src="tema_aparencia.js?v=20261214"></script>
 </body>
 </html>
