@@ -3,10 +3,44 @@
 
   var STORAGE_KEY = "ufsm_tema_v1";
   var TEMAS = ["light", "sepia", "dark"];
+  var SVG_ATTRS =
+    'xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" ' +
+    'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true" style="display:block;flex-shrink:0"';
+
   var METADADOS = {
-    light: { icone: "☀", rotulo: "Claro" },
-    sepia: { icone: "📖", rotulo: "Sépia" },
-    dark: { icone: "☾", rotulo: "Escuro" }
+    light: {
+      svg:
+        "<svg " +
+        SVG_ATTRS +
+        ">" +
+        '<circle cx="12" cy="12" r="4"/>' +
+        '<path d="M12 2v2"/><path d="M12 20v2"/>' +
+        '<path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/>' +
+        '<path d="M2 12h2"/><path d="M20 12h2"/>' +
+        '<path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>' +
+        "</svg>",
+      rotulo: "Claro"
+    },
+    sepia: {
+      svg:
+        "<svg " +
+        SVG_ATTRS +
+        ">" +
+        '<path d="M12 7v14"/>' +
+        '<path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>' +
+        "</svg>",
+      rotulo: "Sépia"
+    },
+    dark: {
+      svg:
+        "<svg " +
+        SVG_ATTRS +
+        ">" +
+        '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>' +
+        "</svg>",
+      rotulo: "Escuro"
+    }
   };
 
   function temaValido(valor) {
@@ -32,7 +66,7 @@
     var iconeEl = document.getElementById("icone-tema");
     var rotuloEl = document.getElementById("rotulo-tema");
     var btnDesktop = document.getElementById("btn-alternar-tema");
-    if (iconeEl) iconeEl.textContent = info.icone;
+    if (iconeEl) iconeEl.innerHTML = info.svg;
     if (rotuloEl) rotuloEl.textContent = info.rotulo;
     if (btnDesktop) {
       btnDesktop.setAttribute(
@@ -47,14 +81,12 @@
 
     var btnMobile = document.getElementById("btn-menu-tema");
     if (btnMobile) {
-      var iconeMobile = btnMobile.querySelector(".icone-tema, [data-icone-tema]");
-      var rotuloMobile = btnMobile.querySelector(".rotulo-tema, [data-rotulo-tema]");
-      if (iconeMobile && rotuloMobile) {
-        iconeMobile.textContent = info.icone;
-        rotuloMobile.textContent = info.rotulo;
-      } else {
-        btnMobile.textContent = info.icone + " Tema: " + info.rotulo;
-      }
+      btnMobile.innerHTML =
+        '<span class="icone-tema" aria-hidden="true" style="display:inline-flex;align-items:center;margin-right:8px">' +
+        info.svg +
+        '</span><span class="rotulo-tema">Tema: ' +
+        info.rotulo +
+        "</span>";
       btnMobile.setAttribute(
         "aria-label",
         "Alternar tema de aparência. Atual: " + info.rotulo
@@ -63,7 +95,7 @@
 
     var btnRedacao = document.getElementById("botaoTema");
     if (btnRedacao) {
-      btnRedacao.textContent = info.icone + " Tema: " + info.rotulo;
+      btnRedacao.innerHTML = info.svg + "<span>Tema: " + info.rotulo + "</span>";
       btnRedacao.setAttribute(
         "title",
         "Tema atual: " + info.rotulo + " (atalho: T)"
@@ -92,7 +124,10 @@
     var toast = document.createElement("div");
     toast.className = "toast toast-info";
     toast.setAttribute("role", "status");
-    toast.textContent = info.icone + " Tema: " + info.rotulo;
+    toast.style.display = "inline-flex";
+    toast.style.alignItems = "center";
+    toast.style.gap = "8px";
+    toast.innerHTML = info.svg + "<span>Tema: " + info.rotulo + "</span>";
     stack.appendChild(toast);
     window.setTimeout(function () {
       toast.style.opacity = "0";
