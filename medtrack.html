@@ -449,7 +449,6 @@ tr:hover td { background: rgba(255,255,255,0.02); }
       </div>
     </div>
     <nav class="nav-list" id="navList"></nav>
-    <div class="sidebar-footer" id="sidebarFooter"></div>
   </aside>
 
   <div class="main-wrap">
@@ -1481,8 +1480,6 @@ function launchSkillTraining(code) {
 
 function renderSidebar() {
   const m = computeGlobalMetrics();
-  const tel = computeApprovalTelemetry();
-  const g = tel.g;
   const nav = document.getElementById("navList");
   nav.innerHTML = NAV_ITEMS.map(item => {
     let badge = "";
@@ -1490,20 +1487,6 @@ function renderSidebar() {
     if (item.id === "trilhas") badge = `<span class="nav-badge">${m.dominadas + m.concluidas}/${m.totalUnits}</span>`;
     return `<button class="nav-item ${CURRENT_TAB === item.id ? "active" : ""}" onclick="navigate('${item.id}')">${item.icon}<span>${item.label}</span>${badge}</button>`;
   }).join("");
-
-  const fmt = window.UFSMCore ? window.UFSMCore.fmtPt : (n, d = 1) => Number(n).toFixed(d).replace(".", ",");
-  const pct = Math.min(100, Math.round((tel.notaFinalAtual / Math.max(1, g.notaFinalAlvo)) * 100));
-  document.getElementById("sidebarFooter").innerHTML = `
-    <div class="goal-mini">
-      <span>Meta ${esc(g.cota.id)} (${g.perfilMeta === "minimo" ? "Corte" : g.perfilMeta === "personalizada" ? "Custom" : "Média"})</span>
-      <strong>${tel.temAlgumDado ? fmt(tel.notaFinalAtual, 1) : "—"} / ${fmt(g.notaFinalAlvo, 1)} pts</strong>
-    </div>
-    <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-    <div style="margin-top:8px;display:flex;justify-content:space-between;font-size:11px;color:var(--text-3)">
-      <span>Alvo: ${g.acertosTotal120}/120 (~${g.acertosPorProva}/40)</span>
-      <span>${STATE.profile.linguaEstrangeira === "esp" ? "Espanhol" : "Inglês"}</span>
-    </div>
-  `;
 }
 
 function navigate(tab) {

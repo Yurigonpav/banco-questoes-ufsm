@@ -1082,7 +1082,7 @@ const DATA_ALVO_VESTIBULAR =
       icone: "shield-check",
       cor: "dourada",
       nome: "Primeiro Selo de Domínio",
-      dica: "Seja aprovado(a) com ≥80% em uma Prova de Domínio (5q sem consulta)",
+      dica: "Seja aprovado(a) com ≥80% em uma Prova de Domínio ou Verificação de Trilha",
       pct: (s) => Math.min(100, s.materiasDom * 100),
       progresso: (s) => `${Math.min(s.materiasDom, 1)} / 1 matéria verificada`,
       ok: (s) => s.materiasDom >= 1
@@ -1093,7 +1093,7 @@ const DATA_ALVO_VESTIBULAR =
       icone: "gem",
       cor: "safira",
       nome: "Precisão Cirúrgica (5/5)",
-      dica: "Gabarite uma Prova de Domínio acertando todas as 5 questões",
+      dica: "Gabarite (100%) uma Prova de Domínio ou Verificação de Trilha",
       pct: (s) => Math.min(100, s.perfeitos5 * 100),
       progresso: (s) => `${Math.min(s.perfeitos5, 1)} / 1 gabarito perfeito`,
       ok: (s) => s.perfeitos5 >= 1
@@ -1104,7 +1104,7 @@ const DATA_ALVO_VESTIBULAR =
       icone: "compass",
       cor: "dourada",
       nome: "Base Tripla Verificada",
-      dica: "Conquiste o Selo de Domínio Verificado em 3 disciplinas distintas",
+      dica: "Conquiste o Domínio Verificado em 3 disciplinas distintas",
       pct: (s) => Math.min(100, Math.round((s.materiasDom / 3) * 100)),
       progresso: (s) => `${Math.min(s.materiasDom, 3)} / 3 disciplinas`,
       ok: (s) => s.materiasDom >= 3
@@ -1115,7 +1115,7 @@ const DATA_ALVO_VESTIBULAR =
       icone: "crown",
       cor: "safira",
       nome: "Polímata do Edital UFSM",
-      dica: "Conquiste o Selo de Domínio Verificado em 6 disciplinas distintas",
+      dica: "Conquiste o Domínio Verificado em 6 disciplinas distintas",
       pct: (s) => Math.min(100, Math.round((s.materiasDom / 6) * 100)),
       progresso: (s) => `${Math.min(s.materiasDom, 6)} / 6 disciplinas`,
       ok: (s) => s.materiasDom >= 6
@@ -1282,6 +1282,47 @@ const DATA_ALVO_VESTIBULAR =
     const plan = window.UFSMCore ? window.UFSMCore.calcGoalPlan() : { notaMinCota: 69.1 };
     const tematicosEtapa3 = Object.values(etapasTematicosPremiadas || {}).filter((v) => v >= 3).length;
 
+    // Integrar domínios e gabaritos (100%) verificados nas Trilhas do MedTrack
+    const discDominadasSet = new Set(
+      Object.keys(estadoDominio.materiasDominadas || {}).map((m) => String(m).trim().toLowerCase())
+    );
+    let perfeitosMedtrack = 0;
+    try {
+      const mtKey = (window.UFSMCore && window.UFSMCore.MEDTRACK_KEY) || "medtrack_ufsm_2027_v1";
+      const mtRaw = localStorage.getItem(mtKey);
+      if (mtRaw) {
+        const mt = JSON.parse(mtRaw);
+        const progUnidades = (mt && mt.progressoUnidades) || {};
+        const mapaDiscMedtrack = {
+          fil_soc: "filosofia e sociologia",
+          geo: "geografia",
+          hist: "história",
+          bio: "biologia",
+          fis: "física",
+          qui: "química",
+          mat: "matemática",
+          arte_ef: "artes e educação física",
+          ing: "língua estrangeira (inglês)",
+          esp: "língua estrangeira (espanhol)",
+          port: "língua portuguesa",
+          lit: "literatura"
+        };
+        Object.entries(progUnidades).forEach(([uid, p]) => {
+          if (!p || typeof p !== "object") return;
+          const melhor = typeof p.melhorVerificacaoPct === "number" ? p.melhorVerificacaoPct : null;
+          const ultima = typeof p.ultimaVerificacaoPct === "number" ? p.ultimaVerificacaoPct : null;
+          const aprovado = (melhor !== null && melhor >= 80) || (p.verificacaoFeita && ultima !== null && ultima >= 80);
+          if (aprovado) {
+            const slug = String(uid).replace(/^u_/, "").replace(/_\d+$/, "");
+            discDominadasSet.add(mapaDiscMedtrack[slug] || slug);
+          }
+          if ((melhor !== null && melhor >= 100) || (p.verificacaoFeita && ultima !== null && ultima >= 100)) {
+            perfeitosMedtrack++;
+          }
+        });
+      }
+    } catch (_) {}
+
     return {
       respondidas: diag.respondidas,
       acertos: diag.acertos,
@@ -1289,8 +1330,8 @@ const DATA_ALVO_VESTIBULAR =
       simulados: sims.length,
       fezIntegrado,
       evoluiuSimulado,
-      materiasDom: Object.keys(estadoDominio.materiasDominadas || {}).length,
-      perfeitos5: estadoDominio.totalPerfeitos5de5 || 0,
+      materiasDom: discDominadasSet.size,
+      perfeitos5: (estadoDominio.totalPerfeitos5de5 || 0) + perfeitosMedtrack,
       revisoesFeitas: estadoDominio.revisoesEspacadasConcluidas || 0,
       maiorSeq: Math.max(missoes.sequenciaAtual || 0, estadoDominio.maiorSequenciaAcertos || 0),
       tematicosEtapa3,
