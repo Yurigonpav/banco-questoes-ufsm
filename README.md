@@ -40,7 +40,7 @@ Estudar para o **Vestibular da UFSM** fica muito mais eficiente quando você tre
 | 📊 **Chances de Aprovação (3 Listas 2026)** | Compare sua nota estimada (0–130 pts) com os resultados oficiais da **1ª Chamada**, **Chamada Oral (Edital 012/2026)** e **Lista de Espera** isolados na sua modalidade/cota nos 108 cursos da UFSM. |
 | 🔁 **Caderno de Erros** | As questões que você errar entram no ciclo de revisão espaçada (1, 7 e 30 dias), com alertas do que revisar no dia. |
 | 🎯 **Metas & Trilhas** | Escolha seu **curso e modalidade na UFSM**, visualize sua meta e organize sua trilha de estudos no painel integrado. |
-| 🏆 **Gamificação Pedagógica** | Complete **missões diárias e semanais adaptativas**, **Provas de Domínio (5q)**, **Desafios Temáticos do Edital**, conquiste **24 medalhas** e proteja seu ritmo com o **Escudo de Constância**. |
+| 🏆 **Gamificação Pedagógica** | Complete **missões diárias e semanais adaptativas**, **Provas de Domínio (5q)**, **Desafios Temáticos do Edital**, conquiste **59 medalhas** (incluindo banco completo, faixas de simulado, trilhas e domínio por matéria) e proteja seu ritmo com o **Escudo de Constância**. |
 
 ---
 

@@ -4079,6 +4079,9 @@
         simAtual.eliminadoRedacao = estNovo.eliminadoRedacao;
         configSimuladorPerfil.editandoRedacaoSimId = null;
         salvarSimulados();
+        document.dispatchEvent(
+          new CustomEvent("ufsm:simulado-atualizado", { detail: simAtual })
+        );
         renderizarHistoricoSimulados();
         renderizarResumoSimuladosTopo();
         renderizarPainelAnaliseIngresso(container, opcoes);

@@ -972,7 +972,17 @@ const DATA_ALVO_VESTIBULAR =
     renderizarCentralGamificacao();
   }
 
-  /* ---------- Conquistas e Marcos de Progresso (24 Medalhas Categorizadas) ---------- */
+  /* ---------- Conquistas e Marcos de Progresso (Medalhas Categorizadas) ----------
+     Regras gerais:
+       - Desbloqueio automático: verificarConquistas() roda após cada resposta,
+         simulado, prova de domínio, alteração de perfil, carregamento e quando
+         o painel de Trilhas (medtrack.html) grava progresso em outra aba.
+       - Persistência: ids desbloqueados ficam em CHAVE_CONQUISTAS (localStorage,
+         backup JSON e sincronização Supabase por união). Uma conquista nunca é
+         revogada, mesmo que o progresso que a gerou seja refeito ou apagado.
+       - Cumulativas: faixas (ex.: 50% → 90% em simulado) são avaliadas no mesmo
+         ciclo, então atingir a faixa mais alta libera todas as anteriores.
+     ------------------------------------------------------------------------- */
   let filtroCategoriaConquista = "todas";
 
   const CATEGORIAS_CONQUISTAS = [
@@ -981,7 +991,43 @@ const DATA_ALVO_VESTIBULAR =
     { id: "dominio", rotulo: "Domínio" },
     { id: "revisao", rotulo: "Revisão & Superação" },
     { id: "simulados", rotulo: "Simulados" },
+    { id: "trilhas", rotulo: "Trilhas" },
+    { id: "materias", rotulo: "Matérias" },
     { id: "marcos", rotulo: "Marcos UFSM" }
+  ];
+
+  const pctMeta = (valor, meta) =>
+    meta > 0 ? Math.min(100, Math.round(((Number(valor) || 0) / meta) * 100)) : 0;
+
+  // Matérias reais do banco (classificacao.json), sem anuladas. O total de cada
+  // matéria é calculado em tempo de execução a partir do banco carregado.
+  const MATERIAS_CONQUISTA = [
+    { materia: "Língua Portuguesa", slug: "port", icone: "book-open", titulo: "Mestre da Língua Portuguesa" },
+    { materia: "Literatura", slug: "lit", icone: "feather", titulo: "Leitor(a) da Literatura UFSM" },
+    { materia: "Matemática", slug: "mat", icone: "calculator", titulo: "Domínio em Matemática" },
+    { materia: "Física", slug: "fis", icone: "atom", titulo: "Domínio em Física" },
+    { materia: "Química", slug: "qui", icone: "flask-conical", titulo: "Domínio em Química" },
+    { materia: "Biologia", slug: "bio", icone: "dna", titulo: "Domínio em Biologia" },
+    { materia: "História", slug: "hist", icone: "landmark", titulo: "Domínio em História" },
+    { materia: "Geografia", slug: "geo", icone: "globe", titulo: "Domínio em Geografia" },
+    { materia: "Filosofia", slug: "fil", icone: "scale", titulo: "Domínio em Filosofia" },
+    { materia: "Sociologia", slug: "soc", icone: "users", titulo: "Domínio em Sociologia" },
+    { materia: "Língua Inglesa", slug: "ing", icone: "languages", titulo: "Domínio em Língua Inglesa" },
+    { materia: "Língua Espanhola", slug: "esp", icone: "languages", titulo: "Domínio em Língua Espanhola" },
+    { materia: "Artes", slug: "artes", icone: "palette", titulo: "Domínio em Artes" },
+    { materia: "Educação Física", slug: "ef", icone: "dumbbell", titulo: "Domínio em Educação Física" },
+    { materia: "Tecnologias Digitais", slug: "tec", icone: "monitor", titulo: "Domínio em Tecnologias Digitais" }
+  ];
+
+  const statMateria = (s, materia) =>
+    (s.porMateria && s.porMateria.get(materia)) || { total: 0, respondidas: 0 };
+
+  const FAIXAS_SIMULADO = [
+    { pct: 50, nome: "Metade do Caminho (50%)", icone: "gauge", cor: "azul" },
+    { pct: 60, nome: "Acima da Média (60%)", icone: "percent", cor: "azul" },
+    { pct: 70, nome: "Desempenho Competitivo (70%)", icone: "trending-up", cor: "dourada" },
+    { pct: 80, nome: "Alto Rendimento (80%)", icone: "medal", cor: "dourada" },
+    { pct: 90, nome: "Elite do Vestibular (90%)", icone: "trophy", cor: "safira" }
   ];
 
   const CONQUISTAS = [
@@ -1260,10 +1306,280 @@ const DATA_ALVO_VESTIBULAR =
           ? `Melhor: ${s.melhorNota130.toFixed(1).replace(".", ",")} / ${s.corteCota.toFixed(1).replace(".", ",")} pts`
           : "Realize um simulado para aferir",
       ok: (s) => s.atingiuCorteCota
+    },
+
+    /* ===================== Novas conquistas ===================== */
+
+    // Consistência
+    {
+      id: "s20",
+      cat: "consistencia",
+      icone: "calendar-days",
+      cor: "safira",
+      nome: "20 Dias de Constância",
+      dica: "Alcance 20 dias consecutivos de estudo (o Escudo de Constância conta)",
+      pct: () => pctMeta(streak.maior, 20),
+      progresso: () => `${Math.min(streak.maior || 0, 20)} / 20 dias`,
+      ok: () => (streak.maior || 0) >= 20
+    },
+
+    // Domínio (acertos acumulados no banco oficial)
+    {
+      id: "a100",
+      cat: "dominio",
+      icone: "target",
+      cor: "dourada",
+      nome: "100 Acertos Confirmados",
+      dica: "Tenha 100 questões oficiais diferentes com resposta correta",
+      pct: (s) => pctMeta(s.acertos, 100),
+      progresso: (s) => `${Math.min(s.acertos, 100)} / 100 acertos`,
+      ok: (s) => s.acertos >= 100
+    },
+    {
+      id: "a300",
+      cat: "dominio",
+      icone: "badge-check",
+      cor: "safira",
+      nome: "300 Acertos Confirmados",
+      dica: "Tenha 300 questões oficiais diferentes com resposta correta",
+      pct: (s) => pctMeta(s.acertos, 300),
+      progresso: (s) => `${Math.min(s.acertos, 300)} / 300 acertos`,
+      ok: (s) => s.acertos >= 300
+    },
+
+    // Revisão
+    {
+      id: "rev_50",
+      cat: "revisao",
+      icone: "repeat",
+      cor: "safira",
+      nome: "Mestre da Revisão Espaçada",
+      dica: "Acerte 50 revisões espaçadas do Caderno de Erros (1, 7 e 30 dias)",
+      pct: (s) => pctMeta(s.revisoesFeitas, 50),
+      progresso: (s) => `${Math.min(s.revisoesFeitas, 50)} / 50 revisões`,
+      ok: (s) => s.revisoesFeitas >= 50
+    },
+
+    // Simulados: faixas cumulativas de aproveitamento (50% → 90%)
+    ...FAIXAS_SIMULADO.map((f) => ({
+      id: `sim_pct_${f.pct}`,
+      cat: "simulados",
+      icone: f.icone,
+      cor: f.cor,
+      nome: f.nome,
+      dica: `Alcance ${f.pct}% ou mais de acertos em um Simulado Oficial da UFSM${f.pct > 50 ? " (libera também as faixas anteriores)" : ""}`,
+      pct: (s) => pctMeta(s.melhorAproveitamentoSim, f.pct),
+      progresso: (s) =>
+        s.simulados > 0 || s.melhorAproveitamentoSim > 0
+          ? `Melhor: ${s.melhorAproveitamentoSim}% / ${f.pct}%`
+          : "Realize um simulado para aferir",
+      ok: (s) => s.melhorAproveitamentoSim >= f.pct
+    })),
+    {
+      id: "sim_10",
+      cat: "simulados",
+      icone: "alarm-clock",
+      cor: "safira",
+      nome: "Resistência de Prova",
+      dica: "Conclua 10 Simulados Oficiais Cronometrados",
+      pct: (s) => pctMeta(s.simulados, 10),
+      progresso: (s) => `${Math.min(s.simulados, 10)} / 10 simulados`,
+      ok: (s) => s.simulados >= 10
+    },
+    {
+      id: "sim_redacao",
+      cat: "simulados",
+      icone: "pen-line",
+      cor: "dourada",
+      nome: "Nota Completa com Redação",
+      dica: "Informe a nota da redação em um simulado para calcular a nota final (0–130)",
+      pct: (s) => (s.simComRedacao ? 100 : 0),
+      progresso: (s) => (s.simComRedacao ? "Nota final calculada" : "0 / 1 simulado com redação"),
+      ok: (s) => s.simComRedacao
+    },
+
+    // Trilhas de aprendizagem (Metas & Trilhas)
+    {
+      id: "trilha_5",
+      cat: "trilhas",
+      icone: "route",
+      cor: "azul",
+      nome: "Desbravador(a) de Trilhas",
+      dica: "Conclua 5 trilhas de aprendizagem em Metas & Trilhas",
+      pct: (s) => pctMeta(s.trilhasConcluidas, 5),
+      progresso: (s) => `${Math.min(s.trilhasConcluidas, 5)} / 5 trilhas`,
+      ok: (s) => s.trilhasConcluidas >= 5
+    },
+    {
+      id: "trilha_15",
+      cat: "trilhas",
+      icone: "map",
+      cor: "dourada",
+      nome: "Meio Percurso do Edital",
+      dica: "Conclua 15 trilhas de aprendizagem em Metas & Trilhas",
+      pct: (s) => pctMeta(s.trilhasConcluidas, 15),
+      progresso: (s) => `${Math.min(s.trilhasConcluidas, 15)} / 15 trilhas`,
+      ok: (s) => s.trilhasConcluidas >= 15
+    },
+    {
+      id: "trilhas_todas",
+      cat: "trilhas",
+      icone: "mountain",
+      cor: "safira",
+      nome: "Todas as Trilhas Concluídas",
+      dica: "Conclua todas as 33 trilhas de aprendizagem disponíveis em Metas & Trilhas",
+      pct: (s) => pctMeta(s.trilhasConcluidas, s.trilhasTotal),
+      progresso: (s) => `${Math.min(s.trilhasConcluidas, s.trilhasTotal)} / ${s.trilhasTotal} trilhas`,
+      ok: (s) => s.trilhasTotal > 0 && s.trilhasConcluidas >= s.trilhasTotal
+    },
+
+    // Matérias: exploração + domínio completo de cada matéria
+    {
+      id: "mat_explorador",
+      cat: "materias",
+      icone: "compass",
+      cor: "azul",
+      nome: "Explorador(a) do Edital",
+      dica: "Resolva ao menos 1 questão de cada matéria do banco oficial",
+      pct: (s) => pctMeta(s.materiasExploradas, s.materiasTotal),
+      progresso: (s) => `${s.materiasExploradas} / ${s.materiasTotal || MATERIAS_CONQUISTA.length} matérias`,
+      ok: (s) => s.materiasTotal > 0 && s.materiasExploradas >= s.materiasTotal
+    },
+    ...MATERIAS_CONQUISTA.map((m) => ({
+      id: `mat_${m.slug}`,
+      cat: "materias",
+      icone: m.icone,
+      cor: "dourada",
+      nome: m.titulo,
+      dica: `Resolva todas as questões válidas de ${m.materia} do banco oficial`,
+      pct: (s) => {
+        const st = statMateria(s, m.materia);
+        return pctMeta(st.respondidas, st.total);
+      },
+      progresso: (s) => {
+        const st = statMateria(s, m.materia);
+        return `${st.respondidas} / ${st.total || "—"} questões`;
+      },
+      ok: (s) => {
+        const st = statMateria(s, m.materia);
+        return st.total > 0 && st.respondidas >= st.total;
+      }
+    })),
+
+    // Marcos UFSM: banco completo, volume total e nível
+    {
+      id: "r300",
+      cat: "marcos",
+      icone: "library",
+      cor: "dourada",
+      nome: "300 Questões Resolvidas",
+      dica: "Resolva 300 questões oficiais diferentes do banco UFSM",
+      pct: (s) => pctMeta(s.respondidas, 300),
+      progresso: (s) => `${Math.min(s.respondidas, 300)} / 300 questões`,
+      ok: (s) => s.respondidas >= 300
+    },
+    {
+      id: "banco_completo",
+      cat: "marcos",
+      icone: "trophy",
+      cor: "safira",
+      nome: "Banco UFSM Completo",
+      dica: "Resolva todas as 474 questões válidas do vestibular (anuladas não contam; inclui Inglês e Espanhol)",
+      pct: (s) => pctMeta(s.respondidas, s.totalBanco),
+      progresso: (s) => `${Math.min(s.respondidas, s.totalBanco || s.respondidas)} / ${s.totalBanco || 474} questões`,
+      ok: (s) => s.totalBanco > 0 && s.respondidas >= s.totalBanco
+    },
+    {
+      id: "vol_400",
+      cat: "marcos",
+      icone: "layers",
+      cor: "dourada",
+      nome: "Volume de Estudo: 400",
+      dica: "Resolva 400 questões no total, somando banco, revisões, simulados, provas de domínio e trilhas",
+      pct: (s) => pctMeta(s.volumeTotal, 400),
+      progresso: (s) => `${Math.min(s.volumeTotal, 400)} / 400 resoluções`,
+      ok: (s) => s.volumeTotal >= 400
+    },
+    {
+      id: "vol_800",
+      cat: "marcos",
+      icone: "flame",
+      cor: "safira",
+      nome: "Maratonista: 800 Questões",
+      dica: "Resolva 800 questões no total, somando banco, revisões, simulados, provas de domínio e trilhas",
+      pct: (s) => pctMeta(s.volumeTotal, 800),
+      progresso: (s) =>
+        `${Math.min(s.volumeTotal, 800)} / 800 (banco ${s.volumeBanco} · trilhas ${s.volumeTrilhas})`,
+      ok: (s) => s.volumeTotal >= 800
+    },
+    {
+      id: "n10",
+      cat: "marcos",
+      icone: "star",
+      cor: "safira",
+      nome: "Candidato(a) de Nível 10",
+      dica: "Alcance o Nível 10 de XP com estudo, missões e conquistas",
+      pct: () => pctMeta(calcularNivel(xp.total).nivel, 10),
+      progresso: () => `Nível ${calcularNivel(xp.total).nivel} / 10`,
+      ok: () => calcularNivel(xp.total).nivel >= 10
     }
   ];
 
   let conquistadas = ler(CHAVE_CONQUISTAS, []);
+
+  /* Trilhas (medtrack.html): usa a contagem publicada pelo próprio painel de
+     Trilhas (a mesma do ranking e do badge "x/33"); se ainda não houver, estima
+     pelas verificações aprovadas. Questões das trilhas = soma das sessões. */
+  const DISCIPLINAS_TRILHAS = ["fil_soc", "geo", "hist", "bio", "fis", "qui", "mat", "arte_ef", "ing", "esp", "port", "lit"];
+  const UNIDADES_POR_DISCIPLINA = 3;
+
+  function estatisticasTrilhas(mt) {
+    let unif = null;
+    try {
+      unif = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null;
+    } catch (_) {}
+    const ms = (unif && unif.medtrackStats) || {};
+    const lingua = (mt && mt.profile && mt.profile.linguaEstrangeira) || (unif && unif.linguaEstrangeira) || "ing";
+    const ignorar = lingua === "esp" ? "ing" : "esp";
+    const discsAtivas = DISCIPLINAS_TRILHAS.filter((d) => d !== ignorar);
+    const totalEstimado = discsAtivas.length * UNIDADES_POR_DISCIPLINA; // 33
+
+    let concluidas = 0;
+    let total = totalEstimado;
+    if (typeof ms.trilhasConcluidas === "number" && Number.isFinite(ms.trilhasConcluidas)) {
+      concluidas = Math.max(0, Math.floor(ms.trilhasConcluidas));
+      if (typeof ms.trilhasTotal === "number" && ms.trilhasTotal > 0) total = Math.floor(ms.trilhasTotal);
+    } else if (mt && mt.progressoUnidades) {
+      const limiar = (mt.config && mt.config.limiarDominio) || 80;
+      Object.entries(mt.progressoUnidades).forEach(([uid, p]) => {
+        const disc = String(uid).replace(/^u_/, "").replace(/_\d+$/, "");
+        if (!discsAtivas.includes(disc) || !p) return;
+        if (typeof p.melhorVerificacaoPct === "number" && p.melhorVerificacaoPct >= limiar) concluidas++;
+      });
+    }
+
+    let respondidas = 0;
+    if (mt && Array.isArray(mt.historico)) {
+      mt.historico.forEach((h) => {
+        if (h && typeof h.total === "number" && h.total > 0) respondidas += h.total;
+      });
+    } else {
+      respondidas = Math.max(0, Number(ms.respondidas) || 0);
+    }
+    return { concluidas: Math.min(concluidas, total), total, respondidas };
+  }
+
+  // Toda resolução registrada no banco (questões avulsas, refeitas, revisões do
+  // Caderno de Erros, simulados e provas de domínio) entra no histórico diário.
+  function volumeResolucoesBanco(uf) {
+    let total = 0;
+    Object.values((uf && uf.historicoDiario) || {}).forEach((d) => {
+      if (!d || typeof d !== "object") return;
+      const soma = (Number(d.acertos) || 0) + (Number(d.erros) || 0);
+      total += Math.max(soma, Number(d.respondidas) || 0);
+    });
+    return total;
+  }
 
   function estatisticasGlobaisConquistas() {
     const diag = diagnosticarEstudante();
@@ -1287,11 +1603,12 @@ const DATA_ALVO_VESTIBULAR =
       Object.keys(estadoDominio.materiasDominadas || {}).map((m) => String(m).trim().toLowerCase())
     );
     let perfeitosMedtrack = 0;
+    let mt = null;
     try {
       const mtKey = (window.UFSMCore && window.UFSMCore.MEDTRACK_KEY) || "medtrack_ufsm_2027_v1";
       const mtRaw = localStorage.getItem(mtKey);
       if (mtRaw) {
-        const mt = JSON.parse(mtRaw);
+        mt = JSON.parse(mtRaw);
         const progUnidades = (mt && mt.progressoUnidades) || {};
         const mapaDiscMedtrack = {
           fil_soc: "filosofia e sociologia",
@@ -1323,7 +1640,34 @@ const DATA_ALVO_VESTIBULAR =
       }
     } catch (_) {}
 
+    const trilhas = estatisticasTrilhas(mt);
+    const volumeBanco = volumeResolucoesBanco(uf);
+    let totalBanco = 0;
+    let materiasExploradas = 0;
+    diag.porMateria.forEach((m) => {
+      totalBanco += m.total;
+      if (m.respondidas > 0) materiasExploradas++;
+    });
+    const melhorAproveitamentoSim = Math.max(
+      Number(estadoDominio.melhorAproveitamentoSimulado) || 0,
+      ...sims.map((s) => Number(s.aproveitamento) || 0)
+    );
+    const simComRedacao = sims.some(
+      (s) => s.redacaoStatus === "informada" && typeof s.escoreFinal130 === "number"
+    );
+
     return {
+      porMateria: diag.porMateria,
+      totalBanco,
+      materiasExploradas,
+      materiasTotal: diag.porMateria.size,
+      melhorAproveitamentoSim,
+      simComRedacao,
+      trilhasConcluidas: trilhas.concluidas,
+      trilhasTotal: trilhas.total,
+      volumeBanco,
+      volumeTrilhas: trilhas.respondidas,
+      volumeTotal: volumeBanco + trilhas.respondidas,
       respondidas: diag.respondidas,
       acertos: diag.acertos,
       dominadas30d: diag.dominadas30d,
@@ -1342,19 +1686,45 @@ const DATA_ALVO_VESTIBULAR =
   }
 
   function verificarConquistas(silencioso) {
+    // Relê o armazenamento para não perder desbloqueios feitos em outra aba
+    const salvas = ler(CHAVE_CONQUISTAS, []);
+    if (Array.isArray(salvas)) {
+      salvas.forEach((id) => {
+        if (!conquistadas.includes(id)) conquistadas.push(id);
+      });
+    }
     const s = estatisticasGlobaisConquistas();
     const idsValidos = new Set(CONQUISTAS.map((c) => c.id));
     conquistadas = conquistadas.filter((id) => idsValidos.has(id));
+    const novas = [];
     CONQUISTAS.forEach((c) => {
-      if (!conquistadas.includes(c.id) && c.ok(s)) {
+      let ok = false;
+      try {
+        ok = !conquistadas.includes(c.id) && Boolean(c.ok(s));
+      } catch (_) {
+        ok = false;
+      }
+      if (ok) {
         conquistadas.push(c.id);
-        gravar(CHAVE_CONQUISTAS, conquistadas);
-        if (!silencioso) {
-          toast("ok", `Conquista desbloqueada: ${c.nome}`);
-          ganharXP(30, `conquista: ${c.nome}`, true);
-        }
+        novas.push(c);
       }
     });
+    if (novas.length) {
+      gravar(CHAVE_CONQUISTAS, conquistadas);
+      const xpGanhoTotal = novas.length * 30;
+      if (novas.length === 1) {
+        toast("ok", `Conquista desbloqueada: ${novas[0].nome} (+30 XP)`);
+        ganharXP(30, `conquista: ${novas[0].nome}`, true);
+      } else if (!silencioso && novas.length <= 5) {
+        novas.forEach((c) => {
+          toast("ok", `Conquista desbloqueada: ${c.nome} (+30 XP)`);
+          ganharXP(30, `conquista: ${c.nome}`, true);
+        });
+      } else {
+        toast("ok", `${novas.length} conquistas desbloqueadas! (+${xpGanhoTotal} XP)`);
+        ganharXP(xpGanhoTotal, `${novas.length} conquistas`, true);
+      }
+    }
     renderizarConquistas();
   }
 
@@ -2313,6 +2683,12 @@ const DATA_ALVO_VESTIBULAR =
   document.addEventListener("ufsm:simulado-finalizado", (ev) => {
     const sim = ev.detail || {};
     registrarEstudoHoje();
+    // Recorde persistente de aproveitamento (o histórico guarda só os 30 últimos simulados)
+    const aprovSim = Number(sim.aproveitamento) || 0;
+    if (aprovSim > (Number(estadoDominio.melhorAproveitamentoSimulado) || 0)) {
+      estadoDominio.melhorAproveitamentoSimulado = aprovSim;
+      gravar(CHAVE_DOMINIO, estadoDominio);
+    }
     const bonusSim = sim.totalValidas >= 80 ? 150 : 85;
     ganharXP(bonusSim, `Simulado finalizado (${sim.aproveitamento || 0}%)`);
 
@@ -2355,9 +2731,20 @@ const DATA_ALVO_VESTIBULAR =
     atualizarIcones();
   });
 
+  // Nota de redação informada/alterada em um simulado salvo
+  document.addEventListener("ufsm:simulado-atualizado", () => {
+    verificarConquistas(false);
+    renderizarCentralGamificacao();
+  });
+
   window.addEventListener("storage", (ev) => {
     if (window.UFSMCore && ev.key === window.UFSMCore.UNIFIED_KEY) {
       renderizarBarraObjetivoUnificado();
+    }
+    // Progresso salvo pelo painel de Trilhas (medtrack.html) em outra aba
+    const mtKey = (window.UFSMCore && window.UFSMCore.MEDTRACK_KEY) || "medtrack_ufsm_2027_v1";
+    if (ev.key === mtKey || (window.UFSMCore && ev.key === window.UFSMCore.UNIFIED_KEY) || ev.key === CHAVE_CONQUISTAS) {
+      verificarConquistas(true);
     }
   });
 
