@@ -1543,8 +1543,15 @@
     renderizarAlternativas(questao, registroSalvo);
     atualizarBotoesResposta(questao, registroSalvo);
 
+    const ehUltimaQuestao = estado.indiceAtual >= lista.length - 1;
     el.btnAnterior.disabled = estado.indiceAtual === 0;
-    el.btnProxima.disabled = estado.indiceAtual >= lista.length - 1;
+    if (estado.simulado.ativo && ehUltimaQuestao) {
+      el.btnProxima.disabled = false;
+      el.btnProxima.textContent = "Finalizar simulado";
+    } else {
+      el.btnProxima.disabled = ehUltimaQuestao;
+      el.btnProxima.textContent = "Próxima →";
+    }
     atualizarBotaoEnviarRevisao(questao);
   }
 
@@ -5534,6 +5541,8 @@
         renderizarMapa();
         renderizarQuestaoAtual();
         window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (estado.simulado.ativo) {
+        finalizarSimulado();
       }
     });
 
@@ -5558,7 +5567,10 @@
       if (ev.key === "ArrowLeft" && !el.btnAnterior.disabled) {
         el.btnAnterior.click();
       } else if (ev.key === "ArrowRight" && !el.btnProxima.disabled) {
-        el.btnProxima.click();
+        const lista = estado.simulado.ativo ? estado.simulado.questoes : estado.questoesFiltradas;
+        if (estado.indiceAtual < lista.length - 1) {
+          el.btnProxima.click();
+        }
       }
     });
   }
