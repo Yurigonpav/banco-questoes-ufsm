@@ -114,6 +114,11 @@
   margin-bottom: 16px;
 }
 
+.ranking-criterio-aba {
+  margin: -6px 0 14px;
+  line-height: 1.45;
+}
+
 .ranking-convite-login,
 .ranking-minha-posicao {
   display: flex;

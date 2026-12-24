@@ -92,6 +92,7 @@
       coluna: "melhor_nota_simulado",
       desempate: "simulados_finalizados",
       filtroPositivo: null,
+      descricao: "Considera apenas ciclos completos do vestibular (P1 + P2 + P3, ou P1 + P2 em 2023). Provas individuais avulsas não entram neste ranking.",
       vazio: "Ainda não há estudantes participando do ranking.",
       formatar: (linha) => {
         const qtd = Number(linha.simulados_finalizados) || 0;
@@ -101,8 +102,8 @@
       },
       detalhe: (linha) => {
         const qtd = Number(linha.simulados_finalizados) || 0;
-        if (qtd <= 0) return "0 simulados";
-        return qtd === 1 ? "1 simulado · Melhor nota" : `${qtd} simulados · Melhor nota`;
+        if (qtd <= 0) return "0 ciclos completos";
+        return qtd === 1 ? "1 ciclo completo · Melhor nota" : `${qtd} ciclos completos · Melhor nota`;
       }
     }
   };
@@ -334,7 +335,8 @@
     let melhorNotaSimulado = 0;
     completos.forEach((sim) => {
       if (!sim || typeof sim !== "object") return;
-      let nota = Number(sim.aproveitamento);
+      const temAprov = sim.aproveitamento !== null && sim.aproveitamento !== undefined && sim.aproveitamento !== "";
+      let nota = temAprov ? Number(sim.aproveitamento) : NaN;
       if (Number.isNaN(nota) && Number(sim.totalValidas) > 0) {
         nota = ((Number(sim.acertos) || 0) / Number(sim.totalValidas)) * 100;
       }
@@ -1017,9 +1019,20 @@
   async function carregarRanking() {
     const corpoTabela = $("ranking-lista-corpo");
     const estadoCarregando = $("ranking-estado");
+    const criterioAba = $("ranking-criterio-aba");
     const abaInfo = ABAS_RANKING[abaRankingAtiva] || ABAS_RANKING.nivel;
     const pedido = ++contadorPedidosRanking;
     const pedidoObsoleto = () => pedido !== contadorPedidosRanking;
+
+    if (criterioAba) {
+      if (abaInfo.descricao) {
+        criterioAba.textContent = abaInfo.descricao;
+        criterioAba.classList.remove("oculto");
+      } else {
+        criterioAba.textContent = "";
+        criterioAba.classList.add("oculto");
+      }
+    }
 
     if (!clienteSupabase) {
       if (estadoCarregando) {
