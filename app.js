@@ -19,6 +19,7 @@
   const CHAVE_CADERNO_ERROS = "banco_ufsm_caderno_erros_v1";
   const CHAVE_HISTORICO_DIARIO = "banco_ufsm_historico_diario_v1";
   const CHAVE_SIMULADOS = "banco_ufsm_simulados_v1";
+  const CHAVE_CICLOS = "banco_ufsm_ciclos_v1";
   const CHAVE_TEMA = "ufsm_tema_v1";
   const CHAVE_ONBOARDING = "ufsm_onboarding_concluido_v1";
 
@@ -26,6 +27,12 @@
   const INTERVALOS_REVISAO = [1, 7, 30];
   const LETRAS_ALTERNATIVAS = ["a", "b", "c", "d", "e"];
   const META_PADRAO_PROVA = 30;
+  const MOTIVOS_ERRO = [
+    { id: "conteudo", rotulo: "Conteúdo" },
+    { id: "interpretacao", rotulo: "Interpretação" },
+    { id: "atencao", rotulo: "Atenção" },
+    { id: "tempo", rotulo: "Tempo" },
+  ];
 
   // Estado global da aplicação
   const estado = {
@@ -49,6 +56,7 @@
     cadernoErros: {},
     historicoDiario: {},
     simulados: [],
+    ciclos: [],
 
     // Subaba do Caderno de Erros
     subabaCaderno: "hoje", // "hoje" | "ativos" | "dominadas"
@@ -86,8 +94,12 @@
       ano: "",
       prova: "",
       idioma: "todos",
+      idCiclo: null,
       questoes: [],
       respostas: {}, // { [id]: "a".."e" }
+      confianca: {}, // { [id]: "certeza" | "duvida" | "chute" }
+      tempoPorQuestao: {}, // { [id]: segundos }
+      limiteSegundos: 0,
       segundos: 0,
       timerId: null,
     },
@@ -162,7 +174,10 @@
     resPorMateria: document.getElementById("res-por-materia"),
     resGabaritoLista: document.getElementById("res-gabarito-lista"),
     resAnaliseAprovacaoContainer: document.getElementById("res-analise-aprovacao-container"),
+    resTempoConfiancaContainer: document.getElementById("res-tempo-confianca-container"),
+    resErrosMotivosContainer: document.getElementById("res-erros-motivos-container"),
     resDiagnosticoConteudosContainer: document.getElementById("res-diagnostico-conteudos-container"),
+    btnImprimirResultado: document.getElementById("btn-imprimir-resultado"),
     btnVoltarEstudo: document.getElementById("btn-voltar-estudo"),
     btnAbrirCadernoPosSimulado: document.getElementById("btn-abrir-caderno-pos-simulado"),
 
@@ -171,6 +186,8 @@
     btnAnalisarBloco: document.getElementById("btn-analisar-bloco"),
     painelAnaliseBloco: document.getElementById("painel-analise-bloco"),
     resumoAprovacaoSimuladosTopo: document.getElementById("resumo-aprovacao-simulados-topo"),
+    painelCiclosVestibular: document.getElementById("painel-ciclos-vestibular"),
+    painelHistoricoSimulados: document.getElementById("painel-historico-simulados"),
     painelPerfilAnaliseAprovacao: document.getElementById("painel-perfil-analise-aprovacao"),
 
     // Filtros
@@ -236,6 +253,7 @@
 
     tituloAlternativas: document.getElementById("titulo-alternativas"),
     listaAlternativas: document.getElementById("lista-alternativas"),
+    blocoConfiancaSimulado: document.getElementById("bloco-confianca-simulado"),
     btnResponder: document.getElementById("btn-responder"),
     btnRefazer: document.getElementById("btn-refazer"),
     feedbackResposta: document.getElementById("feedback-resposta"),
@@ -484,6 +502,9 @@
     const sims = lerJSONStorage(CHAVE_SIMULADOS, []);
     estado.simulados = Array.isArray(sims) ? sims : [];
 
+    const ciclosSalvos = lerJSONStorage(CHAVE_CICLOS, []);
+    estado.ciclos = Array.isArray(ciclosSalvos) ? ciclosSalvos : [];
+
     const filtrosSalvos = lerJSONStorage(CHAVE_FILTROS, null);
     if (filtrosSalvos) {
       if (["prova", "conteudo", "simulados", "caderno", "perfil"].includes(filtrosSalvos.modo)) {
@@ -520,6 +541,10 @@
     gravarJSONStorage(CHAVE_SIMULADOS, estado.simulados);
   }
 
+  function salvarCiclos() {
+    gravarJSONStorage(CHAVE_CICLOS, estado.ciclos);
+  }
+
   function salvarFiltros() {
     gravarJSONStorage(CHAVE_FILTROS, {
       modo: estado.modo,
@@ -543,9 +568,11 @@
      Lógica da Revisão Espaçada (Curva do Esquecimento: 1, 7 e 30 dias)
      ------------------------------------------------------------------------ */
 
-  function registrarErroNoCaderno(idQuestao, dataIso = dataHojeISO()) {
+  function registrarErroNoCaderno(idQuestao, dataIso = dataHojeISO(), origemRevisao = "erro") {
     const atual = estado.cadernoErros[idQuestao];
-    const totalErros = atual ? (atual.totalErros || 0) + 1 : 1;
+    const totalErros = origemRevisao === "erro"
+      ? (atual ? (atual.totalErros || 0) + 1 : 1)
+      : (atual ? atual.totalErros || 0 : 0);
     const totalRevisoes = atual ? atual.totalRevisoes || 0 : 0;
 
     estado.cadernoErros[idQuestao] = {
@@ -556,6 +583,7 @@
       totalRevisoes,
       ultimaRevisao: atual ? atual.ultimaRevisao : null,
       dominada: false,
+      origemRevisao: origemRevisao || (atual && atual.origemRevisao) || "erro",
     };
     salvarCadernoErros();
   }
@@ -1541,6 +1569,7 @@
     renderizarTextoBase(questao);
     atualizarExibicaoEnunciado(questao);
     renderizarAlternativas(questao, registroSalvo);
+    atualizarBlocoConfianca(questao);
     atualizarBotoesResposta(questao, registroSalvo);
 
     const ehUltimaQuestao = estado.indiceAtual >= lista.length - 1;
@@ -1997,6 +2026,19 @@
      MÓDULO: SIMULADO CRONOMETRADO
      ------------------------------------------------------------------------ */
 
+  function atualizarBlocoConfianca(questao) {
+    if (!el.blocoConfiancaSimulado) return;
+    const exibir = estado.simulado.ativo && questao && !ehAnulada(questao);
+    el.blocoConfiancaSimulado.classList.toggle("oculto", !exibir);
+    if (!exibir) return;
+    const atual = estado.simulado.confianca[questao.id] || "";
+    el.blocoConfiancaSimulado.querySelectorAll(".btn-confianca").forEach((btn) => {
+      const ativo = btn.dataset.confianca === atual;
+      btn.classList.toggle("ativa", ativo);
+      btn.setAttribute("aria-pressed", String(ativo));
+    });
+  }
+
   function encerrarTimerSimulado() {
     if (estado.simulado.timerId) {
       clearInterval(estado.simulado.timerId);
@@ -2009,6 +2051,11 @@
     estado.simulado.timerId = setInterval(() => {
       if (!estado.simulado.pausado) {
         estado.simulado.segundos += 1;
+        const qAtual = estado.simulado.questoes[estado.indiceAtual];
+        if (qAtual && qAtual.id) {
+          estado.simulado.tempoPorQuestao[qAtual.id] =
+            (estado.simulado.tempoPorQuestao[qAtual.id] || 0) + 1;
+        }
         el.simuladoCronometro.textContent = formatarTempo(estado.simulado.segundos);
       }
     }, 1000);
@@ -2060,43 +2107,352 @@
   }
 
   function obterEstruturaAno(ano) {
+    if (window.UFSMCore && typeof window.UFSMCore.obterConfigAnoVestibular === "function") {
+      const cfg = window.UFSMCore.obterConfigAnoVestibular(ano);
+      return {
+        provas: cfg.provas.map((pr) => ({
+          p: Number(pr.p),
+          esperado: pr.esperado,
+          duracao: pr.duracao,
+          limiteSegundos: pr.limiteSegundos,
+          temRedacao: pr.temRedacao,
+          faixa: pr.faixa,
+        })),
+        esperadoIntegrado: cfg.totalQuestoesCiclo,
+        escalaMaxima: cfg.escalaMaxima,
+        rotuloIntegrado: cfg.rotuloIntegrado,
+        subtituloAno: cfg.subtituloAno,
+        descricaoFormula: cfg.descricaoFormula,
+      };
+    }
     if (Number(ano) === 2023) {
       return {
         provas: [
-          { p: 1, esperado: 56, duracao: "4h (Manhã)", temRedacao: false, faixa: "1–56" },
-          { p: 2, esperado: 30, duracao: "4h (Tarde · com Redação)", temRedacao: true, faixa: "1–30" },
+          { p: 1, esperado: 56, duracao: "4h (Manhã)", limiteSegundos: 4 * 3600, temRedacao: false, faixa: "1–56" },
+          { p: 2, esperado: 30, duracao: "4h (Tarde · com Redação)", limiteSegundos: 4 * 3600, temRedacao: true, faixa: "1–30" },
         ],
         esperadoIntegrado: 86,
+        escalaMaxima: 100,
         rotuloIntegrado: "P1 + P2",
         subtituloAno: "Vestibular Extraordinário UFSM 2023",
       };
     }
     return {
       provas: [
-        { p: 1, esperado: 40, duracao: "3h de duração", temRedacao: false, faixa: "1–40" },
-        { p: 2, esperado: 40, duracao: "3h de duração", temRedacao: false, faixa: "1–40" },
-        { p: 3, esperado: 40, duracao: "5h (com Redação)", temRedacao: true, faixa: "1–40" },
+        { p: 1, esperado: 40, duracao: "3h de duração", limiteSegundos: 3 * 3600, temRedacao: false, faixa: "1–40" },
+        { p: 2, esperado: 40, duracao: "3h de duração", limiteSegundos: 3 * 3600, temRedacao: false, faixa: "1–40" },
+        { p: 3, esperado: 40, duracao: "5h (com Redação)", limiteSegundos: 5 * 3600, temRedacao: true, faixa: "1–40" },
       ],
       esperadoIntegrado: 120,
+      escalaMaxima: 130,
       rotuloIntegrado: "P1 + P2 + P3",
       subtituloAno: `Vestibular UFSM ${ano}`,
     };
   }
 
-  function iniciarSimuladoOficial({ ano, prova = null, integrado = false, idioma = "inglês" }) {
+  /* ========================================================================
+     MÓDULO: CICLO DE VESTIBULAR (P1 + P2 + P3 ou P1 + P2 em 2023)
+     Permite fazer cada prova em dias diferentes, sem projeção de nota.
+     ======================================================================== */
+  function ehCicloOuIntegradoCompleto(item) {
+    if (!item || typeof item !== "object") return false;
+    if (window.UFSMCore && typeof window.UFSMCore.ehSimuladoCompleto === "function") {
+      return window.UFSMCore.ehSimuladoCompleto(item);
+    }
+    if (item.ehCiclo) return item.status === "concluido";
+    const estrutura = obterEstruturaAno(item.ano);
+    const totalQ = (Number(item.totalValidas) || 0) + (Number(item.anuladas) || 0);
+    return (Boolean(item.integrado) || String(item.prova || "").includes("+")) && totalQ >= estrutura.esperadoIntegrado;
+  }
+
+  function recalcularEstadoCiclo(ciclo) {
+    if (!ciclo) return ciclo;
+    const estrutura = obterEstruturaAno(ciclo.ano);
+    const esperadas = Array.isArray(ciclo.provasEsperadas) && ciclo.provasEsperadas.length > 0
+      ? ciclo.provasEsperadas.map(String)
+      : estrutura.provas.map((pr) => String(pr.p));
+    ciclo.provasEsperadas = esperadas;
+    if (!ciclo.provas || typeof ciclo.provas !== "object") ciclo.provas = {};
+    esperadas.forEach((p) => {
+      if (!(p in ciclo.provas)) ciclo.provas[p] = null;
+    });
+
+    let acertos = 0;
+    let erros = 0;
+    let emBranco = 0;
+    let anuladas = 0;
+    let totalValidas = 0;
+    let tempoSegundos = 0;
+    let limiteSegundos = 0;
+    let concluidas = 0;
+    const respostas = {};
+    const confianca = {};
+    const tempoPorQuestao = {};
+    const motivosErro = {};
+    const porMateriaMap = new Map();
+    const porAssuntoMap = new Map();
+    const porProva = [];
+
+    esperadas.forEach((p) => {
+      const reg = ciclo.provas[p];
+      if (!reg) return;
+      concluidas += 1;
+      acertos += Number(reg.acertos) || 0;
+      erros += Number(reg.erros) || 0;
+      emBranco += Number(reg.emBranco) || 0;
+      anuladas += Number(reg.anuladas) || 0;
+      totalValidas += Number(reg.totalValidas) || 0;
+      tempoSegundos += Number(reg.tempoSegundos) || 0;
+      const prInfo = estrutura.provas.find((x) => String(x.p) === p);
+      limiteSegundos += Number(reg.limiteSegundos) || (prInfo ? prInfo.limiteSegundos : 3 * 3600);
+
+      Object.assign(respostas, reg.respostas || {});
+      Object.assign(confianca, reg.confianca || {});
+      Object.assign(tempoPorQuestao, reg.tempoPorQuestao || {});
+      Object.assign(motivosErro, reg.motivosErro || {});
+
+      porProva.push({
+        prova: p,
+        acertos: Number(reg.acertos) || 0,
+        erros: Number(reg.erros) || 0,
+        branco: Number(reg.emBranco) || 0,
+        anuladas: Number(reg.anuladas) || 0,
+        totalValidas: Number(reg.totalValidas) || 0,
+        pontos: (Number(reg.acertos) || 0) + (Number(reg.anuladas) || 0),
+        aproveitamento: reg.totalValidas > 0 ? Math.round((reg.acertos / reg.totalValidas) * 100) : 0,
+        tempoSegundos: Number(reg.tempoSegundos) || 0,
+        limiteSegundos: Number(reg.limiteSegundos) || (prInfo ? prInfo.limiteSegundos : 3 * 3600),
+      });
+
+      Object.entries(reg.porMateria || {}).forEach(([mat, d]) => {
+        if (!porMateriaMap.has(mat)) {
+          porMateriaMap.set(mat, { acertos: 0, erros: 0, branco: 0, total: 0 });
+        }
+        const m = porMateriaMap.get(mat);
+        m.acertos += d.acertos || 0;
+        m.erros += d.erros || 0;
+        m.branco += d.branco || 0;
+        m.total += d.total || 0;
+      });
+
+      (reg.porAssunto || []).forEach((a) => {
+        const ch = `${a.materia}|||${a.assunto || "Geral"}`;
+        if (!porAssuntoMap.has(ch)) {
+          porAssuntoMap.set(ch, { materia: a.materia, assunto: a.assunto || "Geral", acertos: 0, erros: 0, branco: 0, total: 0 });
+        }
+        const sa = porAssuntoMap.get(ch);
+        sa.acertos += a.acertos || 0;
+        sa.erros += a.erros || 0;
+        sa.branco += a.branco || 0;
+        sa.total += a.total || 0;
+      });
+    });
+
+    const completo = concluidas === esperadas.length && esperadas.length > 0;
+    ciclo.status = completo ? "concluido" : "em_andamento";
+    ciclo.provasConcluidas = concluidas;
+    ciclo.acertos = acertos;
+    ciclo.erros = erros;
+    ciclo.emBranco = emBranco;
+    ciclo.anuladas = anuladas;
+    ciclo.totalValidas = totalValidas;
+    ciclo.aproveitamento = totalValidas > 0 ? Math.round((acertos / totalValidas) * 100) : 0;
+    ciclo.tempoSegundos = tempoSegundos;
+    ciclo.limiteSegundos = limiteSegundos;
+    ciclo.escalaMaxima = estrutura.escalaMaxima || (Number(ciclo.ano) === 2023 ? 100 : 130);
+    ciclo.escoreObjetivoReal = acertos + anuladas;
+    ciclo.porProva = porProva;
+    ciclo.porMateria = Object.fromEntries(porMateriaMap.entries());
+    ciclo.porAssunto = [...porAssuntoMap.values()].map((item) => ({
+      ...item,
+      pct: item.total > 0 ? Math.round((item.acertos / item.total) * 100) : 0,
+    }));
+    ciclo.respostas = respostas;
+    ciclo.confianca = confianca;
+    ciclo.tempoPorQuestao = tempoPorQuestao;
+    ciclo.motivosErro = motivosErro;
+
+    if (completo && window.UFSMCore) {
+      const temRed = ciclo.redacaoStatus === "informada" && typeof ciclo.notaRedacao === "number" && !isNaN(ciclo.notaRedacao);
+      const est = window.UFSMCore.estimarPontuacaoUFSM({
+        acertos,
+        totalValidas,
+        anuladas,
+        notaRedacao: temRed ? ciclo.notaRedacao : null,
+        pularRedacao: !temRed,
+        cicloCompleto: true,
+        anoProva: ciclo.ano,
+      });
+      ciclo.escoreObjetivoEscala = est.escoreObjetivoEscala;
+      ciclo.escoreObjetivo120 = est.escoreObjetivo120;
+      ciclo.escoreFinalEscala = est.escoreFinalEscala;
+      ciclo.escoreFinal130 = est.escoreFinal130;
+      ciclo.eliminadoRedacao = Boolean(est.eliminadoRedacao);
+    } else {
+      ciclo.escoreObjetivoEscala = null;
+      ciclo.escoreObjetivo120 = null;
+      ciclo.escoreFinalEscala = null;
+      ciclo.escoreFinal130 = null;
+      ciclo.eliminadoRedacao = false;
+    }
+
+    ciclo.atualizadoEm = dataHojeISO();
+    return ciclo;
+  }
+
+  function criarCicloVestibular({ ano, idioma }) {
+    const idm = idioma === "espanhol" ? "espanhol" : "inglês";
+    const estrutura = obterEstruturaAno(ano);
+    const stUnif = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null;
+    const provas = {};
+    const esperadas = estrutura.provas.map((pr) => String(pr.p));
+    esperadas.forEach((p) => {
+      provas[p] = null;
+    });
+
+    const novoCiclo = {
+      idCiclo: `ciclo_${Date.now()}`,
+      ehCiclo: true,
+      ano: String(ano),
+      idioma: idm,
+      criadoEm: dataHojeISO(),
+      atualizadoEm: dataHojeISO(),
+      data: dataHojeISO(),
+      status: "em_andamento",
+      provasEsperadas: esperadas,
+      provas,
+      notaRedacao: null,
+      redacaoStatus: "pendente",
+      notaRedacaoEstimada: stUnif ? Number(stUnif.metaRedacao ?? 8.0) : 8.0,
+      escalaMaxima: estrutura.escalaMaxima || (Number(ano) === 2023 ? 100 : 130),
+      cursoAnalise: stUnif ? stUnif.curso : "Medicina",
+      modalidadeAnalise: stUnif ? stUnif.modalidade : "LB_PPI",
+      anoReferenciaAnalise: String(ano),
+    };
+    recalcularEstadoCiclo(novoCiclo);
+    estado.ciclos.unshift(novoCiclo);
+    salvarCiclos();
+    renderizarCatalogoSimulados();
+    return novoCiclo;
+  }
+
+  function obterProvasAvulsasCompativeis(ciclo, numProva) {
+    if (!ciclo) return [];
+    const pStr = String(numProva);
+    const anoStr = String(ciclo.ano);
+    const idmCiclo = ciclo.idioma === "espanhol" ? "espanhol" : "inglês";
+    const ignoraIdioma = Number(ciclo.ano) === 2023 && Number(pStr) === 1;
+    const idsJaNoCiclo = new Set(
+      Object.values(ciclo.provas || {})
+        .filter(Boolean)
+        .map((r) => r.idSimulado)
+    );
+    return estado.simulados.filter((s) => {
+      if (!s || String(s.ano) !== anoStr) return false;
+      if (Boolean(s.integrado) || String(s.prova || "").includes("+")) return false;
+      if (String(s.prova) !== pStr) return false;
+      if (idsJaNoCiclo.has(s.idSimulado)) return false;
+      if (!ignoraIdioma) {
+        const idmSim = s.idioma === "espanhol" ? "espanhol" : "inglês";
+        if (idmSim !== idmCiclo) return false;
+      }
+      return true;
+    });
+  }
+
+  function incluirProvaNoCiclo(idCiclo, numProva, registroProva) {
+    const ciclo = estado.ciclos.find((c) => c.idCiclo === idCiclo);
+    if (!ciclo || !registroProva) return null;
+    const pStr = String(numProva);
+    if (ciclo.provas[pStr]) {
+      alert("Esta prova já foi concluída e está travada neste ciclo. Para refazer, inicie um novo ciclo.");
+      return null;
+    }
+    const estrutura = obterEstruturaAno(ciclo.ano);
+    const prInfo = estrutura.provas.find((x) => String(x.p) === pStr);
+    const copia = {
+      idSimulado: registroProva.idSimulado,
+      data: registroProva.data || dataHojeISO(),
+      ano: String(ciclo.ano),
+      prova: pStr,
+      idioma: ciclo.idioma,
+      acertos: Number(registroProva.acertos) || 0,
+      erros: Number(registroProva.erros) || 0,
+      emBranco: Number(registroProva.emBranco) || 0,
+      anuladas: Number(registroProva.anuladas) || 0,
+      totalValidas: Number(registroProva.totalValidas) || 0,
+      aproveitamento: Number(registroProva.aproveitamento) || 0,
+      tempoSegundos: Number(registroProva.tempoSegundos) || 0,
+      limiteSegundos: Number(registroProva.limiteSegundos) || (prInfo ? prInfo.limiteSegundos : 3 * 3600),
+      porMateria: registroProva.porMateria || {},
+      porAssunto: registroProva.porAssunto || [],
+      respostas: registroProva.respostas || {},
+      confianca: registroProva.confianca || {},
+      tempoPorQuestao: registroProva.tempoPorQuestao || {},
+      motivosErro: registroProva.motivosErro || {},
+      incluidaDeAvulsa: !registroProva.idCiclo || registroProva.idCiclo !== idCiclo,
+    };
+    const estavaCompleto = ciclo.status === "concluido";
+    ciclo.provas[pStr] = copia;
+    recalcularEstadoCiclo(ciclo);
+    salvarCiclos();
+    if (!estavaCompleto && ciclo.status === "concluido") {
+      document.dispatchEvent(new CustomEvent("ufsm:simulado-finalizado", { detail: ciclo }));
+    } else {
+      document.dispatchEvent(new CustomEvent("ufsm:simulado-atualizado", { detail: ciclo }));
+    }
+    return ciclo;
+  }
+
+  function iniciarProvaDoCiclo(idCiclo, numProva) {
+    const ciclo = estado.ciclos.find((c) => c.idCiclo === idCiclo);
+    if (!ciclo) return;
+    const pStr = String(numProva);
+    if (ciclo.provas && ciclo.provas[pStr]) {
+      alert(`A Prova ${pStr} já está concluída e travada neste ciclo. Para refazê-la, inicie um novo ciclo.`);
+      return;
+    }
+    iniciarSimuladoOficial({
+      ano: ciclo.ano,
+      prova: pStr,
+      integrado: false,
+      idioma: ciclo.idioma,
+      idCiclo: ciclo.idCiclo,
+    });
+  }
+
+  function construirRegistroRelatorioCiclo(ciclo) {
+    if (!ciclo) return null;
+    recalcularEstadoCiclo(ciclo);
+    const provasFeitas = ciclo.provasEsperadas.filter((p) => Boolean(ciclo.provas[p]));
+    return {
+      ...ciclo,
+      ehCiclo: true,
+      idSimulado: ciclo.idCiclo,
+      prova: provasFeitas.length > 0 ? provasFeitas.join("+") : ciclo.provasEsperadas.join("+"),
+      integrado: ciclo.status === "concluido",
+      data: ciclo.atualizadoEm || ciclo.criadoEm || dataHojeISO(),
+      _cicloRef: ciclo,
+    };
+  }
+
+  function iniciarSimuladoOficial({ ano, prova = null, integrado = false, idioma = "inglês", idCiclo = null }) {
     const idm = idioma === "espanhol" ? "espanhol" : "inglês";
     const estrutura = obterEstruturaAno(ano);
     let questoes = [];
     let esperado = 40;
+    let limiteSegundos = 3 * 3600;
     if (integrado) {
       estrutura.provas.forEach((pr) => {
         questoes.push(...obterQuestoesExatasProva(ano, pr.p, idm));
       });
       esperado = estrutura.esperadoIntegrado;
+      limiteSegundos = estrutura.provas.reduce((acc, pr) => acc + (pr.limiteSegundos || 3 * 3600), 0);
     } else {
       questoes = obterQuestoesExatasProva(ano, prova, idm);
       const prInfo = estrutura.provas.find((x) => String(x.p) === String(prova));
       esperado = prInfo ? prInfo.esperado : 40;
+      limiteSegundos = prInfo ? prInfo.limiteSegundos : 3 * 3600;
     }
 
     if (questoes.length !== esperado) {
@@ -2112,8 +2468,12 @@
       prova: integrado ? estrutura.provas.map((x) => x.p).join("+") : String(prova),
       integrado,
       idioma: idm,
+      idCiclo: idCiclo || null,
       questoes,
       respostas: {},
+      confianca: {},
+      tempoPorQuestao: {},
+      limiteSegundos,
       segundos: 0,
       timerId: null,
     };
@@ -2121,9 +2481,10 @@
     estado.indiceAtual = 0;
     const textoIdioma = idm === "inglês" ? "Inglês" : "Espanhol";
     const usaIdioma = integrado || !(Number(ano) === 2023 && Number(prova) === 1);
+    const prefixoCiclo = idCiclo ? "Ciclo · " : "";
     el.simuladoTitulo.textContent = integrado
       ? `Vestibular Completo UFSM ${ano} (${estrutura.rotuloIntegrado} · ${esperado}q) • ${textoIdioma}`
-      : `UFSM ${ano} • Prova ${prova} (P${prova} · ${esperado}q)${usaIdioma ? ` • ${textoIdioma}` : ""}`;
+      : `${prefixoCiclo}UFSM ${ano} • Prova ${prova} (P${prova} · ${esperado}q)${usaIdioma ? ` • ${textoIdioma}` : ""}`;
     el.simuladoCronometro.textContent = "00:00:00";
     el.btnPausarSimulado.textContent = "Pausar";
 
@@ -2239,6 +2600,420 @@
       btn.addEventListener("click", () => abrirModalRedacaoOficial(btn.dataset.ano));
     });
     renderizarResumoSimuladosTopo();
+    renderizarPainelCiclos();
+    renderizarHistoricoSimuladosCompleto();
+  }
+
+  function renderizarPainelCiclos() {
+    if (!el.painelCiclosVestibular) return;
+    const fmt = window.UFSMCore ? window.UFSMCore.fmtPt : (n) => String(n);
+    const st = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : { curso: "Medicina", modalidade: "LB_PPI", metaRedacao: 8.0 };
+    const anosDisp = [...new Set(estado.bancoQuestoes.map((q) => Number(q.ano)))].sort((a, b) => b - a);
+    const anosLista = anosDisp.length > 0 ? anosDisp : [2026, 2025, 2024, 2023];
+
+    estado.ciclos.forEach((c) => recalcularEstadoCiclo(c));
+    const emAndamento = estado.ciclos.filter((c) => c.status !== "concluido");
+    const concluidos = estado.ciclos.filter((c) => c.status === "concluido");
+
+    const montarCardCiclo = (ciclo) => {
+      const estrutura = obterEstruturaAno(ciclo.ano);
+      const idmRotulo = ciclo.idioma === "espanhol" ? "Espanhol" : "Inglês";
+      const completo = ciclo.status === "concluido";
+      const feitas = ciclo.provasConcluidas || 0;
+      const totalProvas = ciclo.provasEsperadas.length;
+
+      // Resumo parcial sem projeção: quanto falta para o corte do mesmo ano
+      let htmlMetaParcial = "";
+      if (!completo && window.UFSMCore && typeof window.UFSMCore.calcularMetaRestanteCiclo === "function") {
+        const meta = window.UFSMCore.calcularMetaRestanteCiclo({
+          ano: ciclo.ano,
+          curso: ciclo.cursoAnalise || st.curso,
+          modalidade: ciclo.modalidadeAnalise || st.modalidade,
+          acertosAtuais: ciclo.acertos || 0,
+          anuladasAtuais: ciclo.anuladas || 0,
+          questoesFeitas: (ciclo.totalValidas || 0) + (ciclo.anuladas || 0),
+          notaRedacaoEstimada: ciclo.notaRedacaoEstimada ?? st.metaRedacao ?? 8.0,
+        });
+        if (meta.disponivel) {
+          htmlMetaParcial = meta.jaAtingiu
+            ? `<p class="ciclo-meta-texto cor-acerto-texto">Corte ${meta.ano} (${fmt(meta.corteAno, 1)} pts em ${meta.modalidade}) já alcançado com redação estimada ${fmt(meta.notaRedacaoEstimada, 1)}.</p>`
+            : meta.impossivel
+              ? `<p class="ciclo-meta-texto cor-erro-texto">Corte ${meta.ano} (${fmt(meta.corteAno, 1)} pts, redação est. ${fmt(meta.notaRedacaoEstimada, 1)}): faltam ${meta.faltamAcertos} acertos, acima das ${meta.questoesRestantes} questões restantes.</p>`
+              : `<p class="ciclo-meta-texto">Corte ${meta.ano} (${meta.curso} · ${meta.modalidade}: <strong>${fmt(meta.corteAno, 1)}/${meta.escalaMaxima}</strong>, redação est. ${fmt(meta.notaRedacaoEstimada, 1)}): faltam <strong>${meta.faltamAcertos} acertos em ${meta.questoesRestantes} questões (${fmt(meta.pctNecessarioRestante, 1)}%)</strong>.</p>`;
+        } else {
+          htmlMetaParcial = `<p class="ciclo-meta-texto texto-suave">Sem corte registrado em ${meta.modalidade} para ${meta.curso} no vestibular ${meta.ano}.</p>`;
+        }
+      } else if (completo) {
+        const temFinal = typeof ciclo.escoreFinalEscala === "number";
+        htmlMetaParcial = temFinal
+          ? `<p class="ciclo-meta-texto">Nota final real: <strong>${fmt(ciclo.escoreFinalEscala, 1)} / ${ciclo.escalaMaxima} pts</strong> (${ciclo.acertos}/${ciclo.totalValidas} válidas + Redação ${fmt(ciclo.notaRedacao, 1)}${ciclo.eliminadoRedacao ? " · Eliminado" : ""}).</p>`
+          : `<p class="ciclo-meta-texto">Provas concluídas: <strong>${ciclo.acertos}/${ciclo.totalValidas} válidas (${ciclo.aproveitamento}%)</strong> · Abra o resultado para informar a redação.</p>`;
+      }
+
+      const linhasProvas = ciclo.provasEsperadas.map((p) => {
+        const reg = ciclo.provas[p];
+        const prInfo = estrutura.provas.find((x) => String(x.p) === p);
+        const esp = prInfo ? prInfo.esperado : 40;
+        if (reg) {
+          return `
+            <div class="ciclo-prova-item concluida">
+              <div class="ciclo-prova-info">
+                <strong>P${p}</strong>
+                <span class="pill green">${reg.acertos}/${reg.totalValidas} (${reg.aproveitamento}%)</span>
+                <span class="texto-suave texto-pequeno">Travada · ${formatarDataBR(reg.data)}</span>
+              </div>
+              <button type="button" class="botao-texto btn-ver-prova-ciclo" data-ciclo="${ciclo.idCiclo}" data-prova="${p}">
+                Ver prova
+              </button>
+            </div>
+          `;
+        }
+        const avulsas = obterProvasAvulsasCompativeis(ciclo, p);
+        const btnIncluir = avulsas.length > 0
+          ? `<button type="button" class="botao-secundario botao-pequeno btn-incluir-avulsa-ciclo" data-ciclo="${ciclo.idCiclo}" data-prova="${p}" title="Vincular uma prova avulsa de ${ciclo.ano} P${p} já feita">
+               Incluir já feita (${avulsas[0].acertos}/${avulsas[0].totalValidas})
+             </button>`
+          : "";
+        return `
+          <div class="ciclo-prova-item pendente">
+            <div class="ciclo-prova-info">
+              <strong>P${p}</strong>
+              <span class="pill amber">Pendente</span>
+              <span class="texto-suave texto-pequeno">${esp}q · ${prInfo ? prInfo.duracao : ""}</span>
+            </div>
+            <div class="ciclo-prova-acoes">
+              <button type="button" class="botao-primario botao-pequeno btn-continuar-prova-ciclo" data-ciclo="${ciclo.idCiclo}" data-prova="${p}">
+                Continuar (P${p})
+              </button>
+              ${btnIncluir}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="card-ciclo-vestibular ${completo ? "ciclo-concluido" : "ciclo-ativo"}">
+          <div class="ciclo-cabecalho">
+            <div>
+              <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
+                <strong>Ciclo UFSM ${ciclo.ano} • ${idmRotulo}</strong>
+                <span class="pill ${completo ? "green" : "accent"}">
+                  ${completo ? "Ciclo completo" : `Em andamento (${feitas}/${totalProvas})`}
+                </span>
+                ${Number(ciclo.ano) === 2023 ? `<span class="pill">Fórmula 2023 (0–100)</span>` : ""}
+              </div>
+              <span class="texto-suave texto-pequeno">Criado em ${formatarDataBR(ciclo.criadoEm)} · Provas concluídas ficam travadas neste ciclo.</span>
+            </div>
+            <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
+              <button type="button" class="botao-secundario botao-pequeno btn-abrir-painel-ciclo" data-ciclo="${ciclo.idCiclo}">
+                ${completo ? "Ver resultado completo" : "Ver resumo parcial"}
+              </button>
+            </div>
+          </div>
+          ${htmlMetaParcial}
+          <div class="ciclo-provas-lista">${linhasProvas}</div>
+        </div>
+      `;
+    };
+
+    el.painelCiclosVestibular.innerHTML = `
+      <div class="cartao">
+        <div class="cabecalho-secao-cartao">
+          <div>
+            <h2 class="titulo-cartao">Ciclo de Vestibular (P1 + P2 + P3 sem projeção)</h2>
+            <p class="texto-suave texto-pequeno">
+              Escolha o ano e a língua estrangeira para fazer P1, P2 e P3 (ou P1 e P2 em 2023) no seu ritmo, em dias diferentes. Sua nota final soma apenas acertos reais + redação.
+            </p>
+          </div>
+        </div>
+
+        <form id="form-novo-ciclo" class="form-novo-ciclo mt-10">
+          <div class="campo-filtro">
+            <label for="ciclo-ano-select">Ano do Vestibular</label>
+            <select id="ciclo-ano-select">
+              ${anosLista.map((a) => `<option value="${a}">${a}${a === 2023 ? " (P1 + P2 · 86q)" : " (P1 + P2 + P3 · 120q)"}</option>`).join("")}
+            </select>
+          </div>
+          <div class="campo-filtro">
+            <label for="ciclo-idioma-select">Língua Estrangeira (fixa no ciclo)</label>
+            <select id="ciclo-idioma-select">
+              <option value="inglês">Inglês</option>
+              <option value="espanhol">Espanhol</option>
+            </select>
+          </div>
+          <button type="submit" class="botao-primario">
+            Iniciar novo Ciclo
+          </button>
+        </form>
+
+        ${
+          emAndamento.length > 0
+            ? `<div class="mt-14"><h3 class="subtitulo-secao-ciclo">Ciclos em andamento</h3><div class="lista-ciclos">${emAndamento.map(montarCardCiclo).join("")}</div></div>`
+            : ""
+        }
+        ${
+          concluidos.length > 0
+            ? `<div class="mt-14"><h3 class="subtitulo-secao-ciclo">Ciclos concluídos</h3><div class="lista-ciclos">${concluidos.map(montarCardCiclo).join("")}</div></div>`
+            : ""
+        }
+      </div>
+    `;
+
+    const formNovo = document.getElementById("form-novo-ciclo");
+    if (formNovo) {
+      formNovo.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const anoSel = document.getElementById("ciclo-ano-select")?.value || "2026";
+        const idmSel = document.getElementById("ciclo-idioma-select")?.value || "inglês";
+        criarCicloVestibular({ ano: anoSel, idioma: idmSel });
+      });
+    }
+
+    el.painelCiclosVestibular.querySelectorAll(".btn-continuar-prova-ciclo").forEach((btn) => {
+      btn.addEventListener("click", () => iniciarProvaDoCiclo(btn.dataset.ciclo, btn.dataset.prova));
+    });
+
+    el.painelCiclosVestibular.querySelectorAll(".btn-abrir-painel-ciclo").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ciclo = estado.ciclos.find((c) => c.idCiclo === btn.dataset.ciclo);
+        if (ciclo) exibirRelatorioSimulado(construirRegistroRelatorioCiclo(ciclo));
+      });
+    });
+
+    el.painelCiclosVestibular.querySelectorAll(".btn-ver-prova-ciclo").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ciclo = estado.ciclos.find((c) => c.idCiclo === btn.dataset.ciclo);
+        const reg = ciclo && ciclo.provas ? ciclo.provas[btn.dataset.prova] : null;
+        if (reg) exibirRelatorioSimulado(reg);
+      });
+    });
+
+    el.painelCiclosVestibular.querySelectorAll(".btn-incluir-avulsa-ciclo").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ciclo = estado.ciclos.find((c) => c.idCiclo === btn.dataset.ciclo);
+        if (!ciclo) return;
+        const pStr = btn.dataset.prova;
+        const avulsas = obterProvasAvulsasCompativeis(ciclo, pStr);
+        if (avulsas.length === 0) return;
+        const escolhida = avulsas[0];
+        if (!confirm(`Incluir sua prova avulsa UFSM ${escolhida.ano} P${pStr} (${escolhida.acertos}/${escolhida.totalValidas} em ${formatarDataBR(escolhida.data)}) neste ciclo? Após incluída, a P${pStr} ficará travada neste ciclo.`)) {
+          return;
+        }
+        incluirProvaNoCiclo(ciclo.idCiclo, pStr, escolhida);
+        renderizarCatalogoSimulados();
+      });
+    });
+  }
+
+  let filtroHistoricoSimulados = "todos"; // "todos" | "ciclos" | "P1" | "P2" | "P3"
+
+  function renderizarHistoricoSimuladosCompleto() {
+    if (!el.painelHistoricoSimulados) return;
+    const fmt = window.UFSMCore ? window.UFSMCore.fmtPt : (n) => String(n);
+    const st = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : { curso: "Medicina", modalidade: "LB_PPI" };
+    const histCat = window.UFSMCore && window.UFSMCore.getHistoricoCatalog ? window.UFSMCore.getHistoricoCatalog() : null;
+
+    const provasIndividuais = estado.simulados.filter((s) => s && !String(s.prova || "").includes("+"));
+    const ciclosCompletos = [
+      ...estado.ciclos.filter((c) => c.status === "concluido").map((c) => construirRegistroRelatorioCiclo(c)),
+      ...estado.simulados.filter((s) => ehCicloOuIntegradoCompleto(s)),
+    ];
+
+    if (provasIndividuais.length === 0 && estado.ciclos.length === 0 && estado.simulados.length === 0) {
+      el.painelHistoricoSimulados.innerHTML = "";
+      return;
+    }
+
+    // 1. Gráfico separado por prova (P1, P2, P3), sem usar cortes de outro ano
+    const provasChaves = ["1", "2", "3"];
+    const blocosGraficoProva = provasChaves.map((pNum) => {
+      const listaP = provasIndividuais
+        .filter((s) => String(s.prova) === pNum)
+        .slice(0, 8)
+        .reverse();
+      if (listaP.length === 0) {
+        return `
+          <div class="grafico-prova-card">
+            <strong>Prova ${pNum} (P${pNum})</strong>
+            <p class="texto-suave texto-pequeno mt-6">Nenhuma P${pNum} finalizada ainda.</p>
+          </div>
+        `;
+      }
+      const mediaPct = Math.round(listaP.reduce((a, x) => a + (Number(x.aproveitamento) || 0), 0) / listaP.length);
+      return `
+        <div class="grafico-prova-card">
+          <div class="flex-linha" style="justify-content:space-between;gap:6px">
+            <strong>Prova ${pNum} (P${pNum})</strong>
+            <span class="pill">Média: ${mediaPct}%</span>
+          </div>
+          <div class="mini-barras-prova">
+            ${listaP.map((s) => {
+              const h = Math.max(10, Math.min(100, Number(s.aproveitamento) || 0));
+              return `
+                <div class="mini-barra-col" title="UFSM ${s.ano} P${pNum} (${formatarDataBR(s.data)}): ${s.acertos}/${s.totalValidas} (${s.aproveitamento}%)">
+                  <span class="mini-barra-val">${s.aproveitamento}%</span>
+                  <div class="mini-barra-trilha">
+                    <div class="mini-barra-fill ${s.aproveitamento >= 70 ? "barra-evo-green" : "barra-evo-accent"}" style="height:${h}%"></div>
+                  </div>
+                  <span class="mini-barra-rot">${s.ano}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // 2. Gráfico de nota final (/130 ou /100) usando SOMENTE ciclos completos, comparado ao corte do MESMO ano
+    let htmlGraficoCiclos = "";
+    const ciclosComNota = ciclosCompletos
+      .filter((c) => {
+        const nota = typeof c.escoreFinalEscala === "number" ? c.escoreFinalEscala : c.escoreFinal130;
+        return typeof nota === "number" && !isNaN(nota);
+      })
+      .slice(0, 8)
+      .reverse();
+
+    if (ciclosComNota.length > 0) {
+      htmlGraficoCiclos = `
+        <div class="grafico-ciclos-completos mt-12">
+          <div class="flex-linha" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <div>
+              <h3 class="subtitulo-secao-ciclo" style="margin:0">Evolução de Ciclos Completos (Nota Real vs. Corte do Mesmo Ano)</h3>
+              <p class="texto-suave texto-pequeno">Considera apenas vestibulares completos com redação informada. Cada barra compara com o corte daquela mesma edição.</p>
+            </div>
+          </div>
+          <div class="ciclos-barras-grid">
+            ${ciclosComNota.map((c) => {
+              const esc = Number(c.escalaMaxima) || (Number(c.ano) === 2023 ? 100 : 130);
+              const nota = typeof c.escoreFinalEscala === "number" ? c.escoreFinalEscala : c.escoreFinal130;
+              const pctNota = Math.max(8, Math.min(100, Math.round((nota / esc) * 100)));
+              const curso = c.cursoAnalise || st.curso;
+              const mod = c.modalidadeAnalise || st.modalidade;
+              const regCorte = histCat?.porCurso?.[curso]?.[String(c.ano)]?.[mod];
+              const corteAno = regCorte && regCorte.disponivel ? Number(regCorte.nota_ultimo_classificado) : null;
+              const passou = corteAno !== null && !c.eliminadoRedacao && nota >= corteAno - 1e-6;
+              return `
+                <div class="ciclo-barra-col">
+                  <span class="mini-barra-val">${fmt(nota, 1)}/${esc}</span>
+                  <div class="mini-barra-trilha" style="height:100px">
+                    <div class="mini-barra-fill ${c.eliminadoRedacao ? "barra-evo-rose" : passou ? "barra-evo-green" : "barra-evo-accent"}" style="height:${pctNota}%"></div>
+                  </div>
+                  <span class="mini-barra-rot"><strong>${c.ano}</strong></span>
+                  <span class="texto-suave" style="font-size:0.7rem">${corteAno !== null ? `Corte: ${fmt(corteAno, 1)}` : "Sem corte"}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    // 3. Lista filtrável do histórico de provas e erros
+    const itensFiltrados = (() => {
+      if (filtroHistoricoSimulados === "ciclos") {
+        return estado.ciclos.map((c) => construirRegistroRelatorioCiclo(c));
+      }
+      if (["P1", "P2", "P3"].includes(filtroHistoricoSimulados)) {
+        const num = filtroHistoricoSimulados.slice(1);
+        return provasIndividuais.filter((s) => String(s.prova) === num);
+      }
+      return estado.simulados;
+    })();
+
+    const linhasHtml = itensFiltrados.length === 0
+      ? `<p class="texto-suave texto-pequeno mt-8">Nenhum registro encontrado neste filtro.</p>`
+      : itensFiltrados.slice(0, 20).map((item, idx) => {
+          const ehCiclo = Boolean(item.ehCiclo);
+          const titulo = ehCiclo
+            ? `Ciclo UFSM ${item.ano} (${item.status === "concluido" ? "Completo" : `${item.provasConcluidas}/${item.provasEsperadas.length}`})`
+            : `UFSM ${item.ano} • ${String(item.prova).includes("+") ? `Integrado (${item.prova})` : `Prova ${item.prova} (P${item.prova})`}`;
+          const motivosMap = item.motivosErro || {};
+          const contMotivos = { conteudo: 0, interpretacao: 0, atencao: 0, tempo: 0 };
+          Object.values(motivosMap).forEach((m) => { if (m in contMotivos) contMotivos[m]++; });
+          const resumoMotivos = MOTIVOS_ERRO
+            .filter((m) => contMotivos[m.id] > 0)
+            .map((m) => `${m.rotulo}: ${contMotivos[m.id]}`)
+            .join(" · ");
+
+          const limiteInfo = item.limiteSegundos
+            ? ` / ${formatarTempo(item.limiteSegundos)}${(item.tempoSegundos || 0) > item.limiteSegundos ? " (acima)" : ""}`
+            : "";
+
+          return `
+            <div class="item-simulado-historico">
+              <div>
+                <div class="flex-linha" style="gap:6px;flex-wrap:wrap">
+                  <strong>${titulo}</strong>
+                  ${item.idCiclo && !ehCiclo ? `<span class="pill accent">Ciclo</span>` : ""}
+                  ${!ehCiclo && !ehCicloOuIntegradoCompleto(item) ? `<span class="pill">Avulsa</span>` : ""}
+                </div>
+                <div class="texto-suave texto-pequeno">
+                  ${formatarDataBR(item.data)} · Tempo: ${formatarTempo(item.tempoSegundos || 0)}${limiteInfo} · Erros: ${item.erros || 0}${resumoMotivos ? ` (${resumoMotivos})` : ""}
+                </div>
+              </div>
+              <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
+                <span class="etiqueta ${(item.aproveitamento || 0) >= 70 ? "etiqueta-acerto" : "etiqueta-materia"}">
+                  ${item.acertos}/${item.totalValidas} (${item.aproveitamento || 0}%)
+                </span>
+                <button type="button" class="botao-secundario botao-pequeno btn-abrir-hist-item" data-idx="${idx}">
+                  Ver análise e erros
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+    el.painelHistoricoSimulados.innerHTML = `
+      <div class="cartao">
+        <div class="cabecalho-secao-cartao">
+          <div>
+            <h2 class="titulo-cartao">Histórico de Simulados e Provas</h2>
+            <p class="texto-suave texto-pequeno">
+              Acompanhe seu desempenho real por prova (P1, P2, P3) e revise os erros cometidos em cada simulado.
+            </p>
+          </div>
+        </div>
+
+        <div class="grade-graficos-provas mt-10">
+          ${blocosGraficoProva}
+        </div>
+
+        ${htmlGraficoCiclos}
+
+        <div class="abas-rapidas-missoes mt-14" role="tablist" aria-label="Filtrar histórico de simulados">
+          ${[
+            { id: "todos", rot: `Todas as provas (${estado.simulados.length})` },
+            { id: "ciclos", rot: `Ciclos (${estado.ciclos.length})` },
+            { id: "P1", rot: "Só P1" },
+            { id: "P2", rot: "Só P2" },
+            { id: "P3", rot: "Só P3" },
+          ].map((aba) => `
+            <button type="button" class="aba-rapida-missao ${filtroHistoricoSimulados === aba.id ? "ativa" : ""}" data-filtro-hist="${aba.id}">
+              ${aba.rot}
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="lista-simulados-perfil mt-10">
+          ${linhasHtml}
+        </div>
+      </div>
+    `;
+
+    el.painelHistoricoSimulados.querySelectorAll("[data-filtro-hist]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filtroHistoricoSimulados = btn.dataset.filtroHist;
+        renderizarHistoricoSimuladosCompleto();
+      });
+    });
+
+    el.painelHistoricoSimulados.querySelectorAll(".btn-abrir-hist-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const alvo = itensFiltrados[Number(btn.dataset.idx)];
+        if (alvo) exibirRelatorioSimulado(alvo);
+      });
+    });
   }
 
   function renderizarResumoSimuladosTopo() {
@@ -2246,123 +3021,143 @@
     const st = window.UFSMCore.loadUnifiedState();
     const fmt = window.UFSMCore.fmtPt;
 
-    if (estado.simulados.length === 0) {
-      const ch = window.UFSMCore.analyzeAdmissionChances({
-        curso: st.curso,
-        modalidade: st.modalidade,
-        escoreFinal130: 0,
-        escoreObjetivo120: 0,
-        notaRedacao: st.metaRedacao,
+    // Prioridade 1: mostrar Ciclo em andamento com botão "Continuar"
+    const cicloAtivo = estado.ciclos.find((c) => c.status !== "concluido");
+    if (cicloAtivo) {
+      recalcularEstadoCiclo(cicloAtivo);
+      const proxProva = cicloAtivo.provasEsperadas.find((p) => !cicloAtivo.provas[p]);
+      const meta = window.UFSMCore.calcularMetaRestanteCiclo({
+        ano: cicloAtivo.ano,
+        curso: cicloAtivo.cursoAnalise || st.curso,
+        modalidade: cicloAtivo.modalidadeAnalise || st.modalidade,
+        acertosAtuais: cicloAtivo.acertos || 0,
+        anuladasAtuais: cicloAtivo.anuladas || 0,
+        questoesFeitas: (cicloAtivo.totalValidas || 0) + (cicloAtivo.anuladas || 0),
+        notaRedacaoEstimada: cicloAtivo.notaRedacaoEstimada ?? st.metaRedacao ?? 8.0,
       });
-      const c1 = ch.oficial2026.chamada1;
-      const oral = ch.oficial2026.chamadaOral;
+      const detalheMeta = meta.disponivel
+        ? (meta.jaAtingiu
+            ? `Corte ${meta.ano} (${fmt(meta.corteAno, 1)} pts) já alcançado com redação est. ${fmt(meta.notaRedacaoEstimada, 1)}.`
+            : `Faltam <strong>${meta.faltamAcertos} acertos em ${meta.questoesRestantes} questões (${fmt(meta.pctNecessarioRestante, 1)}%)</strong> para o corte de ${meta.ano} (${fmt(meta.corteAno, 1)}/${meta.escalaMaxima}).`)
+        : `${cicloAtivo.acertos}/${cicloAtivo.totalValidas} válidas até agora.`;
+
       el.resumoAprovacaoSimuladosTopo.innerHTML = `
         <div class="cartao resumo-simulados-banner mb-12">
           <div class="resumo-simulados-banner-grid">
             <div>
-              <span class="pill accent">Referência Oficial UFSM 2026 · ${ch.modalidadeCurto}</span>
-              <h3 class="titulo-cartao mt-6">${ch.curso} (${ch.campus})</h3>
-              <p class="texto-suave texto-pequeno">
-                ${
-                  c1.n > 0
-                    ? `1ª Chamada 2026: corte <strong>${fmt(c1.min, 1)} pts</strong> · média <strong>${fmt(c1.med, 2)} pts</strong> (${c1.n} classificado(s))${oral.n > 0 ? ` · Chamada Oral (Edital 012/2026): convocou +${oral.n} até <strong>${fmt(oral.min, 1)} pts</strong>` : ""}.`
-                    : `Sem classificados em ${ch.modalidadeCurto} na 1ª chamada de 2026 (${ch.oficial2026.vagasEdital2027 || 0} vaga(s) prevista(s) no Edital).`
-                }
-                Realize um simulado oficial abaixo para calcular sua posição estimada nas 3 listas.
-              </p>
+              <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
+                <span class="pill accent">Ciclo em andamento · UFSM ${cicloAtivo.ano}</span>
+                <span class="pill amber">${cicloAtivo.provasConcluidas}/${cicloAtivo.provasEsperadas.length} prova(s) concluída(s)</span>
+              </div>
+              <h3 class="titulo-cartao mt-6">
+                ${cicloAtivo.provasConcluidas > 0 ? `${cicloAtivo.acertos}/${cicloAtivo.totalValidas} acertos reais até agora` : `Pronto para iniciar a Prova ${proxProva || 1}`}
+              </h3>
+              <p class="texto-suave texto-pequeno">${detalheMeta}</p>
             </div>
-            <button type="button" class="botao-secundario botao-pequeno" id="btn-abrir-simulador-chances-topo">
-              Explorar listas e cenários →
-            </button>
+            <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
+              ${proxProva ? `<button type="button" class="botao-primario botao-pequeno" id="btn-continuar-ciclo-topo">Continuar (Fazer P${proxProva})</button>` : ""}
+              <button type="button" class="botao-secundario botao-pequeno" id="btn-ver-ciclo-topo">Ver resumo do ciclo</button>
+            </div>
           </div>
         </div>
       `;
-      const btn = document.getElementById("btn-abrir-simulador-chances-topo");
-      if (btn) {
-        btn.addEventListener("click", () => {
-          alternarModo("perfil", { forcar: true });
-          const bAba = document.querySelector('.subaba-perfil[data-aba-perfil="analise_aprovacao"]');
-          if (bAba) bAba.click();
-        });
+      const btnCont = document.getElementById("btn-continuar-ciclo-topo");
+      if (btnCont && proxProva) {
+        btnCont.addEventListener("click", () => iniciarProvaDoCiclo(cicloAtivo.idCiclo, proxProva));
+      }
+      const btnVer = document.getElementById("btn-ver-ciclo-topo");
+      if (btnVer) {
+        btnVer.addEventListener("click", () => exibirRelatorioSimulado(construirRegistroRelatorioCiclo(cicloAtivo)));
       }
       return;
     }
 
-    const ultimo = estado.simulados[0];
-    const integrado120 = Boolean(ultimo.integrado) && (ultimo.totalValidas + (ultimo.anuladas || 0)) === 120;
-    const redUltInfo = resolverEstadoRedacaoSim(ultimo, st);
-    const est = window.UFSMCore.estimarPontuacaoUFSM({
-      acertos: ultimo.acertos,
-      totalValidas: ultimo.totalValidas,
-      anuladas: ultimo.anuladas || 0,
-      notaRedacao: redUltInfo.notaRedacao,
-      pularRedacao: redUltInfo.pulada || redUltInfo.pendente,
-      integrado120,
-      anoProva: ultimo.ano,
+    // Prioridade 2: mostrar último Ciclo Completo (sem projeção de prova avulsa)
+    const ultimoCompleto =
+      estado.ciclos.find((c) => c.status === "concluido") ||
+      estado.simulados.find((s) => ehCicloOuIntegradoCompleto(s));
+
+    if (ultimoCompleto) {
+      const regRel = ultimoCompleto.ehCiclo ? construirRegistroRelatorioCiclo(ultimoCompleto) : ultimoCompleto;
+      const esc = Number(regRel.escalaMaxima) || (Number(regRel.ano) === 2023 ? 100 : 130);
+      const redInfo = resolverEstadoRedacaoSim(regRel, st);
+      const est = window.UFSMCore.estimarPontuacaoUFSM({
+        acertos: regRel.acertos,
+        totalValidas: regRel.totalValidas,
+        anuladas: regRel.anuladas || 0,
+        notaRedacao: redInfo.pendente || redInfo.pulada ? null : redInfo.notaRedacao,
+        pularRedacao: redInfo.pendente || redInfo.pulada,
+        cicloCompleto: true,
+        anoProva: regRel.ano,
+      });
+      const tituloNota = est.apenasObjetiva
+        ? `Ciclo UFSM ${regRel.ano} concluído · ${regRel.acertos}/${regRel.totalValidas} válidas (${regRel.aproveitamento}%)`
+        : `Nota final real UFSM ${regRel.ano}: ${fmt(est.escoreFinalEscala, 1)} / ${esc} pts`;
+
+      el.resumoAprovacaoSimuladosTopo.innerHTML = `
+        <div class="cartao resumo-simulados-banner mb-12">
+          <div class="resumo-simulados-banner-grid">
+            <div>
+              <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
+                <span class="pill green">Último Ciclo Completo · UFSM ${regRel.ano}</span>
+                ${est.apenasObjetiva ? `<span class="pill amber">Redação pendente</span>` : ""}
+              </div>
+              <h3 class="titulo-cartao mt-6">${tituloNota}</h3>
+              <p class="texto-suave texto-pequeno">
+                ${est.apenasObjetiva ? "Abra o resultado para informar a nota da redação e comparar com o corte do mesmo ano." : `Acertos reais: ${regRel.acertos}/${regRel.totalValidas} + Redação ${fmt(est.notaRedacao, 1)}/10.`}
+              </p>
+            </div>
+            <button type="button" class="botao-primario botao-pequeno" id="btn-reabrir-ultimo-sim-topo">
+              Abrir resultado completo
+            </button>
+          </div>
+        </div>
+      `;
+      const btnReabrir = document.getElementById("btn-reabrir-ultimo-sim-topo");
+      if (btnReabrir) {
+        btnReabrir.addEventListener("click", () => exibirRelatorioSimulado(regRel));
+      }
+      return;
+    }
+
+    // Padrão: sem ciclo completo ainda (não projeta prova avulsa)
+    const ch = window.UFSMCore.analyzeAdmissionChances({
+      curso: st.curso,
+      modalidade: st.modalidade,
+      escoreFinal130: 0,
+      escoreObjetivo120: 0,
+      notaRedacao: st.metaRedacao,
     });
-    const cursoAlvo = ultimo.cursoAnalise || st.curso;
-    const modAlvo = ultimo.modalidadeAnalise || st.modalidade;
-    const histResumo = window.UFSMCore.analisarChancesHistoricas({
-      curso: cursoAlvo,
-      modalidade: modAlvo,
-      anoReferencia: "todos",
-      escoreFinal130: est.escoreFinal130,
-      escoreObjetivo120: est.escoreObjetivo120,
-      notaRedacao: est.notaRedacao,
-      pularRedacao: est.apenasObjetiva,
-      eliminadoRedacao: est.eliminadoRedacao,
-    });
-    const analise = window.UFSMCore.analyzeAdmissionChances({
-      curso: cursoAlvo,
-      modalidade: modAlvo,
-      escoreFinal130: est.escoreFinal130,
-      escoreObjetivo120: est.escoreObjetivo120,
-      notaRedacao: est.notaRedacao,
-      eliminadoRedacao: est.eliminadoRedacao,
-    });
-
-    const badgePrincipal = est.apenasObjetiva
-      ? `<span class="pill amber">${redUltInfo.pendente ? "Redação pendente" : "Somente nota objetiva"}</span>`
-      : histResumo.visaoGeral.faixaGeral
-        ? `<span class="pill ${histResumo.visaoGeral.faixaGeral.tom}">${histResumo.visaoGeral.faixaGeral.rotulo} (${histResumo.visaoGeral.anosAprovadoCount}/${histResumo.visaoGeral.anosDisponiveisCount} anos)</span>`
-        : `<span class="pill ${analise.cenarios.primeiraChamada.tom}">${analise.cenarios.primeiraChamada.selo}</span>`;
-
-    const tituloNotaTopo = est.apenasObjetiva
-      ? `Nota objetiva: ${fmt(est.escoreObjetivo120, 1)} / 120 pts · ${histResumo.curso} (${histResumo.modalidadeCurto})`
-      : `Nota final: ${fmt(est.escoreFinal130, 1)} / 130 pts em ${histResumo.curso} (${histResumo.modalidadeCurto})`;
-
-    const detalheTopo = est.apenasObjetiva
-      ? `${ultimo.acertos}/${ultimo.totalValidas} válidas (${ultimo.aproveitamento}%) · Abra a análise para informar a redação e calcular a nota final.`
-      : `${ultimo.acertos}/${ultimo.totalValidas} válidas (${ultimo.aproveitamento}%) + Redação ${fmt(est.notaRedacao, 1)} · ${
-          est.eliminadoRedacao
-            ? `<strong class="cor-rose">Eliminado na Redação (&lt; 3,0 pts)</strong>`
-            : histResumo.visaoGeral.anosDisponiveisCount > 0
-              ? `Passaria em <strong>${histResumo.visaoGeral.anosAprovadoCount} de ${histResumo.visaoGeral.anosDisponiveisCount}</strong> edições históricas com dados nesta cota.`
-              : "Consulte o detalhamento completo das edições históricas."
-        }`;
-
+    const c1 = ch.oficial2026.chamada1;
+    const oral = ch.oficial2026.chamadaOral;
     el.resumoAprovacaoSimuladosTopo.innerHTML = `
       <div class="cartao resumo-simulados-banner mb-12">
         <div class="resumo-simulados-banner-grid">
           <div>
-            <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
-              <span class="pill accent">Último Simulado: UFSM ${ultimo.ano} • P${ultimo.prova}</span>
-              ${badgePrincipal}
-            </div>
-            <h3 class="titulo-cartao mt-6">${tituloNotaTopo}</h3>
-            <p class="texto-suave texto-pequeno">${detalheTopo}</p>
+            <span class="pill accent">Referência Oficial UFSM 2026 · ${ch.modalidadeCurto}</span>
+            <h3 class="titulo-cartao mt-6">${ch.curso} (${ch.campus})</h3>
+            <p class="texto-suave texto-pequeno">
+              ${
+                c1.n > 0
+                  ? `1ª Chamada 2026: corte <strong>${fmt(c1.min, 1)} pts</strong> · média <strong>${fmt(c1.med, 2)} pts</strong> (${c1.n} classificado(s))${oral.n > 0 ? ` · Chamada Oral: convocou +${oral.n} até <strong>${fmt(oral.min, 1)} pts</strong>` : ""}.`
+                  : `Sem classificados em ${ch.modalidadeCurto} na 1ª chamada de 2026.`
+              }
+              Inicie um <strong>Ciclo de Vestibular</strong> abaixo para somar P1 + P2 + P3 reais e comparar com o corte sem projeções.
+            </p>
           </div>
-          <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
-            <button type="button" class="botao-primario botao-pequeno" id="btn-reabrir-ultimo-sim-topo">
-              Abrir análise completa do último simulado
-            </button>
-          </div>
+          <button type="button" class="botao-secundario botao-pequeno" id="btn-abrir-simulador-chances-topo">
+            Explorar listas e cenários →
+          </button>
         </div>
       </div>
     `;
-    const btnReabrir = document.getElementById("btn-reabrir-ultimo-sim-topo");
-    if (btnReabrir) {
-      btnReabrir.addEventListener("click", () => exibirRelatorioSimulado(ultimo));
+    const btn = document.getElementById("btn-abrir-simulador-chances-topo");
+    if (btn) {
+      btn.addEventListener("click", () => {
+        alternarModo("perfil", { forcar: true });
+        const bAba = document.querySelector('.subaba-perfil[data-aba-perfil="analise_aprovacao"]');
+        if (bAba) bAba.click();
+      });
     }
   }
 
@@ -2406,11 +3201,14 @@
     const tempoFinal = estado.simulado.segundos;
     const questoesSimulado = [...estado.simulado.questoes];
     const respostasSimulado = { ...estado.simulado.respostas };
-    const { ano, prova, integrado, idioma } = estado.simulado;
+    const confiancaSimulado = { ...(estado.simulado.confianca || {}) };
+    const tempoPorQuestaoSim = { ...(estado.simulado.tempoPorQuestao || {}) };
+    const { ano, prova, integrado, idioma, idCiclo, limiteSegundos } = estado.simulado;
 
     let acertos = 0;
     let erros = 0;
     let anuladas = 0;
+    let enviadasRevisaoConfianca = 0;
     const porMateria = new Map();
     const porAssunto = new Map();
     const hoje = dataHojeISO();
@@ -2442,9 +3240,14 @@
       statAss.total += 1;
 
       const marcada = respostasSimulado[q.id];
+      const conf = confiancaSimulado[q.id] || "";
       if (!marcada) {
         statMat.branco += 1;
         statAss.branco += 1;
+        if (conf === "duvida" || conf === "chute") {
+          registrarErroNoCaderno(q.id, hoje, conf);
+          enviadasRevisaoConfianca += 1;
+        }
         return;
       }
 
@@ -2463,14 +3266,18 @@
         acertos += 1;
         statMat.acertos += 1;
         statAss.acertos += 1;
-        if (estado.cadernoErros[q.id] && !estado.cadernoErros[q.id].dominada) {
+        if (conf === "duvida" || conf === "chute") {
+          // Dúvidas e chutes vão automaticamente para revisão mesmo acertando
+          registrarErroNoCaderno(q.id, hoje, conf);
+          enviadasRevisaoConfianca += 1;
+        } else if (estado.cadernoErros[q.id] && !estado.cadernoErros[q.id].dominada) {
           registrarAcertoEmRevisao(q.id);
         }
       } else {
         erros += 1;
         statMat.erros += 1;
         statAss.erros += 1;
-        registrarErroNoCaderno(q.id, hoje);
+        registrarErroNoCaderno(q.id, hoje, conf === "duvida" || conf === "chute" ? conf : "erro");
       }
     });
 
@@ -2489,29 +3296,29 @@
     }));
 
     const stUnif = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null;
-    const anosHist = window.UFSMCore && window.UFSMCore.getHistoricoCatalog
-      ? (window.UFSMCore.getHistoricoCatalog().metadata?.anos || [])
-      : [];
-    const anoRefPadrao = anosHist.includes(Number(ano)) ? String(ano) : "todos";
+    const estruturaAno = obterEstruturaAno(ano);
     const porProvaLista = calcularDesempenhoPorProva(questoesSimulado, respostasSimulado);
-    const integrado120 = Boolean(integrado) && totalValidas + anuladas === 120;
+    const completoIntegrado = Boolean(integrado) && totalValidas + anuladas >= estruturaAno.esperadoIntegrado;
     const estObjetivo = window.UFSMCore
       ? window.UFSMCore.estimarPontuacaoUFSM({
           acertos,
           totalValidas,
           anuladas,
           pularRedacao: true,
-          integrado120,
+          integrado120: completoIntegrado,
+          cicloCompleto: completoIntegrado,
           anoProva: ano,
         })
-      : { escoreObjetivo120: 0 };
+      : { escoreObjetivo120: null, escoreObjetivoEscala: null };
 
     const novoRegistro = {
       idSimulado: `sim_${Date.now()}`,
+      idCiclo: idCiclo || null,
       data: hoje,
       ano,
       prova,
-      integrado: Boolean(integrado),
+      integrado: completoIntegrado,
+      ehParcial: !completoIntegrado,
       idioma,
       acertos,
       erros,
@@ -2520,33 +3327,54 @@
       totalValidas,
       aproveitamento,
       tempoSegundos: tempoFinal,
-      escoreObjetivo120: estObjetivo.escoreObjetivo120,
+      limiteSegundos: limiteSegundos || 0,
+      escalaMaxima: estruturaAno.escalaMaxima || (Number(ano) === 2023 ? 100 : 130),
+      escoreObjetivoReal: acertos + anuladas,
+      escoreObjetivoEscala: completoIntegrado ? estObjetivo.escoreObjetivoEscala : null,
+      escoreObjetivo120: completoIntegrado ? estObjetivo.escoreObjetivo120 : null,
       notaRedacao: null,
-      redacaoStatus: "pendente", // "pendente" | "informada" | "pulada"
+      redacaoStatus: completoIntegrado ? "pendente" : "nao_aplicavel",
+      escoreFinalEscala: null,
       escoreFinal130: null,
       eliminadoRedacao: false,
       cursoAnalise: stUnif ? stUnif.curso : "Medicina",
       modalidadeAnalise: stUnif ? stUnif.modalidade : "LB_PPI",
-      anoReferenciaAnalise: anoRefPadrao,
+      anoReferenciaAnalise: String(ano),
       porProva: porProvaLista,
       porMateria: porMateriaObj,
       porAssunto: porAssuntoLista,
       respostas: respostasSimulado,
+      confianca: confiancaSimulado,
+      tempoPorQuestao: tempoPorQuestaoSim,
+      motivosErro: {},
+      enviadasRevisaoConfianca,
     };
 
     estado.simulados.unshift(novoRegistro);
-    if (estado.simulados.length > 30) estado.simulados.pop();
+    if (estado.simulados.length > 50) estado.simulados.pop();
     salvarSimulados();
 
     estado.simulado.ativo = false;
     el.barraSimulado.classList.add("oculto");
+    if (el.blocoConfiancaSimulado) el.blocoConfiancaSimulado.classList.add("oculto");
+
+    // Se faz parte de um Ciclo de Vestibular, vincula e trava a prova no ciclo
+    let cicloAtualizado = null;
+    if (idCiclo) {
+      cicloAtualizado = incluirProvaNoCiclo(idCiclo, prova, novoRegistro);
+    }
 
     document.dispatchEvent(
-      new CustomEvent("ufsm:simulado-finalizado", { detail: novoRegistro })
+      new CustomEvent("ufsm:simulado-finalizado", { detail: cicloAtualizado || novoRegistro })
     );
 
     atualizarResumoGlobal();
-    exibirRelatorioSimulado(novoRegistro);
+    atualizarBadgeCaderno();
+    if (cicloAtualizado) {
+      exibirRelatorioSimulado(construirRegistroRelatorioCiclo(cicloAtualizado));
+    } else {
+      exibirRelatorioSimulado(novoRegistro);
+    }
   }
 
   function reconstruirQuestoesDoSimulado(sim) {
@@ -2573,9 +3401,13 @@
     el.secaoPerfil.classList.add("oculto");
     el.painelResultadoSimulado.classList.remove("oculto");
 
-    const rotuloProva = String(sim.prova).includes("+")
-      ? `Vestibular Integrado (${sim.prova})`
-      : `Prova ${sim.prova} (P${sim.prova})`;
+    const ehCiclo = Boolean(sim.ehCiclo);
+    const cicloCompleto = ehCicloOuIntegradoCompleto(sim);
+    const rotuloProva = ehCiclo
+      ? `Ciclo de Vestibular (${sim.status === "concluido" ? "Completo" : `${sim.provasConcluidas || 0}/${(sim.provasEsperadas || []).length} provas`})`
+      : String(sim.prova).includes("+")
+        ? `Vestibular Integrado (${sim.prova})`
+        : `Prova ${sim.prova} (P${sim.prova} · Avulsa)`;
 
     el.resultadoTitulo.textContent = `Resultado — UFSM ${sim.ano} • ${rotuloProva}`;
     el.resultadoSubtitulo.textContent = `${sim.totalValidas} questões válidas${sim.anuladas > 0 ? ` · ${sim.anuladas} anulada(s)` : ""} · Realizado em ${formatarDataBR(sim.data)}`;
@@ -2588,34 +3420,60 @@
 
     if (el.btnAbrirCadernoPosSimulado) {
       const qtdErros = Number(sim.erros || 0);
-      el.btnAbrirCadernoPosSimulado.disabled = qtdErros <= 0;
+      const qtdConf = Number(sim.enviadasRevisaoConfianca || 0);
+      const totalRev = qtdErros + qtdConf;
+      el.btnAbrirCadernoPosSimulado.disabled = totalRev <= 0;
       el.btnAbrirCadernoPosSimulado.textContent =
-        qtdErros > 0 ? `Ver revisões (${qtdErros})` : "Nenhuma revisão neste simulado";
+        totalRev > 0 ? `Ver revisões (${totalRev})` : "Nenhuma revisão neste simulado";
     }
 
-    const questoesSimulado = reconstruirQuestoesDoSimulado(sim);
+    const questoesSimulado = ehCiclo
+      ? (() => {
+          const idm = sim.idioma === "espanhol" ? "espanhol" : "inglês";
+          const lista = [];
+          (sim.provasEsperadas || []).forEach((p) => {
+            if (sim.provas && sim.provas[p]) {
+              lista.push(...obterQuestoesExatasProva(sim.ano, p, idm));
+            }
+          });
+          return lista;
+        })()
+      : reconstruirQuestoesDoSimulado(sim);
+
     const porProvaLista =
       Array.isArray(sim.porProva) && sim.porProva.length > 0
         ? sim.porProva
         : calcularDesempenhoPorProva(questoesSimulado, sim.respostas);
 
-    // 1. Análise completa multi-ano (com ano padrão do simulado + opção todos os anos)
+    // 1. Painel de resultado: Ciclo Completo (nota real + corte) OU Parcial / Avulsa (sem projeção!)
     if (el.resAnaliseAprovacaoContainer) {
-      const integrado120 =
-        (Boolean(sim.integrado) || String(sim.prova).includes("+")) &&
-        sim.totalValidas + (sim.anuladas || 0) === 120;
-      renderizarPainelAnaliseIngresso(el.resAnaliseAprovacaoContainer, {
-        prefixo: "simres",
-        modoPosSimulado: true,
-        contextoTitulo: `UFSM ${sim.ano} • ${rotuloProva}`,
-        acertos: sim.acertos,
-        totalValidas: sim.totalValidas,
-        anuladas: sim.anuladas || 0,
-        integrado120,
-        anoProva: sim.ano,
-        porProva: porProvaLista,
-        simAtual: sim,
-      });
+      if (!cicloCompleto) {
+        renderizarPainelParcialSemProjecao(el.resAnaliseAprovacaoContainer, sim);
+      } else {
+        renderizarPainelAnaliseIngresso(el.resAnaliseAprovacaoContainer, {
+          prefixo: "simres",
+          modoPosSimulado: true,
+          contextoTitulo: `UFSM ${sim.ano} • ${rotuloProva}`,
+          acertos: sim.acertos,
+          totalValidas: sim.totalValidas,
+          anuladas: sim.anuladas || 0,
+          integrado120: Number(sim.ano) !== 2023,
+          cicloCompleto: true,
+          anoProva: sim.ano,
+          porProva: porProvaLista,
+          simAtual: sim,
+        });
+      }
+    }
+
+    // 1B. Tempo por questão/matéria vs. limite da prova + Resumo de Confiança
+    if (el.resTempoConfiancaContainer) {
+      renderizarTempoEConfianca(el.resTempoConfiancaContainer, sim, questoesSimulado);
+    }
+
+    // 1C. Registro de motivo do erro (Conteúdo, Interpretação, Atenção, Tempo)
+    if (el.resErrosMotivosContainer) {
+      renderizarErrosEMotivos(el.resErrosMotivosContainer, sim, questoesSimulado);
     }
 
     // Reconstruir porMateria e porAssunto caso seja um simulado antigo salvo sem esses mapas
@@ -2735,6 +3593,496 @@
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /**
+   * Painel de resultado parcial (Ciclo em andamento) ou Prova Avulsa — SEM PROJEÇÃO DE NOTA.
+   */
+  function renderizarPainelParcialSemProjecao(container, sim) {
+    if (!container || !sim || !window.UFSMCore) return;
+    const fmt = window.UFSMCore.fmtPt;
+    const st = window.UFSMCore.loadUnifiedState();
+    const estrutura = obterEstruturaAno(sim.ano);
+    const cursos = window.UFSMCore.listCourses();
+    const mods = Object.values(window.UFSMCore.MODALIDADES_META);
+    const ehCiclo = Boolean(sim.ehCiclo);
+    const cicloRef = ehCiclo ? (sim._cicloRef || estado.ciclos.find((c) => c.idCiclo === sim.idCiclo)) : null;
+
+    if (!ehCiclo) {
+      // Prova avulsa: apenas resultado real sobre suas questões válidas + opção de vincular a um ciclo
+      const cicloCompativel = estado.ciclos.find(
+        (c) =>
+          c.status !== "concluido" &&
+          String(c.ano) === String(sim.ano) &&
+          !c.provas[String(sim.prova)] &&
+          ((Number(sim.ano) === 2023 && Number(sim.prova) === 1) ||
+            (c.idioma === (sim.idioma === "espanhol" ? "espanhol" : "inglês")))
+      );
+      container.innerHTML = `
+        <div class="painel-parcial-sem-projecao">
+          <div class="flex-linha" style="gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <span class="pill accent">Prova Avulsa · Resultado Real</span>
+            <span class="pill">Sem projeção para o vestibular completo</span>
+          </div>
+          <h3 style="margin:4px 0 6px">UFSM ${sim.ano} • Prova ${sim.prova}: ${sim.acertos} / ${sim.totalValidas} questões válidas (${sim.aproveitamento}%)</h3>
+          <p class="texto-suave texto-pequeno">
+            Em provas avulsas exibimos apenas o seu desempenho real sobre as questões válidas desta prova${sim.anuladas > 0 ? ` (+ ${sim.anuladas} anulada(s))` : ""}.
+            Para calcular a nota final real (${Number(sim.ano) === 2023 ? "0–100 pts" : "0–130 pts"}) e avaliar chance/posição no corte de ${sim.ano}, conclua todas as provas em um <strong>Ciclo de Vestibular</strong>.
+          </p>
+          <div class="flex-linha mt-10" style="gap:8px;flex-wrap:wrap">
+            ${
+              cicloCompativel
+                ? `<button type="button" class="botao-primario botao-pequeno" id="btn-vincular-avulsa-ciclo-existente">Incluir esta P${sim.prova} no Ciclo ${sim.ano} em andamento</button>`
+                : `<button type="button" class="botao-primario botao-pequeno" id="btn-criar-ciclo-com-avulsa">Criar Ciclo UFSM ${sim.ano} com esta P${sim.prova}</button>`
+            }
+          </div>
+        </div>
+      `;
+      const btnVinc = document.getElementById("btn-vincular-avulsa-ciclo-existente");
+      if (btnVinc && cicloCompativel) {
+        btnVinc.addEventListener("click", () => {
+          const atualizado = incluirProvaNoCiclo(cicloCompativel.idCiclo, sim.prova, sim);
+          if (atualizado) exibirRelatorioSimulado(construirRegistroRelatorioCiclo(atualizado));
+        });
+      }
+      const btnCriar = document.getElementById("btn-criar-ciclo-com-avulsa");
+      if (btnCriar) {
+        btnCriar.addEventListener("click", () => {
+          const novo = criarCicloVestibular({ ano: sim.ano, idioma: sim.idioma || "inglês" });
+          const atualizado = incluirProvaNoCiclo(novo.idCiclo, sim.prova, sim);
+          if (atualizado) exibirRelatorioSimulado(construirRegistroRelatorioCiclo(atualizado));
+        });
+      }
+      return;
+    }
+
+    // Ciclo de Vestibular em andamento (parcial): provas feitas/pendentes + quanto falta para o corte do mesmo ano
+    const cursoSel = (cicloRef && cicloRef.cursoAnalise) || st.curso;
+    const modSel = (cicloRef && cicloRef.modalidadeAnalise) || st.modalidade;
+    const redEst = cicloRef && typeof cicloRef.notaRedacaoEstimada === "number"
+      ? cicloRef.notaRedacaoEstimada
+      : Number(st.metaRedacao ?? 8.0);
+
+    const meta = window.UFSMCore.calcularMetaRestanteCiclo({
+      ano: sim.ano,
+      curso: cursoSel,
+      modalidade: modSel,
+      acertosAtuais: sim.acertos || 0,
+      anuladasAtuais: sim.anuladas || 0,
+      questoesFeitas: (sim.totalValidas || 0) + (sim.anuladas || 0),
+      notaRedacaoEstimada: redEst,
+    });
+
+    const cardsProvas = (sim.provasEsperadas || []).map((p) => {
+      const reg = sim.provas && sim.provas[p];
+      const prInfo = estrutura.provas.find((x) => String(x.p) === String(p));
+      if (reg) {
+        return `
+          <div class="ciclo-prova-item concluida">
+            <div class="ciclo-prova-info">
+              <strong>P${p}</strong>
+              <span class="pill green">${reg.acertos}/${reg.totalValidas} (${reg.aproveitamento}%)</span>
+              <span class="texto-suave texto-pequeno">Concluída · Travada</span>
+            </div>
+            <button type="button" class="botao-texto btn-res-ver-prova-ciclo" data-prova="${p}">Ver só P${p}</button>
+          </div>
+        `;
+      }
+      const avulsas = cicloRef ? obterProvasAvulsasCompativeis(cicloRef, p) : [];
+      return `
+        <div class="ciclo-prova-item pendente">
+          <div class="ciclo-prova-info">
+            <strong>P${p}</strong>
+            <span class="pill amber">Pendente</span>
+            <span class="texto-suave texto-pequeno">${prInfo ? `${prInfo.esperado}q · ${prInfo.duracao}` : "40q"}</span>
+          </div>
+          <div class="ciclo-prova-acoes">
+            <button type="button" class="botao-primario botao-pequeno btn-res-fazer-prova-ciclo" data-prova="${p}">Fazer P${p}</button>
+            ${avulsas.length > 0 ? `<button type="button" class="botao-secundario botao-pequeno btn-res-incluir-avulsa" data-prova="${p}">Incluir já feita (${avulsas[0].acertos}/${avulsas[0].totalValidas})</button>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    let htmlMetaBox = "";
+    if (!meta.disponivel) {
+      htmlMetaBox = `
+        <div class="aviso-estimativa-box mt-10">
+          Não há nota de corte registrada para <strong>${escaparAttr(meta.curso)} (${meta.modalidade})</strong> no vestibular de <strong>${meta.ano}</strong>.
+        </div>
+      `;
+    } else if (meta.jaAtingiu) {
+      htmlMetaBox = `
+        <div class="hist-veredito-topo tom-green mt-10">
+          <span>Com <strong>${meta.pontosAtuaisObj}</strong> acertos reais já feitos e redação estimada de <strong>${fmt(meta.notaRedacaoEstimada, 1)}</strong>, você já atingiu os pontos do corte de ${meta.ano} (${fmt(meta.corteAno, 1)}/${meta.escalaMaxima}). Conclua as provas restantes para confirmar o resultado final.</span>
+          <span class="pill green">Corte atingido</span>
+        </div>
+      `;
+    } else if (meta.impossivel) {
+      htmlMetaBox = `
+        <div class="hist-veredito-topo tom-rose mt-10">
+          <span>Corte ${meta.ano} (${fmt(meta.corteAno, 1)}/${meta.escalaMaxima}) com redação estimada ${fmt(meta.notaRedacaoEstimada, 1)}: faltam <strong>${meta.faltamAcertos} acertos</strong>, acima das <strong>${meta.questoesRestantes} questões restantes</strong>. Conclua o ciclo para consolidar seu diagnóstico completo.</span>
+          <span class="pill rose">Acima do restante</span>
+        </div>
+      `;
+    } else {
+      htmlMetaBox = `
+        <div class="hist-veredito-topo tom-amber mt-10">
+          <span>Corte ${meta.ano} (<strong>${escaparAttr(meta.curso)} · ${meta.modalidade}: ${fmt(meta.corteAno, 1)}/${meta.escalaMaxima}</strong>) com redação estimada <strong>${fmt(meta.notaRedacaoEstimada, 1)}</strong> e <strong>${meta.pontosAtuaisObj}</strong> pts reais até agora: faltam <strong>${meta.faltamAcertos} acertos em ${meta.questoesRestantes} questões (${fmt(meta.pctNecessarioRestante, 1)}%)</strong>.</span>
+          <span class="pill amber">Parcial · Sem projeção</span>
+        </div>
+      `;
+    }
+
+    const globalDatalist = document.getElementById("ufsm-cursos-datalist");
+    if (globalDatalist) {
+      globalDatalist.innerHTML = cursos.map((c) => `<option value="${escaparAttr(c)}"></option>`).join("");
+    }
+
+    container.innerHTML = `
+      <div class="painel-parcial-sem-projecao">
+        <div class="flex-linha" style="gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <span class="pill accent">Ciclo de Vestibular UFSM ${sim.ano} · Parcial</span>
+          <span class="pill amber">${sim.provasConcluidas || 0} de ${(sim.provasEsperadas || []).length} prova(s) feita(s)</span>
+        </div>
+        <h3 style="margin:4px 0 4px">Progresso real do ciclo (sem projeção de nota)</h3>
+        <p class="texto-suave texto-pequeno">
+          Chance de aprovação, nota final /${meta.escalaMaxima} e posição nas listas só são exibidas após concluir todas as provas do ciclo.
+        </p>
+
+        <div class="ciclo-provas-lista mt-10">${cardsProvas}</div>
+
+        <div class="analise-controles-grid mt-12">
+          <div class="ufsm-goal-field">
+            <label for="parcial-curso-input">Curso (para meta do corte ${sim.ano})</label>
+            <input id="parcial-curso-input" list="ufsm-cursos-datalist" value="${escaparAttr(cursoSel)}" placeholder="Buscar curso...">
+          </div>
+          <div class="ufsm-goal-field">
+            <label for="parcial-mod-select">Modalidade / Cota</label>
+            <select id="parcial-mod-select">
+              ${mods.map((m) => `<option value="${m.id}" ${modSel === m.id ? "selected" : ""}>${m.label}</option>`).join("")}
+            </select>
+          </div>
+          <div class="ufsm-goal-field">
+            <label for="parcial-red-est">Redação estimada (0–10): <strong id="parcial-red-lbl">${fmt(redEst, 1)}</strong></label>
+            <input id="parcial-red-est" type="range" min="3.0" max="10.0" step="0.5" value="${redEst.toFixed(1)}">
+          </div>
+        </div>
+
+        ${htmlMetaBox}
+      </div>
+    `;
+
+    container.querySelectorAll(".btn-res-fazer-prova-ciclo").forEach((btn) => {
+      btn.addEventListener("click", () => iniciarProvaDoCiclo(sim.idCiclo, btn.dataset.prova));
+    });
+    container.querySelectorAll(".btn-res-ver-prova-ciclo").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const reg = sim.provas && sim.provas[btn.dataset.prova];
+        if (reg) exibirRelatorioSimulado(reg);
+      });
+    });
+    container.querySelectorAll(".btn-res-incluir-avulsa").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!cicloRef) return;
+        const pStr = btn.dataset.prova;
+        const avulsas = obterProvasAvulsasCompativeis(cicloRef, pStr);
+        if (avulsas.length === 0) return;
+        const esc = avulsas[0];
+        if (!confirm(`Incluir sua prova avulsa UFSM ${esc.ano} P${pStr} (${esc.acertos}/${esc.totalValidas}) neste ciclo?`)) return;
+        const at = incluirProvaNoCiclo(cicloRef.idCiclo, pStr, esc);
+        if (at) exibirRelatorioSimulado(construirRegistroRelatorioCiclo(at));
+      });
+    });
+
+    const inpCurso = document.getElementById("parcial-curso-input");
+    if (inpCurso && cicloRef) {
+      inpCurso.addEventListener("change", () => {
+        const val = inpCurso.value.trim();
+        if (!cursos.includes(val)) {
+          inpCurso.value = cursoSel;
+          return;
+        }
+        cicloRef.cursoAnalise = val;
+        salvarCiclos();
+        exibirRelatorioSimulado(construirRegistroRelatorioCiclo(cicloRef));
+      });
+    }
+    const selMod = document.getElementById("parcial-mod-select");
+    if (selMod && cicloRef) {
+      selMod.addEventListener("change", () => {
+        cicloRef.modalidadeAnalise = selMod.value;
+        salvarCiclos();
+        exibirRelatorioSimulado(construirRegistroRelatorioCiclo(cicloRef));
+      });
+    }
+    const rngRed = document.getElementById("parcial-red-est");
+    if (rngRed && cicloRef) {
+      rngRed.addEventListener("input", () => {
+        const lbl = document.getElementById("parcial-red-lbl");
+        if (lbl) lbl.textContent = fmt(Number(rngRed.value), 1);
+      });
+      rngRed.addEventListener("change", () => {
+        cicloRef.notaRedacaoEstimada = Number(rngRed.value);
+        salvarCiclos();
+        exibirRelatorioSimulado(construirRegistroRelatorioCiclo(cicloRef));
+      });
+    }
+  }
+
+  /**
+   * Renderiza tempo por questão e por matéria (comparado ao limite oficial da prova)
+   * + resumo de confiança (Certeza, Dúvida, Chute).
+   */
+  function renderizarTempoEConfianca(container, sim, questoesSimulado) {
+    if (!container || !sim) return;
+    const tempoTotal = Number(sim.tempoSegundos) || 0;
+    const totalQuestoes = questoesSimulado.length || (Number(sim.totalValidas) || 0) + (Number(sim.anuladas) || 0);
+    const estrutura = obterEstruturaAno(sim.ano);
+
+    let limiteSeg = Number(sim.limiteSegundos) || 0;
+    if (!limiteSeg) {
+      const partes = sim.ehCiclo
+        ? (sim.provasEsperadas || []).filter((p) => sim.provas && sim.provas[p])
+        : String(sim.prova || "1").split("+");
+      limiteSeg = partes.reduce((acc, p) => {
+        const prInfo = estrutura.provas.find((x) => String(x.p) === String(p));
+        return acc + (prInfo ? prInfo.limiteSegundos : 3 * 3600);
+      }, 0);
+    }
+
+    const mediaPorQuestao = totalQuestoes > 0 ? Math.round(tempoTotal / totalQuestoes) : 0;
+    const limitePorQuestao = totalQuestoes > 0 && limiteSeg > 0 ? Math.round(limiteSeg / totalQuestoes) : 0;
+    const acimaLimite = limiteSeg > 0 && tempoTotal > limiteSeg;
+    const pctLimite = limiteSeg > 0 ? Math.round((tempoTotal / limiteSeg) * 100) : 0;
+
+    const tempoQMap = sim.tempoPorQuestao || {};
+    const temTempoDetalhado = Object.keys(tempoQMap).length > 0;
+    const porMatTempo = new Map();
+    if (temTempoDetalhado && questoesSimulado.length > 0) {
+      questoesSimulado.forEach((q) => {
+        const mat = q.materia || "Outras";
+        if (!porMatTempo.has(mat)) porMatTempo.set(mat, { segundos: 0, qtd: 0 });
+        const item = porMatTempo.get(mat);
+        item.segundos += Number(tempoQMap[q.id]) || 0;
+        item.qtd += 1;
+      });
+    }
+
+    const htmlTempoMaterias = temTempoDetalhado
+      ? `
+        <div class="tempo-materias-lista mt-10">
+          ${[...porMatTempo.entries()]
+            .sort((a, b) => b[1].segundos - a[1].segundos)
+            .map(([mat, d]) => {
+              const med = d.qtd > 0 ? Math.round(d.segundos / d.qtd) : 0;
+              const estourado = limitePorQuestao > 0 && med > limitePorQuestao;
+              return `
+                <div class="tempo-materia-linha">
+                  <span><strong>${mat}</strong> (${d.qtd}q)</span>
+                  <span class="${estourado ? "cor-erro-texto" : ""}">
+                    ${formatarTempo(d.segundos)} · média <strong>${formatarTempo(med)}/q</strong>${estourado ? " (acima da meta/q)" : ""}
+                  </span>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `
+      : `<p class="texto-suave texto-pequeno mt-8">Tempo detalhado por matéria disponível para provas feitas a partir desta versão.</p>`;
+
+    const confMap = sim.confianca || {};
+    const statsConf = {
+      certeza: { total: 0, acertos: 0 },
+      duvida: { total: 0, acertos: 0 },
+      chute: { total: 0, acertos: 0 },
+    };
+    const respMap = sim.respostas || {};
+    questoesSimulado.forEach((q) => {
+      if (ehAnulada(q)) return;
+      const c = confMap[q.id];
+      if (!c || !statsConf[c]) return;
+      statsConf[c].total += 1;
+      const marc = respMap[q.id];
+      if (marc && String(marc).toLowerCase() === String(q.gabarito || "").toLowerCase()) {
+        statsConf[c].acertos += 1;
+      }
+    });
+    const totalMarcConf = statsConf.certeza.total + statsConf.duvida.total + statsConf.chute.total;
+
+    const htmlConfianca = totalMarcConf > 0
+      ? `
+        <div class="confianca-resumo-grid mt-10">
+          <div class="confianca-stat-card tom-certeza">
+            <span>Certeza</span>
+            <strong>${statsConf.certeza.acertos}/${statsConf.certeza.total}</strong>
+            <small>${statsConf.certeza.total > 0 ? `${Math.round((statsConf.certeza.acertos / statsConf.certeza.total) * 100)}% acerto` : "—"}</small>
+          </div>
+          <div class="confianca-stat-card tom-duvida">
+            <span>Dúvida (→ Revisão)</span>
+            <strong>${statsConf.duvida.acertos}/${statsConf.duvida.total}</strong>
+            <small>${statsConf.duvida.total > 0 ? `${Math.round((statsConf.duvida.acertos / statsConf.duvida.total) * 100)}% acerto` : "—"}</small>
+          </div>
+          <div class="confianca-stat-card tom-chute">
+            <span>Chute (→ Revisão)</span>
+            <strong>${statsConf.chute.acertos}/${statsConf.chute.total}</strong>
+            <small>${statsConf.chute.total > 0 ? `${Math.round((statsConf.chute.acertos / statsConf.chute.total) * 100)}% acerto` : "—"}</small>
+          </div>
+        </div>
+      `
+      : `<p class="texto-suave texto-pequeno mt-8">Nenhuma marcação de Certeza/Dúvida/Chute registrada nesta prova.</p>`;
+
+    container.innerHTML = `
+      <div class="grade-duas-colunas">
+        <div class="cartao-interno-resultado">
+          <div class="flex-linha" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <h3 style="margin:0">Tempo por questão e por matéria</h3>
+            <span class="pill ${acimaLimite ? "rose" : "green"}">
+              ${formatarTempo(tempoTotal)} / ${formatarTempo(limiteSeg)} (${pctLimite}%)
+            </span>
+          </div>
+          <p class="texto-suave texto-pequeno mt-6">
+            Média por questão: <strong>${formatarTempo(mediaPorQuestao)}</strong> (limite médio disponível: <strong>${formatarTempo(limitePorQuestao)}/q</strong>)${acimaLimite ? " · <strong class=\"cor-erro-texto\">Acima do limite oficial</strong>" : " · Dentro do tempo oficial"}.
+          </p>
+          ${htmlTempoMaterias}
+        </div>
+
+        <div class="cartao-interno-resultado">
+          <h3 style="margin:0">Nível de confiança nas respostas</h3>
+          <p class="texto-suave texto-pequeno mt-6">
+            Todas as questões marcadas como <strong>Dúvida</strong> ou <strong>Chute</strong> são enviadas automaticamente para o Caderno de Revisão.
+          </p>
+          ${htmlConfianca}
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * Permite classificar o motivo do erro (Conteúdo, Interpretação, Atenção ou Tempo)
+   * em cada questão errada ou em branco e exibe o resumo consolidado.
+   */
+  function renderizarErrosEMotivos(container, sim, questoesSimulado) {
+    if (!container || !sim) return;
+    const respMap = sim.respostas || {};
+    const tempoQMap = sim.tempoPorQuestao || {};
+    const confMap = sim.confianca || {};
+    const questoesErradas = questoesSimulado.filter((q) => {
+      if (ehAnulada(q)) return false;
+      const marc = respMap[q.id];
+      return !marc || String(marc).toLowerCase() !== String(q.gabarito || "").toLowerCase();
+    });
+
+    if (questoesErradas.length === 0) {
+      container.innerHTML = "";
+      return;
+    }
+
+    if (!sim.motivosErro || typeof sim.motivosErro !== "object") sim.motivosErro = {};
+    const cont = { conteudo: 0, interpretacao: 0, atencao: 0, tempo: 0 };
+    questoesErradas.forEach((q) => {
+      const m = sim.motivosErro[q.id];
+      if (m && m in cont) cont[m] += 1;
+    });
+
+    const resumoHtml = MOTIVOS_ERRO.map((m) => `
+      <span class="pill ${cont[m.id] > 0 ? "amber" : ""}">${m.rotulo}: <strong>${cont[m.id]}</strong></span>
+    `).join("");
+
+    const linhasHtml = questoesErradas.map((q) => {
+      const marc = respMap[q.id];
+      const gab = String(q.gabarito || "").toUpperCase();
+      const motivoAtual = sim.motivosErro[q.id] || "";
+      const tempoQ = tempoQMap[q.id] ? ` · ${formatarTempo(tempoQMap[q.id])}` : "";
+      const confQ = confMap[q.id] ? ` · ${confMap[q.id]}` : "";
+      const botoesMotivo = MOTIVOS_ERRO.map((m) => `
+        <button type="button" class="btn-motivo-erro ${motivoAtual === m.id ? "ativa" : ""}" data-qid="${q.id}" data-motivo="${m.id}">
+          ${m.rotulo}
+        </button>
+      `).join("");
+
+      return `
+        <div class="item-erro-motivo">
+          <div class="item-erro-motivo-info">
+            <div class="flex-linha" style="gap:6px;flex-wrap:wrap">
+              <strong>P${q.prova} · Q${q.numero}</strong>
+              <span class="pill">${q.materia}</span>
+              <span class="texto-suave texto-pequeno">${marc ? `Marcou ${marc.toUpperCase()} · Gab. ${gab}` : `Em branco · Gab. ${gab}`}${tempoQ}${confQ}</span>
+            </div>
+            <button type="button" class="botao-texto btn-revisar-questao-erro" data-qid="${q.id}" data-ano="${q.ano}" data-prova="${q.prova}">
+              Abrir questão →
+            </button>
+          </div>
+          <div class="motivos-erro-botoes" role="group" aria-label="Motivo do erro da questão ${q.numero}">
+            ${botoesMotivo}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    container.innerHTML = `
+      <div class="cartao-interno-resultado">
+        <div class="flex-linha" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div>
+            <h3 style="margin:0">Motivos dos erros (${questoesErradas.length} questão(ões))</h3>
+            <p class="texto-suave texto-pequeno">Classifique por que errou ou deixou em branco para identificar seu padrão de falha.</p>
+          </div>
+          <div class="flex-linha" style="gap:6px;flex-wrap:wrap">${resumoHtml}</div>
+        </div>
+        <div class="lista-erros-motivos mt-10">${linhasHtml}</div>
+      </div>
+    `;
+
+    container.querySelectorAll(".btn-motivo-erro").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const qid = btn.dataset.qid;
+        const motivo = btn.dataset.motivo;
+        const novoValor = sim.motivosErro[qid] === motivo ? "" : motivo;
+        if (novoValor) sim.motivosErro[qid] = novoValor;
+        else delete sim.motivosErro[qid];
+
+        if (sim.ehCiclo) {
+          const cRef = sim._cicloRef || estado.ciclos.find((c) => c.idCiclo === sim.idCiclo);
+          if (cRef) {
+            Object.values(cRef.provas || {}).forEach((pr) => {
+              if (pr && pr.respostas && (qid in pr.respostas || questoesSimulado.some((q) => q.id === qid && String(q.prova) === String(pr.prova)))) {
+                if (!pr.motivosErro) pr.motivosErro = {};
+                if (novoValor) pr.motivosErro[qid] = novoValor;
+                else delete pr.motivosErro[qid];
+              }
+            });
+            recalcularEstadoCiclo(cRef);
+            salvarCiclos();
+          }
+        } else {
+          salvarSimulados();
+          if (sim.idCiclo) {
+            const cRef = estado.ciclos.find((c) => c.idCiclo === sim.idCiclo);
+            if (cRef && cRef.provas && cRef.provas[String(sim.prova)]) {
+              if (!cRef.provas[String(sim.prova)].motivosErro) cRef.provas[String(sim.prova)].motivosErro = {};
+              if (novoValor) cRef.provas[String(sim.prova)].motivosErro[qid] = novoValor;
+              else delete cRef.provas[String(sim.prova)].motivosErro[qid];
+              recalcularEstadoCiclo(cRef);
+              salvarCiclos();
+            }
+          }
+        }
+        renderizarErrosEMotivos(container, sim, questoesSimulado);
+      });
+    });
+
+    container.querySelectorAll(".btn-revisar-questao-erro").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        estado.filtros.ano = String(btn.dataset.ano);
+        estado.filtros.prova = String(btn.dataset.prova);
+        estado.filtros.statusProva = "todas";
+        el.filtroAno.value = estado.filtros.ano;
+        atualizarOpcoesProvaDoAno();
+        el.filtroProva.value = estado.filtros.prova;
+        el.filtroStatusProva.value = "todas";
+        alternarModo("prova", { forcar: true, manterIdAtual: btn.dataset.qid });
+      });
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -3193,14 +4541,17 @@
   }
 
   function calcularEvolucaoSimulados(simAtual, notaRedacaoFallback) {
-    if (!Array.isArray(estado.simulados) || estado.simulados.length === 0 || !window.UFSMCore) {
-      return null;
-    }
+    if (!window.UFSMCore) return null;
     const st = window.UFSMCore.loadUnifiedState();
+
+    // Somente ciclos completos ou simulados integrados completos legados (sem projeção!)
+    const completos = [
+      ...estado.ciclos.filter((c) => c.status === "concluido").map((c) => construirRegistroRelatorioCiclo(c)),
+      ...estado.simulados.filter((s) => ehCicloOuIntegradoCompleto(s)),
+    ];
+    if (completos.length === 0) return null;
+
     const avaliarSim = (s) => {
-      const integ120 =
-        (Boolean(s.integrado) || String(s.prova).includes("+")) &&
-        s.totalValidas + (s.anuladas || 0) === 120;
       const redInfo = resolverEstadoRedacaoSim(s, st);
       const redUsar = redInfo.pendente || redInfo.pulada ? null : (redInfo.notaRedacao ?? notaRedacaoFallback);
       const est = window.UFSMCore.estimarPontuacaoUFSM({
@@ -3209,52 +4560,59 @@
         anuladas: s.anuladas || 0,
         notaRedacao: redUsar,
         pularRedacao: redInfo.pendente || redInfo.pulada,
-        integrado120: integ120,
+        cicloCompleto: true,
         anoProva: s.ano,
       });
       return { est, redInfo };
     };
 
-    const serie = [...estado.simulados]
+    const serie = [...completos]
       .slice(0, 8)
       .reverse()
       .map((s, idx) => {
         const { est, redInfo } = avaliarSim(s);
-        const notaExibicao = est.apenasObjetiva ? est.escoreObjetivo120 : est.escoreFinal130;
+        const escala = est.escalaMaxima || (Number(s.ano) === 2023 ? 100 : 130);
+        const notaExibicao = est.apenasObjetiva ? est.escoreObjetivoEscala : est.escoreFinalEscala;
         return {
           idSimulado: s.idSimulado,
+          ano: s.ano,
+          escalaMaxima: escala,
           ordem: idx + 1,
-          rotulo: `${s.ano} P${s.prova}`,
+          rotulo: `Ciclo ${s.ano}`,
           data: s.data,
           aproveitamento: s.aproveitamento,
           apenasObjetiva: est.apenasObjetiva,
           statusRedacao: redInfo.status,
           eliminadoRedacao: est.eliminadoRedacao,
-          escoreFinal130: notaExibicao,
-          escoreObjetivo120: est.escoreObjetivo120,
-          atual: simAtual ? s.idSimulado === simAtual.idSimulado : idx === Math.min(7, estado.simulados.length - 1),
+          escoreFinal130: notaExibicao || 0,
+          escoreObjetivo120: est.escoreObjetivoEscala || 0,
+          atual: simAtual ? s.idSimulado === simAtual.idSimulado : idx === Math.min(7, completos.length - 1),
         };
       });
 
     let anterior = null;
     if (simAtual) {
-      const idxNoArray = estado.simulados.findIndex((x) => x.idSimulado === simAtual.idSimulado);
-      if (idxNoArray >= 0 && idxNoArray + 1 < estado.simulados.length) {
-        anterior = estado.simulados[idxNoArray + 1];
+      const idxNoArray = completos.findIndex((x) => x.idSimulado === simAtual.idSimulado);
+      if (idxNoArray >= 0 && idxNoArray + 1 < completos.length) {
+        anterior = completos[idxNoArray + 1];
       }
-    } else if (estado.simulados.length >= 2) {
-      anterior = estado.simulados[1];
+    } else if (completos.length >= 2) {
+      anterior = completos[1];
     }
 
     let deltaPts = null;
     let deltaPct = null;
     if (anterior) {
-      const alvo = simAtual || estado.simulados[0];
-      const avAt = avaliarSim(alvo).est;
-      const avAnt = avaliarSim(anterior).est;
-      const nAt = avAt.apenasObjetiva ? avAt.escoreObjetivo120 : avAt.escoreFinal130;
-      const nAnt = avAnt.apenasObjetiva ? avAnt.escoreObjetivo120 : avAnt.escoreFinal130;
-      deltaPts = Number((nAt - nAnt).toFixed(1));
+      const alvo = simAtual || completos[0];
+      if (String(alvo.ano) === String(anterior.ano) || (Number(alvo.ano) !== 2023 && Number(anterior.ano) !== 2023)) {
+        const avAt = avaliarSim(alvo).est;
+        const avAnt = avaliarSim(anterior).est;
+        const nAt = avAt.apenasObjetiva ? avAt.escoreObjetivoEscala : avAt.escoreFinalEscala;
+        const nAnt = avAnt.apenasObjetiva ? avAnt.escoreObjetivoEscala : avAnt.escoreFinalEscala;
+        if (typeof nAt === "number" && typeof nAnt === "number") {
+          deltaPts = Number((nAt - nAnt).toFixed(1));
+        }
+      }
       deltaPct = alvo.aproveitamento - anterior.aproveitamento;
     }
 
@@ -3387,13 +4745,17 @@
 
     const est = window.UFSMCore.estimarPontuacaoUFSM({
       acertos: opcoes.acertos ?? 0,
-      totalValidas: opcoes.totalValidas ?? 40,
+      totalValidas: opcoes.totalValidas ?? 120,
       anuladas: opcoes.anuladas ?? 0,
       notaRedacao: pularRedacao ? null : redInfo.notaRedacao,
       pularRedacao,
       integrado120: Boolean(opcoes.integrado120),
+      cicloCompleto: Boolean(opcoes.cicloCompleto || opcoes.integrado120),
       anoProva: opcoes.anoProva || null,
     });
+    const escalaOrigem = est.escalaMaxima || (Number(opcoes.anoProva) === 2023 ? 100 : 130);
+    const escoreObjExib = est.escoreObjetivoEscala ?? est.escoreObjetivo120 ?? 0;
+    const escoreFinalExib = est.escoreFinalEscala ?? est.escoreFinal130 ?? null;
 
     const cursoSelecionado = (modoPosSimulado && simAtual.cursoAnalise) ? simAtual.cursoAnalise : st.curso;
     const modSelecionada = (modoPosSimulado && simAtual.modalidadeAnalise) ? simAtual.modalidadeAnalise : st.modalidade;
@@ -3410,7 +4772,9 @@
       modalidade: modSelecionada,
       anoReferencia: anoReferenciaSelecionado,
       escoreFinal130: est.escoreFinal130,
-      escoreObjetivo120: est.escoreObjetivo120,
+      escoreFinalEscala: escoreFinalExib,
+      escalaMaximaOrigem: escalaOrigem,
+      escoreObjetivo120: escoreObjExib,
       notaRedacao: est.notaRedacao,
       pularRedacao: est.apenasObjetiva,
       eliminadoRedacao: est.eliminadoRedacao,
@@ -3726,56 +5090,46 @@
       }
     }
 
-    // Gráfico comparativo de simulados salvos no localStorage (inclui linha da Meta)
+    // Gráfico comparativo de Ciclos Completos (sem usar corte de outro ano!)
     let htmlEvolucao = "";
     if (evo && evo.serie.length > 0) {
-      const tetoGrafico = Math.max(
-        100,
-        metaAlvo130 || 0,
-        c1.max || 0,
-        evo.melhorNota130 || 0,
-        c1.min || 0
-      );
-      const pctAlt = (v) => Math.max(6, Math.min(100, Math.round((v / Math.min(130, tetoGrafico + 8)) * 100)));
-      const altCorte1a = c1.min ? pctAlt(c1.min) : null;
-      const altCorteOral = oral.min ? pctAlt(oral.min) : null;
-      const altMetaLinha = metaAlvo130 ? pctAlt(metaAlvo130) : null;
-
+      const histCat = window.UFSMCore.getHistoricoCatalog ? window.UFSMCore.getHistoricoCatalog() : null;
       const deltaBadge =
         evo.deltaPts !== null
           ? `<span class="pill ${evo.deltaPts >= 0 ? "green" : "amber"}">
-               ${evo.deltaPts >= 0 ? "+" : ""}${fmt(evo.deltaPts, 1)} pt(s) vs. simulado anterior (${evo.deltaPct >= 0 ? "+" : ""}${evo.deltaPct}% acerto)
+               ${evo.deltaPts >= 0 ? "+" : ""}${fmt(evo.deltaPts, 1)} pt(s) vs. ciclo anterior (${evo.deltaPct >= 0 ? "+" : ""}${evo.deltaPct}% acerto)
              </span>`
-          : `<span class="pill">1º simulado registrado · Referência inicial criada</span>`;
+          : `<span class="pill">Ciclos completos registrados (sem projeção)</span>`;
 
       htmlEvolucao = `
         <div class="analise-evolucao-simulados mt-14">
           <div class="cabecalho-secao-cartao" style="margin-bottom:8px">
             <div>
-              <h4 class="subtitulo-analise">Evolução dos seus Simulados no Histórico (${hist.modalidadeCurto})</h4>
-              <p class="texto-suave texto-pequeno">Cada simulado usa sua própria nota final salva (ou apenas a objetiva /120 quando sem redação).</p>
+              <h4 class="subtitulo-analise">Evolução dos seus Ciclos Completos (${hist.modalidadeCurto})</h4>
+              <p class="texto-suave texto-pequeno">Considera somente vestibulares completos (sem provas avulsas projetadas). Cada ciclo é comparado ao corte do seu próprio ano.</p>
             </div>
             ${deltaBadge}
           </div>
           <div class="evo-barras-container">
-            ${altMetaLinha !== null ? `<div class="evo-linha-corte evo-corte-meta" style="bottom:${altMetaLinha}%" title="Sua Meta ativa: ${fmt(metaAlvo130, 1)} pts"><span>Meta (${fmt(metaAlvo130, 1)})</span></div>` : ""}
-            ${altCorte1a !== null ? `<div class="evo-linha-corte evo-corte-c1" style="bottom:${altCorte1a}%" title="Corte 1ª Chamada 2026: ${fmt(c1.min, 1)} pts"><span>Corte 1ª Ch. (${fmt(c1.min, 1)})</span></div>` : ""}
-            ${altCorteOral !== null ? `<div class="evo-linha-corte evo-corte-oral" style="bottom:${altCorteOral}%" title="Menor nota Chamada Oral 2026: ${fmt(oral.min, 1)} pts"><span>Oral (${fmt(oral.min, 1)})</span></div>` : ""}
             <div class="evo-colunas-grid">
               ${evo.serie
                 .map((item) => {
-                  const h = pctAlt(item.escoreFinal130);
-                  const superaC1 = !item.apenasObjetiva && !item.eliminadoRedacao && c1.min !== null && item.escoreFinal130 >= c1.min - 1e-6;
-                  const superaOral = !item.apenasObjetiva && !item.eliminadoRedacao && oral.min !== null && item.escoreFinal130 >= oral.min - 1e-6;
-                  const corBarra = superaC1 ? "barra-evo-green" : superaOral ? "barra-evo-amber" : "barra-evo-accent";
+                  const esc = item.escalaMaxima || 130;
+                  const h = Math.max(8, Math.min(100, Math.round((item.escoreFinal130 / esc) * 100)));
+                  const regCorteAno = histCat?.porCurso?.[hist.curso]?.[String(item.ano)]?.[hist.modalidade];
+                  const corteProprioAno = regCorteAno && regCorteAno.disponivel ? Number(regCorteAno.nota_ultimo_classificado) : null;
+                  const superaCorteAno = !item.apenasObjetiva && !item.eliminadoRedacao && corteProprioAno !== null && item.escoreFinal130 >= corteProprioAno - 1e-6;
+                  const corBarra = item.eliminadoRedacao ? "barra-evo-rose" : superaCorteAno ? "barra-evo-green" : "barra-evo-accent";
                   const tagSub = item.apenasObjetiva ? " (obj.)" : "";
+                  const corteSub = corteProprioAno !== null ? `Corte ${item.ano}: ${fmt(corteProprioAno, 1)}` : `Esc. /${esc}`;
                   return `
-                    <div class="evo-coluna-item ${item.atual ? "evo-atual" : ""}" title="${item.rotulo} (${formatarDataBR(item.data)}): ${fmt(item.escoreFinal130, 1)} pts${tagSub} (${item.aproveitamento}%)">
+                    <div class="evo-coluna-item ${item.atual ? "evo-atual" : ""}" title="${item.rotulo} (${formatarDataBR(item.data)}): ${fmt(item.escoreFinal130, 1)}/${esc} pts${tagSub} (${item.aproveitamento}%)">
                       <span class="evo-coluna-nota">${fmt(item.escoreFinal130, 1)}</span>
                       <div class="evo-coluna-trilha">
                         <div class="evo-coluna-fill ${corBarra}" style="height:${h}%"></div>
                       </div>
                       <span class="evo-coluna-rotulo">${item.rotulo}${tagSub}</span>
+                      <span class="texto-suave" style="font-size:0.68rem">${corteSub}</span>
                     </div>
                   `;
                 })
@@ -4067,30 +5421,42 @@
           inpRed.focus();
           return;
         }
-        const integ120 =
-          (Boolean(simAtual.integrado) || String(simAtual.prova).includes("+")) &&
-          simAtual.totalValidas + (simAtual.anuladas || 0) === 120;
         const estNovo = window.UFSMCore.estimarPontuacaoUFSM({
           acertos: simAtual.acertos,
           totalValidas: simAtual.totalValidas,
           anuladas: simAtual.anuladas || 0,
           notaRedacao: res.valor,
           pularRedacao: false,
-          integrado120: integ120,
+          integrado120: Number(simAtual.ano) !== 2023,
+          cicloCompleto: true,
           anoProva: simAtual.ano,
         });
         simAtual.notaRedacao = res.valor;
         simAtual.redacaoStatus = "informada";
+        simAtual.escoreObjetivoEscala = estNovo.escoreObjetivoEscala;
         simAtual.escoreObjetivo120 = estNovo.escoreObjetivo120;
+        simAtual.escoreFinalEscala = estNovo.escoreFinalEscala;
         simAtual.escoreFinal130 = estNovo.escoreFinal130;
         simAtual.eliminadoRedacao = estNovo.eliminadoRedacao;
+        if (simAtual.ehCiclo) {
+          const cRef = simAtual._cicloRef || estado.ciclos.find((c) => c.idCiclo === simAtual.idCiclo);
+          if (cRef) {
+            cRef.notaRedacao = res.valor;
+            cRef.redacaoStatus = "informada";
+            recalcularEstadoCiclo(cRef);
+            salvarCiclos();
+          }
+        } else {
+          salvarSimulados();
+        }
         configSimuladorPerfil.editandoRedacaoSimId = null;
-        salvarSimulados();
         document.dispatchEvent(
           new CustomEvent("ufsm:simulado-atualizado", { detail: simAtual })
         );
         renderizarHistoricoSimulados();
         renderizarResumoSimuladosTopo();
+        renderizarPainelCiclos();
+        renderizarHistoricoSimuladosCompleto();
         renderizarPainelAnaliseIngresso(container, opcoes);
       });
     }
@@ -4100,12 +5466,25 @@
       btnPularRed.addEventListener("click", () => {
         simAtual.notaRedacao = null;
         simAtual.redacaoStatus = "pulada";
+        simAtual.escoreFinalEscala = null;
         simAtual.escoreFinal130 = null;
         simAtual.eliminadoRedacao = false;
+        if (simAtual.ehCiclo) {
+          const cRef = simAtual._cicloRef || estado.ciclos.find((c) => c.idCiclo === simAtual.idCiclo);
+          if (cRef) {
+            cRef.notaRedacao = null;
+            cRef.redacaoStatus = "pulada";
+            recalcularEstadoCiclo(cRef);
+            salvarCiclos();
+          }
+        } else {
+          salvarSimulados();
+        }
         configSimuladorPerfil.editandoRedacaoSimId = null;
-        salvarSimulados();
         renderizarHistoricoSimulados();
         renderizarResumoSimuladosTopo();
+        renderizarPainelCiclos();
+        renderizarHistoricoSimuladosCompleto();
         renderizarPainelAnaliseIngresso(container, opcoes);
       });
     }
@@ -4431,15 +5810,19 @@
     const root = el.painelPerfilAnaliseAprovacao;
     if (!root || !window.UFSMCore) return;
 
-    const temSimulados = estado.simulados.length > 0;
-    const statsBanco = calcularEstatisticas(estado.bancoQuestoes);
-    const temBanco = statsBanco.respondidas >= 5;
+    // Somente Ciclos Completos ou Simulados Integrados Completos entram na análise de chances (sem projeção!)
+    const ciclosCompletos = [
+      ...estado.ciclos.filter((c) => c.status === "concluido").map((c) => construirRegistroRelatorioCiclo(c)),
+      ...estado.simulados.filter((s) => ehCicloOuIntegradoCompleto(s)),
+    ];
+    const temCompletos = ciclosCompletos.length > 0;
 
     let fonteEfetiva = configSimuladorPerfil.fonte;
+    if (fonteEfetiva === "banco_global") fonteEfetiva = "auto";
     if (fonteEfetiva === "auto") {
-      fonteEfetiva = temSimulados ? "ultimo_sim" : temBanco ? "banco_global" : "manual";
-    } else if ((fonteEfetiva === "ultimo_sim" || fonteEfetiva === "melhor_sim") && !temSimulados) {
-      fonteEfetiva = temBanco ? "banco_global" : "manual";
+      fonteEfetiva = temCompletos ? "ultimo_sim" : "manual";
+    } else if ((fonteEfetiva === "ultimo_sim" || fonteEfetiva === "melhor_sim") && !temCompletos) {
+      fonteEfetiva = "manual";
     }
 
     let acertosBase = configSimuladorPerfil.acertosManuais120;
@@ -4450,35 +5833,31 @@
     let simRef = null;
     let descFonte = "";
 
-    if (fonteEfetiva === "ultimo_sim" && temSimulados) {
-      simRef = estado.simulados[0];
+    if (fonteEfetiva === "ultimo_sim" && temCompletos) {
+      simRef = ciclosCompletos[0];
       acertosBase = simRef.acertos;
       totalValidasBase = simRef.totalValidas;
       anuladasBase = simRef.anuladas || 0;
-      integrado120 = (Boolean(simRef.integrado) || String(simRef.prova).includes("+")) && totalValidasBase + anuladasBase === 120;
+      integrado120 = Number(simRef.ano) !== 2023;
       anoRef = simRef.ano;
-      descFonte = `Baseado no seu último simulado: UFSM ${simRef.ano} • P${simRef.prova} (${simRef.acertos}/${simRef.totalValidas} — ${simRef.aproveitamento}%).`;
-    } else if (fonteEfetiva === "melhor_sim" && temSimulados) {
-      simRef = [...estado.simulados].sort((a, b) => (b.aproveitamento || 0) - (a.aproveitamento || 0))[0];
+      descFonte = `Baseado no seu último Ciclo Completo: UFSM ${simRef.ano} (${simRef.acertos}/${simRef.totalValidas} válidas — ${simRef.aproveitamento}%).`;
+    } else if (fonteEfetiva === "melhor_sim" && temCompletos) {
+      simRef = [...ciclosCompletos].sort((a, b) => (b.aproveitamento || 0) - (a.aproveitamento || 0))[0];
       acertosBase = simRef.acertos;
       totalValidasBase = simRef.totalValidas;
       anuladasBase = simRef.anuladas || 0;
-      integrado120 = (Boolean(simRef.integrado) || String(simRef.prova).includes("+")) && totalValidasBase + anuladasBase === 120;
+      integrado120 = Number(simRef.ano) !== 2023;
       anoRef = simRef.ano;
-      descFonte = `Baseado no seu melhor simulado: UFSM ${simRef.ano} • P${simRef.prova} (${simRef.acertos}/${simRef.totalValidas} — ${simRef.aproveitamento}%).`;
-    } else if (fonteEfetiva === "banco_global" && statsBanco.respondidas > 0) {
-      acertosBase = statsBanco.acertos;
-      totalValidasBase = statsBanco.respondidas;
-      anuladasBase = 0;
-      integrado120 = false;
-      descFonte = `Projeção proporcional a partir de todas as ${statsBanco.respondidas} questões que você já respondeu no banco (${statsBanco.acertos} acertos · ${statsBanco.aproveitamento}%).`;
+      descFonte = `Baseado no seu melhor Ciclo Completo: UFSM ${simRef.ano} (${simRef.acertos}/${simRef.totalValidas} válidas — ${simRef.aproveitamento}%).`;
     } else {
       fonteEfetiva = "manual";
       acertosBase = Math.max(0, Math.min(120, Number(configSimuladorPerfil.acertosManuais120) || 72));
       totalValidasBase = 120;
       anuladasBase = 0;
       integrado120 = true;
-      descFonte = `Simulação direta de acertos nas 120 questões objetivas (P1 + P2 + P3). Ajuste o controle ao lado para testar diferentes cenários.`;
+      descFonte = temCompletos
+        ? `Simulação manual de acertos nas 120 questões objetivas (P1 + P2 + P3).`
+        : `Ainda não há Ciclo de Vestibular completo (P1+P2+P3). Conclua um ciclo na aba Simulados para avaliar sua chance real, ou use o simulador manual abaixo.`;
     }
 
     root.innerHTML = `
@@ -4487,24 +5866,21 @@
           <div>
             <h2 class="titulo-cartao">Análise Histórica de Classificação, Chamada Oral e Lista de Espera</h2>
             <p class="texto-suave texto-pequeno">
-              Cruzamento integral da 1ª Chamada Regular, Lista Definitiva de Suplentes e Chamada Oral (Edital 012/2026) do Vestibular UFSM 2026.
+              Cruzamento integral da 1ª Chamada Regular, Lista Definitiva de Suplentes e Chamada Oral (Edital 012/2026). Usa somente Ciclos Completos (sem projeções de provas avulsas).
             </p>
           </div>
         </div>
 
         <div class="fonte-simulacao-barra mt-10">
           <div class="abas-rapidas-missoes" style="margin-bottom:8px">
-            <button type="button" class="aba-rapida-missao ${fonteEfetiva === "ultimo_sim" ? "ativa" : ""}" data-fonte="ultimo_sim" ${!temSimulados ? "disabled" : ""}>
-              Último Simulado ${temSimulados ? "" : "(nenhum)"}
+            <button type="button" class="aba-rapida-missao ${fonteEfetiva === "ultimo_sim" ? "ativa" : ""}" data-fonte="ultimo_sim" ${!temCompletos ? "disabled" : ""}>
+              Último Ciclo Completo ${temCompletos ? "" : "(nenhum)"}
             </button>
-            <button type="button" class="aba-rapida-missao ${fonteEfetiva === "melhor_sim" ? "ativa" : ""}" data-fonte="melhor_sim" ${!temSimulados ? "disabled" : ""}>
-              Melhor Simulado
-            </button>
-            <button type="button" class="aba-rapida-missao ${fonteEfetiva === "banco_global" ? "ativa" : ""}" data-fonte="banco_global" ${statsBanco.respondidas === 0 ? "disabled" : ""}>
-              Desempenho Global (${statsBanco.respondidas}q)
+            <button type="button" class="aba-rapida-missao ${fonteEfetiva === "melhor_sim" ? "ativa" : ""}" data-fonte="melhor_sim" ${!temCompletos ? "disabled" : ""}>
+              Melhor Ciclo Completo
             </button>
             <button type="button" class="aba-rapida-missao ${fonteEfetiva === "manual" ? "ativa" : ""}" data-fonte="manual">
-              Simulador de Acertos (/120)
+              Simulador Manual (/120)
             </button>
           </div>
           ${
@@ -4516,6 +5892,7 @@
               </label>
               <input type="range" id="perfil-sim-acertos-range" min="15" max="120" step="1" value="${acertosBase}">
             </div>
+            <p class="texto-suave texto-pequeno mt-6">${descFonte}</p>
           `
               : `<p class="texto-suave texto-pequeno">${descFonte}</p>`
           }
@@ -4553,6 +5930,7 @@
       totalValidas: totalValidasBase,
       anuladas: anuladasBase,
       integrado120,
+      cicloCompleto: true,
       anoProva: anoRef,
       simAtual: simRef,
     });
@@ -4994,10 +6372,14 @@
 
   function renderizarHistoricoSimulados() {
     el.listaSimuladosPerfil.innerHTML = "";
-    if (estado.simulados.length === 0) {
+    const todosItens = [
+      ...estado.ciclos.map((c) => construirRegistroRelatorioCiclo(c)),
+      ...estado.simulados,
+    ];
+    if (todosItens.length === 0) {
       el.listaSimuladosPerfil.innerHTML = `
         <p class="texto-suave texto-pequeno">
-          Nenhum simulado finalizado ainda. Acesse "Simulados" ou "Estudar por prova" para iniciar um simulado oficial.
+          Nenhum simulado finalizado ainda. Acesse "Simulados" ou "Estudar por prova" para iniciar um Ciclo de Vestibular ou prova oficial.
         </p>
       `;
       return;
@@ -5006,53 +6388,54 @@
     const fmt = window.UFSMCore ? window.UFSMCore.fmtPt : (n) => String(n);
     const st = window.UFSMCore ? window.UFSMCore.loadUnifiedState() : { metaRedacao: 8.0 };
 
-    estado.simulados.slice(0, 10).forEach((sim) => {
-      const integ120 =
-        (Boolean(sim.integrado) || String(sim.prova).includes("+")) &&
-        sim.totalValidas + (sim.anuladas || 0) === 120;
-      const redInfo = resolverEstadoRedacaoSim(sim, st);
-      const semRed = redInfo.pendente || redInfo.pulada;
-      const est = window.UFSMCore
-        ? window.UFSMCore.estimarPontuacaoUFSM({
-            acertos: sim.acertos,
-            totalValidas: sim.totalValidas,
-            anuladas: sim.anuladas || 0,
-            notaRedacao: semRed ? null : redInfo.notaRedacao,
-            pularRedacao: semRed,
-            integrado120: integ120,
-            anoProva: sim.ano,
-          })
-        : null;
-
+    todosItens.slice(0, 12).forEach((sim) => {
+      const completo = ehCicloOuIntegradoCompleto(sim);
+      const ehCiclo = Boolean(sim.ehCiclo);
       let resumoPontuacao = "";
-      if (est) {
-        if (redInfo.pendente) {
-          resumoPontuacao = ` · Obj.: <strong>${fmt(est.escoreObjetivo120, 1)}/120</strong> (Redação pendente)`;
-        } else if (redInfo.pulada) {
-          resumoPontuacao = ` · Só objetiva: <strong>${fmt(est.escoreObjetivo120, 1)}/120</strong>`;
+
+      if (completo && window.UFSMCore) {
+        const redInfo = resolverEstadoRedacaoSim(sim, st);
+        const semRed = redInfo.pendente || redInfo.pulada;
+        const est = window.UFSMCore.estimarPontuacaoUFSM({
+          acertos: sim.acertos,
+          totalValidas: sim.totalValidas,
+          anuladas: sim.anuladas || 0,
+          notaRedacao: semRed ? null : redInfo.notaRedacao,
+          pularRedacao: semRed,
+          cicloCompleto: true,
+          anoProva: sim.ano,
+        });
+        const esc = est.escalaMaxima || (Number(sim.ano) === 2023 ? 100 : 130);
+        if (semRed) {
+          resumoPontuacao = ` · Ciclo completo (Redação pendente)`;
         } else {
-          resumoPontuacao = ` · Nota final: <strong>${fmt(est.escoreFinal130, 1)}/130 pts</strong> (Red. ${fmt(est.notaRedacao, 1)}${est.eliminadoRedacao ? " · Eliminado" : ""})`;
+          resumoPontuacao = ` · Nota real: <strong>${fmt(est.escoreFinalEscala, 1)}/${esc} pts</strong> (Red. ${fmt(est.notaRedacao, 1)}${est.eliminadoRedacao ? " · Eliminado" : ""})`;
         }
+      } else if (ehCiclo) {
+        resumoPontuacao = ` · Parcial (${sim.provasConcluidas || 0}/${(sim.provasEsperadas || []).length} provas)`;
+      } else {
+        resumoPontuacao = ` · Prova avulsa`;
       }
-      const alvoSim = sim.cursoAnalise
-        ? ` · ${sim.cursoAnalise} (${sim.modalidadeAnalise || st.modalidade || "AC"})`
-        : "";
+
+      const tituloLinha = ehCiclo
+        ? `Ciclo UFSM ${sim.ano}`
+        : `UFSM ${sim.ano} • P${sim.prova}`;
 
       const linha = document.createElement("div");
       linha.className = "item-simulado-historico";
       linha.innerHTML = `
         <div>
-          <strong>UFSM ${sim.ano} • P${sim.prova}</strong>
+          <strong>${tituloLinha}</strong>
           <div class="texto-suave texto-pequeno">
-            ${formatarDataBR(sim.data)} · Tempo: ${formatarTempo(sim.tempoSegundos || 0)}${resumoPontuacao}${alvoSim}
+            ${formatarDataBR(sim.data)} · Tempo: ${formatarTempo(sim.tempoSegundos || 0)}${resumoPontuacao}
           </div>
         </div>
         <div class="flex-linha" style="gap:8px">
-          <span class="etiqueta ${sim.aproveitamento >= 70 ? "etiqueta-acerto" : "etiqueta-materia"}">
-            ${sim.acertos}/${sim.totalValidas} (${sim.aproveitamento}%)
+          <span class="etiqueta ${(sim.aproveitamento || 0) >= 70 ? "etiqueta-acerto" : "etiqueta-materia"}">
+            ${sim.acertos}/${sim.totalValidas} (${sim.aproveitamento || 0}%)
           </span>
           <button type="button" class="botao-secundario botao-pequeno btn-abrir-analise-sim">
-            Ver análise
+            ${ehCiclo && !completo ? "Continuar" : "Ver análise"}
           </button>
         </div>
       `;
@@ -5108,6 +6491,7 @@
       cadernoErros: estado.cadernoErros,
       historicoDiario: estado.historicoDiario,
       simulados: estado.simulados,
+      ciclos: estado.ciclos,
       objetivoUnificado: window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null,
       gamificacao:
         window.UFSMGamificacao && typeof window.UFSMGamificacao.exportarEstadoGamificacao === "function"
@@ -5152,11 +6536,13 @@
         estado.cadernoErros = dados.cadernoErros || {};
         estado.historicoDiario = dados.historicoDiario || {};
         estado.simulados = Array.isArray(dados.simulados) ? dados.simulados : [];
+        estado.ciclos = Array.isArray(dados.ciclos) ? dados.ciclos : [];
 
         salvarProgresso();
         salvarCadernoErros();
         salvarHistoricoDiario();
         salvarSimulados();
+        salvarCiclos();
 
         if (dados.objetivoUnificado && window.UFSMCore) {
           window.UFSMCore.saveUnifiedState(dados.objetivoUnificado);
@@ -5416,6 +6802,25 @@
     el.btnPausarSimulado.addEventListener("click", pausarOuRetomarSimulado);
     el.btnFinalizarSimulado.addEventListener("click", finalizarSimulado);
     el.btnCancelarSimulado.addEventListener("click", cancelarSimulado);
+    if (el.btnImprimirResultado) {
+      el.btnImprimirResultado.addEventListener("click", () => window.print());
+    }
+    if (el.blocoConfiancaSimulado) {
+      el.blocoConfiancaSimulado.querySelectorAll(".btn-confianca").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!estado.simulado.ativo) return;
+          const questao = obterQuestaoAtual();
+          if (!questao || ehAnulada(questao)) return;
+          const val = btn.dataset.confianca;
+          if (estado.simulado.confianca[questao.id] === val) {
+            delete estado.simulado.confianca[questao.id];
+          } else {
+            estado.simulado.confianca[questao.id] = val;
+          }
+          atualizarBlocoConfianca(questao);
+        });
+      });
+    }
     el.btnVoltarEstudo.addEventListener("click", () => alternarModo("prova", { forcar: true }));
     el.btnAbrirCadernoPosSimulado.addEventListener("click", () => {
       estado.subabaCaderno = "ativos";
@@ -5645,6 +7050,7 @@
       cadernoErros: estado.cadernoErros,
       historicoDiario: estado.historicoDiario,
       simulados: estado.simulados,
+      ciclos: estado.ciclos,
       objetivoUnificado: window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null,
       medtrack: medtrackDados,
       gamificacao:
@@ -5679,6 +7085,10 @@
     if (Array.isArray(dados.simulados)) {
       estado.simulados = dados.simulados;
       salvarSimulados();
+    }
+    if (Array.isArray(dados.ciclos)) {
+      estado.ciclos = dados.ciclos;
+      salvarCiclos();
     }
     if (dados.objetivoUnificado && window.UFSMCore && typeof window.UFSMCore.saveUnifiedState === "function") {
       window.UFSMCore.saveUnifiedState(dados.objetivoUnificado);
@@ -5719,6 +7129,7 @@
     estado.cadernoErros = {};
     estado.historicoDiario = {};
     estado.simulados = [];
+    estado.ciclos = [];
 
     [
       CHAVE_PROGRESSO,
@@ -5726,6 +7137,7 @@
       CHAVE_CADERNO_ERROS,
       CHAVE_HISTORICO_DIARIO,
       CHAVE_SIMULADOS,
+      CHAVE_CICLOS,
       CHAVE_ONBOARDING,
       "banco_ufsm_xp_v1",
       "banco_ufsm_streak_v1",

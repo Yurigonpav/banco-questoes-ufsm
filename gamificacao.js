@@ -394,19 +394,27 @@ const DATA_ALVO_VESTIBULAR =
     });
 
     const sims = Array.isArray(uf.simulados) ? uf.simulados : [];
+    const ciclos = Array.isArray(uf.ciclos) ? uf.ciclos : [];
+    const ehCompleto = (item) =>
+      window.UFSMCore && typeof window.UFSMCore.ehSimuladoCompleto === "function"
+        ? window.UFSMCore.ehSimuladoCompleto(item)
+        : Boolean(item && (item.ehCiclo ? item.status === "concluido" : item.integrado));
+
+    // Somente Ciclos Completos (ou integrados completos legados) contam para nota /130 e corte!
+    const completos = [
+      ...ciclos.filter((c) => c && c.status === "concluido"),
+      ...sims.filter((s) => ehCompleto(s)),
+    ];
     let melhorNotaSimulado130 = 0;
-    sims.forEach((s) => {
-      if (typeof s.escoreFinal130 === "number") {
-        melhorNotaSimulado130 = Math.max(melhorNotaSimulado130, s.escoreFinal130);
-      } else if (s.totalValidas > 0 && window.UFSMCore) {
-        const est = window.UFSMCore.estimarPontuacaoUFSM({
-          acertos: s.acertos,
-          totalValidas: s.totalValidas,
-          anuladas: s.anuladas || 0,
-          integrado120: s.totalValidas + (s.anuladas || 0) === 120,
-          anoProva: s.ano
-        });
-        melhorNotaSimulado130 = Math.max(melhorNotaSimulado130, est.escoreFinal130);
+    completos.forEach((s) => {
+      if (s.redacaoStatus === "informada" && !s.eliminadoRedacao) {
+        if (typeof s.escoreFinal130 === "number" && !isNaN(s.escoreFinal130)) {
+          melhorNotaSimulado130 = Math.max(melhorNotaSimulado130, s.escoreFinal130);
+        } else if (typeof s.escoreFinalEscala === "number" && !isNaN(s.escoreFinalEscala)) {
+          const esc = Number(s.escalaMaxima) || (Number(s.ano) === 2023 ? 100 : 130);
+          const equiv130 = esc === 130 ? s.escoreFinalEscala : Number(((s.escoreFinalEscala / esc) * 130).toFixed(2));
+          melhorNotaSimulado130 = Math.max(melhorNotaSimulado130, equiv130);
+        }
       }
     });
 
@@ -422,6 +430,7 @@ const DATA_ALVO_VESTIBULAR =
       porMateria,
       porProva,
       simuladosTotal: sims.length,
+      ciclosCompletosTotal: completos.length,
       melhorNotaSimulado130
     };
   }
@@ -1585,7 +1594,16 @@ const DATA_ALVO_VESTIBULAR =
     const diag = diagnosticarEstudante();
     const uf = window.UFSM && window.UFSM.estado;
     const sims = (uf && Array.isArray(uf.simulados)) ? uf.simulados : [];
-    const fezIntegrado = sims.some((s) => String(s.prova || "").includes("+") || (s.totalValidas + (s.anuladas || 0)) >= 80);
+    const ciclos = (uf && Array.isArray(uf.ciclos)) ? uf.ciclos : [];
+    const ehCompleto = (item) =>
+      window.UFSMCore && typeof window.UFSMCore.ehSimuladoCompleto === "function"
+        ? window.UFSMCore.ehSimuladoCompleto(item)
+        : Boolean(item && (item.ehCiclo ? item.status === "concluido" : item.integrado));
+    const completos = [
+      ...ciclos.filter((c) => c && c.status === "concluido"),
+      ...sims.filter((s) => ehCompleto(s)),
+    ];
+    const fezIntegrado = completos.length > 0;
     let evoluiuSimulado = false;
     if (sims.length >= 2) {
       for (let i = 0; i < sims.length - 1; i++) {
@@ -1652,8 +1670,8 @@ const DATA_ALVO_VESTIBULAR =
       Number(estadoDominio.melhorAproveitamentoSimulado) || 0,
       ...sims.map((s) => Number(s.aproveitamento) || 0)
     );
-    const simComRedacao = sims.some(
-      (s) => s.redacaoStatus === "informada" && typeof s.escoreFinal130 === "number"
+    const simComRedacao = completos.some(
+      (s) => s.redacaoStatus === "informada" && (typeof s.escoreFinal130 === "number" || typeof s.escoreFinalEscala === "number")
     );
 
     return {

@@ -3220,3 +3220,367 @@ h1, h2, h3, h4, .titulo-cartao, .marca h1, .missao-titulo, .trilha-materia-titul
     padding-right: 56px;
   }
 }
+
+
+/* ==========================================================================
+   CICLO DE VESTIBULAR, CONFIANÇA, MOTIVOS DE ERRO, GRÁFICOS POR PROVA E PDF
+   ========================================================================== */
+
+.form-novo-ciclo {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.subtitulo-secao-ciclo {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+
+.lista-ciclos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card-ciclo-vestibular {
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--cor-superficie-alt, rgba(127, 127, 127, 0.04));
+}
+
+.card-ciclo-vestibular.ciclo-ativo {
+  border-color: var(--cor-accent, #2563eb);
+}
+
+.ciclo-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ciclo-meta-texto {
+  margin: 10px 0 8px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.ciclo-provas-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ciclo-prova-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+}
+
+.ciclo-prova-item.concluida {
+  border-left: 3px solid var(--cor-acerto, #16a34a);
+}
+
+.ciclo-prova-item.pendente {
+  border-left: 3px solid var(--cor-aviso, #d97706);
+}
+
+.ciclo-prova-info,
+.ciclo-prova-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Confiança durante o simulado (Certeza / Dúvida / Chute) */
+.bloco-confianca-simulado {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--cor-borda);
+  background: var(--cor-superficie-alt, rgba(127, 127, 127, 0.04));
+}
+
+.confianca-rotulo {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.confianca-opcoes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-confianca {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn-confianca[data-confianca="certeza"].ativa {
+  background: rgba(22, 163, 74, 0.15);
+  border-color: #16a34a;
+  color: #15803d;
+}
+
+.btn-confianca[data-confianca="duvida"].ativa {
+  background: rgba(217, 119, 6, 0.15);
+  border-color: #d97706;
+  color: #b45309;
+}
+
+.btn-confianca[data-confianca="chute"].ativa {
+  background: rgba(220, 38, 38, 0.15);
+  border-color: #dc2626;
+  color: #b91c1c;
+}
+
+/* Painel parcial sem projeção & cards internos de resultado */
+.painel-parcial-sem-projecao,
+.cartao-interno-resultado {
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--cor-superficie-alt, rgba(127, 127, 127, 0.03));
+}
+
+.tempo-materias-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tempo-materia-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+}
+
+.confianca-resumo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.confianca-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+  text-align: center;
+}
+
+.confianca-stat-card span {
+  font-size: 0.78rem;
+  color: var(--cor-texto-suave);
+}
+
+.confianca-stat-card strong {
+  font-size: 1.15rem;
+}
+
+.confianca-stat-card.tom-certeza { border-top: 3px solid #16a34a; }
+.confianca-stat-card.tom-duvida { border-top: 3px solid #d97706; }
+.confianca-stat-card.tom-chute { border-top: 3px solid #dc2626; }
+
+/* Motivos dos erros */
+.lista-erros-motivos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.item-erro-motivo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+}
+
+.item-erro-motivo-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.motivos-erro-botoes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-motivo-erro {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--cor-borda);
+  background: transparent;
+  color: var(--cor-texto);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.btn-motivo-erro.ativa {
+  background: var(--cor-accent, #2563eb);
+  border-color: var(--cor-accent, #2563eb);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Gráficos separados por prova (P1, P2, P3) e ciclos completos */
+.grade-graficos-provas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.grafico-prova-card {
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--cor-superficie-alt, rgba(127, 127, 127, 0.03));
+}
+
+.mini-barras-prova,
+.ciclos-barras-grid {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.mini-barra-col,
+.ciclo-barra-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 38px;
+  flex: 1 1 0;
+}
+
+.mini-barra-trilha {
+  width: 100%;
+  max-width: 28px;
+  height: 76px;
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.14);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.mini-barra-fill {
+  width: 100%;
+  border-radius: 6px 6px 0 0;
+}
+
+.mini-barra-val {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.mini-barra-rot {
+  font-size: 0.72rem;
+  color: var(--cor-texto-suave);
+}
+
+/* ==========================================================================
+   CSS DE IMPRESSÃO (PDF LIMPO SEM BARRAS DE NAVEGAÇÃO COBRINDO O CONTEÚDO)
+   ========================================================================== */
+@media print {
+  .cabecalho,
+  .navbar-topo,
+  .navbar-abas,
+  .painel-menu-mobile,
+  .barra-simulado,
+  .barra-revisao-caderno,
+  .barra-desafio-ativo,
+  .faixa-missoes-estudo,
+  .painel-filtros,
+  .aviso-visitante-supabase,
+  .toast-stack,
+  .modal-imagem,
+  .resultado-acoes,
+  .btn-revisar-questao-erro,
+  .btn-res-fazer-prova-ciclo,
+  .btn-res-ver-prova-ciclo,
+  .btn-res-incluir-avulsa,
+  .btn-abrir-analise-sim,
+  .questao-rodape,
+  .questao-revisar-mais-tarde {
+    display: none !important;
+  }
+
+  body,
+  html {
+    background: #ffffff !important;
+    color: #111111 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .principal,
+  .container {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .cartao,
+  .painel-resultado-simulado,
+  .cartao-interno-resultado,
+  .painel-parcial-sem-projecao {
+    box-shadow: none !important;
+    border-color: #d4d4d4 !important;
+    break-inside: avoid;
+  }
+
+  .lista-erros-motivos {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}

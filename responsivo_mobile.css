@@ -1129,3 +1129,37 @@ canvas {
     animation-duration: 0.01ms !important;
   }
 }
+
+
+/* ---- Ciclo de Vestibular, Confiança e Gráficos no celular ---- */
+@media (max-width: 768px) {
+  .form-novo-ciclo {
+    grid-template-columns: 1fr;
+  }
+
+  .grade-graficos-provas {
+    grid-template-columns: 1fr;
+  }
+
+  .confianca-resumo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ciclo-prova-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ciclo-prova-acoes {
+    width: 100%;
+  }
+
+  .ciclo-prova-acoes button {
+    flex: 1 1 auto;
+  }
+
+  .bloco-confianca-simulado {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -11,6 +11,7 @@
   const CHAVE_XP_LOCAL = "banco_ufsm_xp_v1";
   const CHAVE_PROGRESSO_LOCAL = "banco_ufsm_progresso_v1";
   const CHAVE_SIMULADOS_LOCAL = "banco_ufsm_simulados_v1";
+  const CHAVE_CICLOS_LOCAL = "banco_ufsm_ciclos_v1";
 
   const config = window.CONFIG_SUPABASE || {};
   const URL_PROJETO = config.urlProjeto || "";
@@ -239,6 +240,7 @@
       cadernoErros: lerJSON("banco_ufsm_caderno_erros_v1", {}),
       historicoDiario: lerJSON("banco_ufsm_historico_diario_v1", {}),
       simulados: lerJSON(CHAVE_SIMULADOS_LOCAL, []),
+      ciclos: lerJSON(CHAVE_CICLOS_LOCAL, []),
       objetivoUnificado: window.UFSMCore ? window.UFSMCore.loadUnifiedState() : null,
       medtrack: lerJSON("medtrack_ufsm_2027_v1", null),
       gamificacao:
@@ -317,10 +319,20 @@
       };
     }
 
+    // Ranking de simulados usa somente ciclos completos (ou integrados completos legados)
     const listaSimulados = Array.isArray(dados && dados.simulados) ? dados.simulados : [];
-    const simuladosFinalizados = listaSimulados.length;
+    const listaCiclos = Array.isArray(dados && dados.ciclos) ? dados.ciclos : [];
+    const ehCompleto = (item) =>
+      window.UFSMCore && typeof window.UFSMCore.ehSimuladoCompleto === "function"
+        ? window.UFSMCore.ehSimuladoCompleto(item)
+        : Boolean(item && (item.ehCiclo ? item.status === "concluido" : item.integrado));
+    const completos = [
+      ...listaCiclos.filter((c) => c && c.status === "concluido"),
+      ...listaSimulados.filter((s) => ehCompleto(s)),
+    ];
+    const simuladosFinalizados = completos.length;
     let melhorNotaSimulado = 0;
-    listaSimulados.forEach((sim) => {
+    completos.forEach((sim) => {
       if (!sim || typeof sim !== "object") return;
       let nota = Number(sim.aproveitamento);
       if (Number.isNaN(nota) && Number(sim.totalValidas) > 0) {
@@ -399,8 +411,13 @@
     const mapa = new Map();
     [...(Array.isArray(listaA) ? listaA : []), ...(Array.isArray(listaB) ? listaB : [])].forEach((sim, idx) => {
       if (!sim || typeof sim !== "object") return;
-      const chave = sim.id || `${sim.ano || ""}_${sim.prova || ""}_${sim.data || idx}`;
-      if (!mapa.has(chave)) mapa.set(chave, sim);
+      const chave = sim.idCiclo || sim.idSimulado || sim.id || `${sim.ano || ""}_${sim.prova || ""}_${sim.data || idx}`;
+      const existente = mapa.get(chave);
+      if (!existente) {
+        mapa.set(chave, sim);
+      } else if (sim.ehCiclo && (Number(sim.provasConcluidas) || 0) > (Number(existente.provasConcluidas) || 0)) {
+        mapa.set(chave, sim);
+      }
     });
     return Array.from(mapa.values());
   }
@@ -475,6 +492,7 @@
       cadernoErros: { ...(local.cadernoErros || {}), ...(remoto.cadernoErros || {}) },
       historicoDiario: mesclarHistoricoDiario(local.historicoDiario, remoto.historicoDiario),
       simulados: mesclarSimulados(local.simulados, remoto.simulados),
+      ciclos: mesclarSimulados(local.ciclos, remoto.ciclos),
       objetivoUnificado: remoto.objetivoUnificado || local.objetivoUnificado || null,
       medtrack: mesclarMedtrack(local.medtrack, remoto.medtrack),
       gamificacao: mesclarGamificacao(local.gamificacao, remoto.gamificacao)

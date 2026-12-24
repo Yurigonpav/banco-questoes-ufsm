@@ -22,10 +22,66 @@
   const EXAM_START_ISO = "2027-01-09T13:30:00-03:00";
 
   /* ------------------------------------------------------------------------
-     FÓRMULA OFICIAL ÚNICA DE PONTUAÇÃO (Edital UFSM 2027, itens 10.1 e 10.2.3)
-     Ajuste em um único lugar caso o edital futuro mude pesos ou faixas:
-       Pontuação Final (0–130) = Acertos Objetivos (0–120; 1,0 pt/questão)
-                               + Redação (0–10; nota < 3,0 elimina o candidato)
+     ESTRUTURA OFICIAL POR ANO (PROVA, LIMITE DE TEMPO E ESCALA)
+     - 2024–2026: P1 (40q · 3h), P2 (40q · 3h), P3 (40q · 5h c/ Redação) = 120q + Redação (0–10) = 130 pts
+     - 2023 (Vestibular Extraordinário): P1 (56q · 4h), P2 (30q · 4h c/ Redação) = 86q (0–80) + Redação (0–20) = 100 pts
+     ------------------------------------------------------------------------ */
+  function obterConfigAnoVestibular(ano) {
+    const anoNum = Number(ano);
+    if (anoNum === 2023) {
+      return {
+        ano: 2023,
+        escalaMaxima: 100,
+        pesoObjetivaTotal: 80,
+        pesoRedacaoTotal: 20,
+        fatorRedacao: 2, // nota 0–10 multiplicada por 2 -> 0–20 pts
+        notaMinimaRedacao: 3.0,
+        totalQuestoesCiclo: 86,
+        provas: [
+          { p: "1", esperado: 56, duracao: "4h (Manhã)", limiteSegundos: 4 * 3600, temRedacao: false, faixa: "1–56" },
+          { p: "2", esperado: 30, duracao: "4h (Tarde · com Redação)", limiteSegundos: 4 * 3600, temRedacao: true, faixa: "1–30" }
+        ],
+        rotuloIntegrado: "P1 + P2",
+        subtituloAno: "Vestibular Extraordinário UFSM 2023",
+        descricaoFormula: "Fórmula 2023 (escala 0–100 pts): 86 questões objetivas valendo 80 pts ((acertos + anuladas) / 86 × 80) + Redação valendo 20 pts (nota 0–10 × 2; mínimo 3,0)."
+      };
+    }
+    return {
+      ano: anoNum || 2026,
+      escalaMaxima: 130,
+      pesoObjetivaTotal: 120,
+      pesoRedacaoTotal: 10,
+      fatorRedacao: 1,
+      notaMinimaRedacao: 3.0,
+      totalQuestoesCiclo: 120,
+      provas: [
+        { p: "1", esperado: 40, duracao: "3h de duração", limiteSegundos: 3 * 3600, temRedacao: false, faixa: "1–40" },
+        { p: "2", esperado: 40, duracao: "3h de duração", limiteSegundos: 3 * 3600, temRedacao: false, faixa: "1–40" },
+        { p: "3", esperado: 40, duracao: "5h (com Redação)", limiteSegundos: 5 * 3600, temRedacao: true, faixa: "1–40" }
+      ],
+      rotuloIntegrado: "P1 + P2 + P3",
+      subtituloAno: `Vestibular UFSM ${anoNum || 2026}`,
+      descricaoFormula: "Fórmula Oficial (escala 0–130 pts): Acertos Objetivos (0–120, 1,0 pt/questão) + Redação (0–10 pts; mínimo 3,0)."
+    };
+  }
+
+  /**
+   * Verifica se um simulado legado ou ciclo representa um vestibular completo.
+   */
+  function ehSimuladoCompleto(sim) {
+    if (!sim || typeof sim !== "object") return false;
+    if (sim.ehCiclo) return sim.status === "concluido";
+    const cfg = obterConfigAnoVestibular(sim.ano);
+    const totalQ = (Number(sim.totalValidas) || 0) + (Number(sim.anuladas) || 0);
+    const ehIntegrado = Boolean(sim.integrado) || String(sim.prova || "").includes("+");
+    return ehIntegrado && totalQ >= cfg.totalQuestoesCiclo;
+  }
+
+  /* ------------------------------------------------------------------------
+     FÓRMULA OFICIAL ÚNICA DE PONTUAÇÃO (SEM PROJEÇÃO DE PROVA PARCIAL)
+     - Ciclo completo 2024–2026: Acertos reais (0–120) + Redação (0–10) = 0–130 pts
+     - Ciclo completo 2023: (Acertos reais / 86 × 80) + (Redação × 2) = 0–100 pts
+     - Prova avulsa / parcial: NUNCA projeta para 120/130; retorna apenas acertos reais.
      ------------------------------------------------------------------------ */
   const FORMULA_UFSM_OFICIAL = {
     pesoQuestaoObjetiva: 1.0,
@@ -33,7 +89,7 @@
     notaMinimaRedacao: 3.0,
     notaMaximaRedacao: 10.0,
     notaMaximaTotal: 130.0,
-    descricao: "Pontuação Final (0–130 pts) = Acertos Objetivos (0–120, peso 1,0 pt/questão) + Redação (0–10 pts; mínimo 3,0).",
+    descricao: "Pontuação Final (0–130 pts) = Acertos Objetivos reais (0–120, peso 1,0 pt/questão) + Redação (0–10 pts; mínimo 3,0).",
     calcularPontuacao({
       acertos = 0,
       totalValidas = 40,
@@ -41,40 +97,68 @@
       notaRedacao = null,
       pularRedacao = false,
       integrado120 = false,
+      cicloCompleto = false,
       anoProva = null
     } = {}) {
+      const cfg = obterConfigAnoVestibular(anoProva || 2026);
       const totalQuestoesProva = totalValidas + anuladas;
       const aproveitamentoValidoPct = totalValidas > 0
         ? Math.round((acertos / totalValidas) * 1000) / 10
         : 0;
+      const pontosBrutosReais = acertos + anuladas;
+      const completo = Boolean(
+        cicloCompleto ||
+        (integrado120 && totalQuestoesProva >= cfg.totalQuestoesCiclo)
+      );
 
-      let escoreObjetivo120 = 0;
-      let metodo = "projecao_proporcional";
-      let descricaoMetodo = "";
-
-      if (integrado120 && totalQuestoesProva === this.totalQuestoesObjetivas) {
-        escoreObjetivo120 = Number(((acertos + anuladas) * this.pesoQuestaoObjetiva).toFixed(2));
-        metodo = "soma_direta_120q";
-        descricaoMetodo = anuladas > 0
-          ? `Cálculo oficial direto sobre 120 questões: ${acertos} acertos válidos + ${anuladas} ponto(s) de questão anulada (item 10.1.6 do Edital) = ${fmtPt(escoreObjetivo120, 1)}/120 pts.`
-          : `Cálculo oficial direto sobre as 120 questões objetivas (P1 + P2 + P3): ${acertos}/120 pts.`;
-      } else {
-        escoreObjetivo120 = totalValidas > 0
-          ? Number(((acertos / totalValidas) * this.totalQuestoesObjetivas * this.pesoQuestaoObjetiva).toFixed(1))
-          : 0;
-        metodo = Number(anoProva) === 2023 && integrado120 ? "equivalencia_2023_120q" : "projecao_proporcional";
-        descricaoMetodo = `Projeção proporcional para 120 questões objetivas: ${acertos}/${totalValidas} válidas (${fmtPt(aproveitamentoValidoPct, 1)}%) = ${fmtPt(escoreObjetivo120, 1)}/120 pts.`;
-      }
-
-      if (pularRedacao) {
+      // Prova avulsa ou parcial: NUNCA projetar para 120 ou 130!
+      if (!completo) {
         return {
           acertos,
           totalValidas,
           anuladas,
           totalQuestoesProva,
           aproveitamentoValidoPct,
-          escoreObjetivo120,
+          ehParcial: true,
+          escalaMaxima: cfg.escalaMaxima,
+          escoreObjetivoReal: pontosBrutosReais,
+          escoreObjetivo120: null,
           notaRedacao: null,
+          escoreFinalEscala: null,
+          escoreFinal130: null,
+          apenasObjetiva: true,
+          eliminadoRedacao: false,
+          metodo: "parcial_sem_projecao",
+          descricaoMetodo: `Resultado real da prova: ${acertos}/${totalValidas} questões válidas (${fmtPt(aproveitamentoValidoPct, 1)}%)${anuladas > 0 ? ` + ${anuladas} anulada(s)` : ""}. Sem projeção para o vestibular completo.`
+        };
+      }
+
+      // Ciclo completo (2023 usa fórmula de 100 pts; 2024–2026 usa 130 pts)
+      const is2023 = Number(anoProva) === 2023;
+      const escoreObjetivoEscala = is2023
+        ? Number(((pontosBrutosReais / cfg.totalQuestoesCiclo) * cfg.pesoObjetivaTotal).toFixed(2))
+        : Number((pontosBrutosReais * this.pesoQuestaoObjetiva).toFixed(2));
+      const metodo = is2023 ? "formula_real_2023_100pts" : "soma_direta_120q";
+      const descricaoMetodo = is2023
+        ? `Fórmula real UFSM 2023 (86 questões → 80 pts): ${pontosBrutosReais}/86 = ${fmtPt(escoreObjetivoEscala, 2)}/80 pts objetivos.`
+        : (anuladas > 0
+            ? `Cálculo oficial direto sobre 120 questões: ${acertos} acertos válidos + ${anuladas} ponto(s) de questão anulada (item 10.1.6 do Edital) = ${fmtPt(escoreObjetivoEscala, 1)}/120 pts.`
+            : `Cálculo oficial direto sobre as 120 questões objetivas (P1 + P2 + P3): ${acertos}/120 pts.`);
+
+      if (pularRedacao || notaRedacao === null || notaRedacao === undefined || isNaN(notaRedacao)) {
+        return {
+          acertos,
+          totalValidas,
+          anuladas,
+          totalQuestoesProva,
+          aproveitamentoValidoPct,
+          ehParcial: false,
+          escalaMaxima: cfg.escalaMaxima,
+          escoreObjetivoReal: pontosBrutosReais,
+          escoreObjetivoEscala,
+          escoreObjetivo120: is2023 ? null : escoreObjetivoEscala,
+          notaRedacao: null,
+          escoreFinalEscala: null,
           escoreFinal130: null,
           apenasObjetiva: true,
           eliminadoRedacao: false,
@@ -83,8 +167,9 @@
         };
       }
 
-      const red = Math.max(0, Math.min(this.notaMaximaRedacao, Number(notaRedacao ?? 0)));
-      const escoreFinal130 = Number(Math.min(this.notaMaximaTotal, escoreObjetivo120 + red).toFixed(2));
+      const red = Math.max(0, Math.min(this.notaMaximaRedacao, Number(notaRedacao)));
+      const redNaEscala = Number((red * cfg.fatorRedacao).toFixed(2));
+      const escoreFinalEscala = Number(Math.min(cfg.escalaMaxima, escoreObjetivoEscala + redNaEscala).toFixed(2));
       const eliminadoRedacao = red < this.notaMinimaRedacao;
 
       return {
@@ -93,9 +178,15 @@
         anuladas,
         totalQuestoesProva,
         aproveitamentoValidoPct,
-        escoreObjetivo120,
+        ehParcial: false,
+        escalaMaxima: cfg.escalaMaxima,
+        escoreObjetivoReal: pontosBrutosReais,
+        escoreObjetivoEscala,
+        escoreObjetivo120: is2023 ? null : escoreObjetivoEscala,
         notaRedacao: red,
-        escoreFinal130,
+        notaRedacaoNaEscala: redNaEscala,
+        escoreFinalEscala,
+        escoreFinal130: is2023 ? null : escoreFinalEscala,
         apenasObjetiva: false,
         eliminadoRedacao,
         metodo,
@@ -103,6 +194,94 @@
       };
     }
   };
+
+  /**
+   * Calcula quanto falta no Ciclo de Vestibular parcial para alcançar o corte do MESMO ano.
+   * Sem projeção de nota: calcula exatamente quantos acertos faltam nas questões restantes.
+   */
+  function calcularMetaRestanteCiclo({
+    ano = 2026,
+    curso = null,
+    modalidade = null,
+    acertosAtuais = 0,
+    anuladasAtuais = 0,
+    questoesFeitas = 0,
+    notaRedacaoEstimada = 8.0
+  } = {}) {
+    const st = loadUnifiedState();
+    const hist = getHistoricoCatalog();
+    const nomeCurso = curso && (hist.porCurso?.[curso] || getCursosCatalog()[curso]) ? curso : st.curso;
+    const modId = modalidade && MODALIDADES_META[modalidade] ? modalidade : st.modalidade;
+    const cfg = obterConfigAnoVestibular(ano);
+    const anoStr = String(cfg.ano);
+    const regAno = hist.porCurso?.[nomeCurso]?.[anoStr]?.[modId] || null;
+    const disponivel = Boolean(regAno && regAno.disponivel && typeof regAno.nota_ultimo_classificado === "number");
+
+    const questoesRestantes = Math.max(0, cfg.totalQuestoesCiclo - questoesFeitas);
+    const pontosAtuaisObj = acertosAtuais + anuladasAtuais;
+    const redEst = Math.max(0, Math.min(10, Number(notaRedacaoEstimada ?? st.metaRedacao ?? 8.0)));
+
+    if (!disponivel) {
+      return {
+        ano: cfg.ano,
+        curso: nomeCurso,
+        modalidade: modId,
+        escalaMaxima: cfg.escalaMaxima,
+        disponivel: false,
+        corteAno: null,
+        notaRedacaoEstimada: redEst,
+        pontosAtuaisObj,
+        questoesFeitas,
+        questoesRestantes,
+        totalQuestoesCiclo: cfg.totalQuestoesCiclo,
+        faltamAcertos: null,
+        pctNecessarioRestante: null,
+        jaAtingiu: false,
+        impossivel: false
+      };
+    }
+
+    const corteAno = Number(regAno.nota_ultimo_classificado);
+    const primeiroAno = Number(regAno.nota_primeiro_classificado);
+    let acertosTotaisNecessarios = 0;
+
+    if (cfg.ano === 2023) {
+      const redEscala20 = redEst * cfg.fatorRedacao;
+      const objNec80 = Math.max(0, corteAno - redEscala20);
+      acertosTotaisNecessarios = Math.ceil((objNec80 / cfg.pesoObjetivaTotal) * cfg.totalQuestoesCiclo - 1e-6);
+    } else {
+      const objNec120 = Math.max(0, corteAno - redEst);
+      acertosTotaisNecessarios = Math.ceil(objNec120 - 1e-6);
+    }
+
+    const faltamAcertos = Math.max(0, acertosTotaisNecessarios - pontosAtuaisObj);
+    const jaAtingiu = faltamAcertos === 0;
+    const impossivel = faltamAcertos > questoesRestantes;
+    const pctNecessarioRestante = questoesRestantes > 0
+      ? Number(((faltamAcertos / questoesRestantes) * 100).toFixed(1))
+      : null;
+
+    return {
+      ano: cfg.ano,
+      curso: nomeCurso,
+      modalidade: modId,
+      escalaMaxima: cfg.escalaMaxima,
+      disponivel: true,
+      vagas: regAno.vagas,
+      corteAno,
+      primeiroAno,
+      notaRedacaoEstimada: redEst,
+      pontosAtuaisObj,
+      questoesFeitas,
+      questoesRestantes,
+      totalQuestoesCiclo: cfg.totalQuestoesCiclo,
+      acertosTotaisNecessarios,
+      faltamAcertos,
+      pctNecessarioRestante,
+      jaAtingiu,
+      impossivel
+    };
+  }
 
   function validarNotaRedacao(valorBruto) {
     const txt = String(valorBruto ?? "").trim().replace(",", ".");
@@ -524,6 +703,7 @@
     notaRedacao = null,
     pularRedacao = false,
     integrado120 = false,
+    cicloCompleto = false,
     anoProva = null
   }) {
     const st = loadUnifiedState();
@@ -540,6 +720,7 @@
       notaRedacao: redEfetiva,
       pularRedacao,
       integrado120,
+      cicloCompleto,
       anoProva
     });
   }
@@ -555,6 +736,8 @@
     modalidade = null,
     anoReferencia = "todos",
     escoreFinal130 = null,
+    escoreFinalEscala = null,
+    escalaMaximaOrigem = 130,
     escoreObjetivo120 = 0,
     notaRedacao = null,
     pularRedacao = false,
@@ -570,9 +753,16 @@
     const escalasMeta = hist.metadata?.escalas || {};
     const cursoHist = (hist.porCurso && hist.porCurso[nomeCurso]) || {};
 
-    const temNotaFinal = !pularRedacao && escoreFinal130 !== null && escoreFinal130 !== undefined && !isNaN(escoreFinal130);
-    const nota130 = temNotaFinal ? Number(Number(escoreFinal130).toFixed(2)) : null;
-    const pctAluno = temNotaFinal ? Number(((nota130 / FORMULA_UFSM_OFICIAL.notaMaximaTotal) * 100).toFixed(2)) : null;
+    const notaBruta = escoreFinalEscala !== null && escoreFinalEscala !== undefined && !isNaN(escoreFinalEscala)
+      ? Number(escoreFinalEscala)
+      : (escoreFinal130 !== null && escoreFinal130 !== undefined && !isNaN(escoreFinal130) ? Number(escoreFinal130) : null);
+    const escalaBase = Number(escalaMaximaOrigem) > 0 ? Number(escalaMaximaOrigem) : FORMULA_UFSM_OFICIAL.notaMaximaTotal;
+    const temNotaFinal = !pularRedacao && notaBruta !== null;
+    const notaNaEscalaBase = temNotaFinal ? Number(notaBruta.toFixed(2)) : null;
+    const pctAluno = temNotaFinal ? Number(((notaNaEscalaBase / escalaBase) * 100).toFixed(2)) : null;
+    const nota130 = temNotaFinal
+      ? (escalaBase === 130 ? notaNaEscalaBase : Number(((pctAluno / 100) * 130).toFixed(2)))
+      : null;
 
     const porAnoCompleto = anosTodos.map((ano) => {
       const escInfo = escalasMeta[String(ano)] || { escala_maxima: ano === 2023 ? 100 : 130, escala_diferente: ano === 2023 };
@@ -752,8 +942,8 @@
     const explicacaoUmaFrase = temNotaFinal
       ? (eliminadoRedacao
           ? "Sua nota objetiva foi somada à Redação, mas a pontuação inferior a 3,0 na Redação elimina o candidato segundo o Edital UFSM."
-          : `Sua pontuação final (${fmtPt(nota130, 1)}/130 pts, ou ${fmtPt(pctAluno, 1)}%) foi comparada com a nota do último classificado de cada ano disponível em % da nota máxima, classificando a chance pela margem média até o corte.`)
-      : "Você optou por pular a Redação: exibindo apenas o desempenho objetivo sem estimativa de classificação final.";
+          : `Sua pontuação real do ciclo completo (${fmtPt(notaNaEscalaBase, 1)}/${escalaBase} pts, ou ${fmtPt(pctAluno, 1)}%) foi comparada com a nota do último classificado do ano de referência.`)
+      : "Redação pendente ou pulada: informe a nota da redação para calcular a pontuação final do ciclo completo.";
 
     return {
       curso: nomeCurso,
@@ -1279,6 +1469,9 @@
     BANCO_PROGRESSO_KEY,
     EXAM_START_ISO,
     FORMULA_UFSM_OFICIAL,
+    obterConfigAnoVestibular,
+    ehSimuladoCompleto,
+    calcularMetaRestanteCiclo,
     FAIXAS_CHANCE_CRITERIO,
     MODALIDADES_META,
     fmtPt,
