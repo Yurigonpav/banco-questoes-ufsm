@@ -42,9 +42,7 @@
     indiceAtual: 0,
     alternativaSelecionada: null,
     modo: "prova", // "prova" | "conteudo" | "caderno" | "perfil"
-    mostrarRecorte: false,
     textoBaseAberto: true,
-    textoBaseComoTexto: false,
 
     // Dados persistidos
     progresso: {},
@@ -230,9 +228,7 @@
     qBadgeAnulada: document.getElementById("q-badge-anulada"),
     qBadgeRevisaoClassificacao: document.getElementById("q-badge-revisao-classificacao"),
     qPosicao: document.getElementById("q-posicao"),
-    btnAlternarRecorte: document.getElementById("btn-alternar-recorte"),
     avisoAnulada: document.getElementById("aviso-anulada"),
-    avisoRecortePrioritario: document.getElementById("aviso-recorte-prioritario"),
 
     blocoTabelaPeriodica: document.getElementById("bloco-tabela-periodica"),
     btnToggleTabelaPeriodica: document.getElementById("btn-toggle-tabela-periodica"),
@@ -242,14 +238,10 @@
     blocoTextoBase: document.getElementById("bloco-texto-base"),
     btnToggleTextoBase: document.getElementById("btn-toggle-texto-base"),
     rotuloTextoBase: document.getElementById("rotulo-texto-base"),
-    btnAlternarBaseModo: document.getElementById("btn-alternar-base-modo"),
     conteudoTextoBase: document.getElementById("conteudo-texto-base"),
 
     blocoRecorteCompleto: document.getElementById("bloco-recorte-completo"),
     imgRecorteCompleto: document.getElementById("img-recorte-completo"),
-    blocoEnunciadoTexto: document.getElementById("bloco-enunciado-texto"),
-    qEnunciado: document.getElementById("q-enunciado"),
-    qImagens: document.getElementById("q-imagens"),
 
     tituloAlternativas: document.getElementById("titulo-alternativas"),
     listaAlternativas: document.getElementById("lista-alternativas"),
@@ -362,10 +354,6 @@
     return String(questao.gabarito || "").trim().toUpperCase() === "ANULADA";
   }
 
-  function devePriorizarRecorte(questao) {
-    return Boolean(questao.alternativas_em_imagem || questao.precisa_revisao);
-  }
-
   function formatarNumeroQuestao(questao) {
     const numeroFormatado = String(questao.numero).padStart(2, "0");
     if (questao.idioma === "espanhol") return `Q${numeroFormatado} (ESP)`;
@@ -381,22 +369,6 @@
       return numeroFormatado;
     }
     return String(indice + 1);
-  }
-
-  function renderizarParagrafos(container, texto) {
-    container.innerHTML = "";
-    if (!texto) return;
-
-    const linhas = texto
-      .split(/\r?\n/)
-      .map((linha) => linha.trim())
-      .filter((linha) => linha.length > 0);
-
-    linhas.forEach((linha) => {
-      const paragrafo = document.createElement("p");
-      paragrafo.textContent = linha;
-      container.appendChild(paragrafo);
-    });
   }
 
   function chaveProva(ano, prova) {
@@ -1527,9 +1499,7 @@
       estado.alternativaSelecionada = registroSalvo ? registroSalvo.alternativa : null;
     }
 
-    estado.mostrarRecorte = devePriorizarRecorte(questao) && Boolean(questao.imagem_questao_completa);
     estado.textoBaseAberto = true;
-    estado.textoBaseComoTexto = !questao.imagem_texto_base;
 
     el.qIdentificacao.textContent = `${questao.ano} • P${questao.prova} • ${formatarNumeroQuestao(questao)}`;
     el.qMateria.textContent = questao.materia;
@@ -1545,7 +1515,6 @@
     el.avisoAnulada.classList.toggle("oculto", !anulada);
 
     el.qPosicao.textContent = `${estado.indiceAtual + 1} de ${lista.length}`;
-    el.btnAlternarRecorte.classList.toggle("oculto", !questao.imagem_questao_completa);
 
     if (estado.revisaoCaderno.ativa) {
       const itemCad = estado.cadernoErros[questao.id];
@@ -1585,12 +1554,10 @@
   }
 
   function renderizarTextoBase(questao) {
-    const temTextoBase = Boolean(questao.texto_base || questao.imagem_texto_base);
+    const temTextoBase = Boolean(questao.imagem_texto_base);
     el.blocoTextoBase.classList.toggle("oculto", !temTextoBase);
     if (!temTextoBase) return;
 
-    const temAmbos = Boolean(questao.texto_base && questao.imagem_texto_base);
-    el.btnAlternarBaseModo.classList.toggle("oculto", !temAmbos);
     atualizarConteudoTextoBase(questao);
   }
 
@@ -1604,8 +1571,7 @@
     if (!estado.textoBaseAberto) return;
 
     el.conteudoTextoBase.innerHTML = "";
-    if (questao.imagem_texto_base && !estado.textoBaseComoTexto) {
-      el.btnAlternarBaseModo.textContent = "Ver texto corrido";
+    if (questao.imagem_texto_base) {
       const figura = document.createElement("figure");
       figura.className = "figura-questao";
 
@@ -1621,54 +1587,16 @@
       figura.appendChild(img);
       figura.appendChild(legenda);
       el.conteudoTextoBase.appendChild(figura);
-    } else {
-      el.btnAlternarBaseModo.textContent = "Ver imagem com numeração";
-      renderizarParagrafos(el.conteudoTextoBase, questao.texto_base);
     }
   }
 
   function atualizarExibicaoEnunciado(questao) {
-    const exibirRecorte = estado.mostrarRecorte && Boolean(questao.imagem_questao_completa);
-    const recorteRecomendado = devePriorizarRecorte(questao);
-
-    el.avisoRecortePrioritario.classList.toggle("oculto", !(exibirRecorte && recorteRecomendado));
-    el.btnAlternarRecorte.textContent = exibirRecorte
-      ? "Ver texto extraído"
-      : "Ver recorte da prova";
-
-    if (exibirRecorte) {
-      el.blocoRecorteCompleto.classList.remove("oculto");
-      el.blocoEnunciadoTexto.classList.add("oculto");
+    const temRecorte = Boolean(questao.imagem_questao_completa);
+    el.blocoRecorteCompleto.classList.toggle("oculto", !temRecorte);
+    if (temRecorte) {
       el.imgRecorteCompleto.src = questao.imagem_questao_completa;
     } else {
-      el.blocoRecorteCompleto.classList.add("oculto");
-      el.blocoEnunciadoTexto.classList.remove("oculto");
-      renderizarParagrafos(el.qEnunciado, questao.enunciado);
-
-      el.qImagens.innerHTML = "";
-      const listaImagens = Array.isArray(questao.imagens) ? questao.imagens : [];
-      if (listaImagens.length > 0) {
-        el.qImagens.classList.remove("oculto");
-        listaImagens.forEach((caminho, idx) => {
-          const figura = document.createElement("figure");
-          figura.className = "figura-questao";
-
-          const img = document.createElement("img");
-          img.src = caminho;
-          img.alt = `Figura ${idx + 1} da questão ${formatarNumeroQuestao(questao)}`;
-          img.loading = "lazy";
-          img.addEventListener("click", () => abrirModalImagem(img.src, img.alt));
-
-          const legenda = document.createElement("figcaption");
-          legenda.textContent = "Clique na imagem para ampliar.";
-
-          figura.appendChild(img);
-          figura.appendChild(legenda);
-          el.qImagens.appendChild(figura);
-        });
-      } else {
-        el.qImagens.classList.add("oculto");
-      }
+      el.imgRecorteCompleto.removeAttribute("src");
     }
   }
 
@@ -1677,24 +1605,19 @@
     const anulada = ehAnulada(questao);
     const jaRespondida = Boolean(registroSalvo);
     const gabarito = String(questao.gabarito || "").toLowerCase();
-    const usarRotuloCurto = estado.mostrarRecorte && Boolean(questao.alternativas_em_imagem);
 
     const modoFechado = estado.simulado.ativo || emProvaDominioFechada();
 
     if (anulada) {
       el.tituloAlternativas.textContent = "Cartão-resposta · Questão anulada (apenas consulta)";
     } else if (estado.simulado.ativo) {
-      el.tituloAlternativas.textContent = usarRotuloCurto
-        ? "Cartão-resposta do simulado (conforme recorte acima)"
-        : "Cartão-resposta do simulado (gabarito ao finalizar)";
+      el.tituloAlternativas.textContent = "Cartão-resposta do simulado (conforme recorte acima)";
     } else if (emProvaDominioFechada()) {
-      el.tituloAlternativas.textContent = usarRotuloCurto
-        ? "Prova de Domínio · Marque conforme o recorte (gabarito ao concluir as 5q)"
-        : "Prova de Domínio · Marque sua alternativa (correção liberada ao concluir)";
+      el.tituloAlternativas.textContent =
+        "Prova de Domínio · Marque conforme o recorte (gabarito ao concluir as 5q)";
     } else {
-      el.tituloAlternativas.textContent = usarRotuloCurto
-        ? "Cartão-resposta · Marque a bolinha correspondente ao recorte"
-        : "Cartão-resposta · Selecione uma alternativa";
+      el.tituloAlternativas.textContent =
+        "Cartão-resposta · Marque a bolinha correspondente ao recorte";
     }
 
     const alternativasObj = questao.alternativas || {};
@@ -1717,9 +1640,7 @@
 
       const spanTexto = document.createElement("span");
       spanTexto.className = "alternativa-texto";
-      spanTexto.textContent = usarRotuloCurto
-        ? `Alternativa ${letra.toUpperCase()}`
-        : alternativasObj[letra] || `Alternativa ${letra.toUpperCase()}`;
+      spanTexto.textContent = `Alternativa ${letra.toUpperCase()}`;
 
       divCorpo.appendChild(spanTexto);
 
@@ -1774,25 +1695,14 @@
   /**
    * Liga as ferramentas de estudo (eliminar alternativas e marcar a imagem)
    * na questão que está na tela. Chamada sempre que as alternativas são
-   * desenhadas, o que cobre: abrir/trocar de questão, responder, refazer e
-   * alternar entre "recorte da prova" e "texto extraído".
+   * desenhadas, o que cobre: abrir/trocar de questão, responder e refazer.
    * O idQuestao é o id da questão (ex.: "2023_p1_q01"), igual em todos os modos
    * (prova, conteúdo, simulado, caderno de erros e prova de domínio).
    */
   function montarFerramentasDaQuestao(questao) {
     if (!window.FerramentasQuestao || !questao) return;
 
-    // Escolhe a imagem que está visível: recorte completo ou 1ª figura do enunciado.
-    // O idImagem separa os desenhos de cada imagem (a mesma questão tem as duas).
-    let imagem = null;
-    let sufixoImagem = "";
-    if (estado.mostrarRecorte && questao.imagem_questao_completa) {
-      imagem = el.imgRecorteCompleto;
-      sufixoImagem = "|recorte";
-    } else {
-      imagem = el.qImagens.querySelector("img");
-      sufixoImagem = "|figura1";
-    }
+    const imagem = questao.imagem_questao_completa ? el.imgRecorteCompleto : null;
 
     // Questão anulada é só consulta: sem eliminar alternativas
     const alternativas = ehAnulada(questao)
@@ -1801,7 +1711,7 @@
 
     window.FerramentasQuestao.montar({
       idQuestao: questao.id,
-      idImagem: imagem ? questao.id + sufixoImagem : undefined,
+      idImagem: imagem ? questao.id + "|recorte" : undefined,
       elementoImagem: imagem || undefined,
       elementosAlternativas: alternativas,
     });
@@ -6884,32 +6794,10 @@
     });
 
     // Controles do cartão da questão
-    el.btnAlternarRecorte.addEventListener("click", () => {
-      const questao = obterQuestaoAtual();
-      if (!questao) return;
-      estado.mostrarRecorte = !estado.mostrarRecorte;
-      atualizarExibicaoEnunciado(questao);
-
-      let registroSalvo = null;
-      if (!estado.simulado.ativo && !emProvaDominioFechada() && !ehAnulada(questao)) {
-        if (!(estado.revisaoCaderno.ativa && estado.revisaoCaderno.aguardandoResposta)) {
-          registroSalvo = estado.progresso[questao.id] || null;
-        }
-      }
-      renderizarAlternativas(questao, registroSalvo);
-    });
-
     el.btnToggleTextoBase.addEventListener("click", () => {
       const questao = obterQuestaoAtual();
       if (!questao) return;
       estado.textoBaseAberto = !estado.textoBaseAberto;
-      atualizarConteudoTextoBase(questao);
-    });
-
-    el.btnAlternarBaseModo.addEventListener("click", () => {
-      const questao = obterQuestaoAtual();
-      if (!questao) return;
-      estado.textoBaseComoTexto = !estado.textoBaseComoTexto;
       atualizarConteudoTextoBase(questao);
     });
 

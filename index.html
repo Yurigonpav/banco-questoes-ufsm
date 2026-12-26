@@ -445,9 +445,6 @@
             </div>
             <div class="questao-controles-topo">
               <span class="posicao-atual" id="q-posicao">1 de 43</span>
-              <button type="button" class="botao-secundario botao-pequeno" id="btn-alternar-recorte">
-                Ver recorte da prova
-              </button>
             </div>
           </header>
 
@@ -456,11 +453,6 @@
           <div id="aviso-anulada" class="aviso aviso-anulada oculto" role="note">
             <strong>Questão anulada oficialmente pela UFSM.</strong>
             Ela permanece disponível para leitura e estudo, mas não é contabilizada como acerto ou erro na sua pontuação.
-          </div>
-
-          <div id="aviso-recorte-prioritario" class="aviso aviso-info oculto" role="note">
-            Exibindo o recorte original da prova para preservar fórmulas, símbolos ou alternativas gráficas.
-            Você pode alternar para o texto extraído no botão acima.
           </div>
 
           <!-- Consulta exclusiva para questões de Química: Tabela Periódica UFSM -->
@@ -486,25 +478,16 @@
               <button type="button" class="botao-colapsar" id="btn-toggle-texto-base" aria-expanded="true">
                 <span id="rotulo-texto-base">Ocultar texto de apoio</span>
               </button>
-              <button type="button" class="botao-texto oculto" id="btn-alternar-base-modo">
-                Ver texto corrido
-              </button>
             </div>
             <div id="conteudo-texto-base" class="texto-base-corpo"></div>
           </section>
 
           <!-- Recorte completo da prova -->
-          <section id="bloco-recorte-completo" class="bloco-recorte oculto">
+          <section id="bloco-recorte-completo" class="bloco-recorte">
             <figure class="figura-questao">
               <img id="img-recorte-completo" alt="Recorte original completo da questão na prova da UFSM" loading="lazy">
               <figcaption>Clique na imagem para ampliar.</figcaption>
             </figure>
-          </section>
-
-          <!-- Enunciado em texto + imagens individuais -->
-          <section id="bloco-enunciado-texto">
-            <div id="q-enunciado" class="questao-enunciado"></div>
-            <div id="q-imagens" class="galeria-imagens oculto"></div>
           </section>
 
           <!-- Alternativas (Cartão-Resposta Oficial UFSM) -->
