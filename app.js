@@ -6127,6 +6127,7 @@
   }
 
   function renderizarPainelMetas() {
+    if (!el.gradeMetas) return;
     el.gradeMetas.innerHTML = "";
 
     // Listar todas as combinações de ano/prova disponíveis (mais recentes primeiro)

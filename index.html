@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Caderno de Questões — Vestibular UFSM</title>
+  <title>Banco de Questões — Vestibular UFSM</title>
   <script>
     (function () {
       try {
@@ -100,8 +100,8 @@
         >
           <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="aba-rotulo-completo">Ranking</span><span class="aba-rotulo-curto">Ranking</span>
         </button>
-        <a href="medtrack.html" class="aba-principal" id="link-medtrack" title="Abrir Painel de Metas, Trilhas e Simulados">
-          Metas &amp; Trilhas
+        <a href="medtrack.html" class="aba-principal" id="link-medtrack" title="Abrir Painel de Trilhas">
+          Trilhas
         </a>
       </nav>
 
@@ -153,7 +153,7 @@
     <div class="painel-menu-mobile" id="painel-menu-mobile" hidden>
       <button type="button" class="painel-menu-item" id="btn-menu-simulados">Simulados</button>
       <button type="button" class="painel-menu-item" id="btn-menu-ranking">Ranking</button>
-      <a href="medtrack.html" class="painel-menu-item">Metas &amp; Trilhas</a>
+      <a href="medtrack.html" class="painel-menu-item">Trilhas</a>
       <button type="button" class="painel-menu-item" id="btn-menu-conta-supabase">Entrar / Criar conta</button>
       <button type="button" class="painel-menu-item" id="btn-menu-tema">Alternar tema claro/escuro</button>
     </div>
@@ -785,19 +785,6 @@
                 </div>
               </div>
 
-              <!-- Painel de Metas por Prova -->
-              <div class="cartao">
-                <div class="cabecalho-secao-cartao">
-                  <div>
-                    <h2 class="titulo-cartao">Painel de metas por prova</h2>
-                    <p class="texto-suave texto-pequeno">
-                      Defina sua meta de acertos para cada prova, veja a cor por faixa de avanço e a projeção no ritmo da última semana.
-                    </p>
-                  </div>
-                </div>
-                <div id="grade-metas" class="grade-metas"></div>
-              </div>
-
               <!-- Histórico de simulados + Backup versionado -->
               <div class="grade-duas-colunas">
                 <div class="cartao">
@@ -1028,9 +1015,9 @@
   <script src="classificacao_data.js"></script>
   <script src="redacoes_oficiais_data.js"></script>
   <script src="ferramentas_questao.js?v=5"></script>
-  <script src="app.js?v=20261227a"></script>
+  <script src="app.js?v=20261227b"></script>
   <script src="tema_aparencia.js?v=20261214c"></script>
-  <script src="gamificacao.js?v=20261227a"></script>
+  <script src="gamificacao.js?v=20261227b"></script>
   <script src="responsivo_mobile.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config_supabase.js?v=20261211b"></script>

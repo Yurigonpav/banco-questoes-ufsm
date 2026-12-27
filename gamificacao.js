@@ -1411,14 +1411,14 @@ const DATA_ALVO_VESTIBULAR =
       ok: (s) => s.simComRedacao
     },
 
-    // Trilhas de aprendizagem (Metas & Trilhas)
+    // Trilhas de aprendizagem (Trilhas)
     {
       id: "trilha_5",
       cat: "trilhas",
       icone: "route",
       cor: "azul",
       nome: "Desbravador(a) de Trilhas",
-      dica: "Conclua 5 trilhas de aprendizagem em Metas & Trilhas",
+      dica: "Conclua 5 trilhas de aprendizagem em Trilhas",
       pct: (s) => pctMeta(s.trilhasConcluidas, 5),
       progresso: (s) => `${Math.min(s.trilhasConcluidas, 5)} / 5 trilhas`,
       ok: (s) => s.trilhasConcluidas >= 5
@@ -1429,7 +1429,7 @@ const DATA_ALVO_VESTIBULAR =
       icone: "map",
       cor: "dourada",
       nome: "Meio Percurso do Edital",
-      dica: "Conclua 15 trilhas de aprendizagem em Metas & Trilhas",
+      dica: "Conclua 15 trilhas de aprendizagem em Trilhas",
       pct: (s) => pctMeta(s.trilhasConcluidas, 15),
       progresso: (s) => `${Math.min(s.trilhasConcluidas, 15)} / 15 trilhas`,
       ok: (s) => s.trilhasConcluidas >= 15
@@ -1440,7 +1440,7 @@ const DATA_ALVO_VESTIBULAR =
       icone: "mountain",
       cor: "safira",
       nome: "Todas as Trilhas Concluídas",
-      dica: "Conclua todas as 33 trilhas de aprendizagem disponíveis em Metas & Trilhas",
+      dica: "Conclua todas as 33 trilhas de aprendizagem disponíveis em Trilhas",
       pct: (s) => pctMeta(s.trilhasConcluidas, s.trilhasTotal),
       progresso: (s) => `${Math.min(s.trilhasConcluidas, s.trilhasTotal)} / ${s.trilhasTotal} trilhas`,
       ok: (s) => s.trilhasTotal > 0 && s.trilhasConcluidas >= s.trilhasTotal
@@ -1501,6 +1501,17 @@ const DATA_ALVO_VESTIBULAR =
       pct: (s) => pctMeta(s.respondidas, s.totalBanco),
       progresso: (s) => `${Math.min(s.respondidas, s.totalBanco || s.respondidas)} / ${s.totalBanco || 789} questões`,
       ok: (s) => s.totalBanco > 0 && s.respondidas >= s.totalBanco
+    },
+    {
+      id: "banco_gabaritado",
+      cat: "marcos",
+      icone: "crown",
+      cor: "safira",
+      nome: "Gabarito Total da UFSM",
+      dica: "Acerte todas as 789 questões válidas do banco, incluindo as provas antigas (anuladas não contam; inclui Inglês e Espanhol)",
+      pct: (s) => pctMeta(s.acertos, s.totalBanco),
+      progresso: (s) => `${Math.min(s.acertos, s.totalBanco || s.acertos)} / ${s.totalBanco || 789} acertos`,
+      ok: (s) => s.totalBanco > 0 && s.acertos >= s.totalBanco
     },
     {
       id: "vol_400",
@@ -2447,7 +2458,7 @@ const DATA_ALVO_VESTIBULAR =
             ${g.cota.oralMin !== null ? `<span><strong>Chamada Oral 2026:</strong> até ${fmt(g.cota.oralMin, 1)} pts</span>` : ""}
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <a href="medtrack.html" class="botao-secundario botao-pequeno" style="text-decoration:none">Metas &amp; Trilhas →</a>
+            <a href="medtrack.html" class="botao-secundario botao-pequeno" style="text-decoration:none">Trilhas →</a>
           </div>
         </div>
       </div>
