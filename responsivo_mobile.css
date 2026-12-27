@@ -620,29 +620,7 @@ canvas {
     padding-right: 60px;
   }
 
-  /* Ferramentas de marca-texto/eliminação (classes criadas por ferramentas_questao.js) */
-  html .fq-botao {
-    min-height: var(--alvo-toque);
-    font-size: 0.9rem;
-  }
-
-  html .fq-barra {
-    gap: 8px;
-  }
-
-  html .fq-grupo {
-    gap: 8px;
-  }
-
-  html .fq-cor {
-    box-sizing: content-box;
-    width: 28px;
-    height: 28px;
-    padding: 8px;
-    border-width: 2px;
-    background-clip: content-box;
-  }
-
+  /* Botão de eliminar alternativa (X) no cartão-resposta */
   html .fq-botao-eliminar {
     width: var(--alvo-toque);
     height: var(--alvo-toque);
@@ -1152,5 +1130,20 @@ canvas {
 
   .ciclo-prova-acoes button {
     flex: 1 1 auto;
+  }
+}
+
+/* Celular (em pé ou deitado): sem barra de marcação e imagem sempre ajustada à largura */
+@media (max-width: 699px), (max-height: 599px) and (any-pointer: coarse) {
+  .bloco-recorte,
+  .bloco-recorte .figura-questao {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .bloco-recorte .figura-questao img {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
   }
 }

@@ -9,18 +9,18 @@
  *   2. MARCAR A IMAGEM DA QUESTÃO: marca-texto, caneta, borracha, linha reta,
  *      desfazer e limpar — com rejeição de palma/dedo após detectar caneta stylus,
  *      proteção contra segundo toque e descarte de traços cancelados (pointercancel).
- *      A barra de ferramentas fica fixa ao rolar e lembra a ferramenta entre questões.
+ *      - Em computador e tablet deitado (>= 960px e altura >= 600px): barra vertical
+ *        estreita fixa ao lado da questão (nunca tampa o texto).
+ *      - Em tablet em pé / janelas médias sem espaço lateral: botão pequeno flutuante
+ *        no canto inferior direito que abre as ferramentas só quando o usuário quiser.
+ *      - Em celular (em pé ou deitado): barra inteira removida; imagem ajustada à
+ *        largura da tela sem rolagem lateral (toque para ampliar continua funcionando).
  *
- *   3. ZOOM NA QUESTÃO: amplia o recorte (100%–200%) mantendo as marcações alinhadas.
+ *   3. ZOOM NA QUESTÃO (tablet e computador): 100%–200% com marcações alinhadas.
  *
- *   4. FOLHA DE RASCUNHO PARA CÁLCULOS: tela em branco ou quadriculada por questão,
- *      com a mesma proteção de caneta stylus e salvamento automático local.
+ *   4. FOLHA DE RASCUNHO PARA CÁLCULOS: folha em branco ou quadriculada por questão.
  *
- *   5. POP-UP DE ATALHOS DE TECLADO (?): acessível pelo botão ao lado das ferramentas
- *      ou pela tecla "?".
- *
- * Tudo fica salvo no navegador (localStorage), por questão.
- * Não depende de nenhuma biblioteca nem de servidor.
+ *   5. POP-UP DE ATALHOS DE TECLADO (?): acessível pelo botão "?" ou pela tecla "?".
  * ----------------------------------------------------------------------------
  */
 (function () {
@@ -36,13 +36,18 @@
   const DISTANCIA_MINIMA_PONTOS = 0.0015;
   const NIVEIS_ZOOM = [1, 1.25, 1.5, 1.75, 2];
 
+  // Celular em pé (< 700px) ou deitado (altura < 600px com toque)
+  const QUERY_CELULAR = '(max-width: 699px), (max-height: 599px) and (any-pointer: coarse)';
+  // Telas com espaço para barra lateral vertical sem cobrir a questão
+  const QUERY_BARRA_LATERAL = '(min-width: 960px) and (min-height: 600px)';
+
   const FERRAMENTAS = {
     marcaTexto: {
       rotulo: 'Marca-texto',
+      atalho: 'H',
       icone: 'marcaTexto',
       espessura: 0.024,
       espessuraMinimaPx: 12,
-      dica: 'Arraste sobre a questão para destacar. Atalho: H.',
       cores: [
         { nome: 'Amarelo', valor: '#fff176' },
         { nome: 'Verde', valor: '#aed581' },
@@ -51,10 +56,10 @@
     },
     caneta: {
       rotulo: 'Caneta',
+      atalho: 'P',
       icone: 'caneta',
       espessura: 0.004,
       espessuraMinimaPx: 2,
-      dica: 'Arraste para escrever ou circular algo na questão. Atalho: P.',
       cores: [
         { nome: 'Vermelho', valor: '#e53935' },
         { nome: 'Azul', valor: '#1e88e5' },
@@ -63,8 +68,8 @@
     },
     borracha: {
       rotulo: 'Borracha',
-      icone: 'borracha',
-      dica: 'Toque ou arraste sobre um traço para apagá-lo. Atalho: G.'
+      atalho: 'G',
+      icone: 'borracha'
     }
   };
 
@@ -73,8 +78,6 @@
     { nome: 'Azul', valor: '#1e88e5' },
     { nome: 'Vermelho', valor: '#e53935' }
   ];
-
-  const DICA_SEM_FERRAMENTA = 'Escolha uma ferramenta para marcar a questão (ou use H, P, G no teclado).';
 
   // Preferências lembradas enquanto o aluno navega entre questões
   const preferencias = {
@@ -88,14 +91,19 @@
     papelRascunho: 'branco'    // 'branco' | 'quadriculado'
   };
 
-  // Guarda o que está montado agora, para podermos desmontar depois
   let limpezasPendentes = [];
-
-  // Controlador da instância atualmente montada (para atalhos de teclado e API)
   let controladorAtual = null;
 
+  function ehCelular() {
+    return Boolean(window.matchMedia && window.matchMedia(QUERY_CELULAR).matches);
+  }
+
+  function temEspacoLateral() {
+    return Boolean(window.matchMedia && window.matchMedia(QUERY_BARRA_LATERAL).matches);
+  }
+
   // ==========================================================================
-  // Utilitários de armazenamento (nunca quebram a página se falharem)
+  // Utilitários de armazenamento
   // ==========================================================================
 
   function montarChave(tipo, idQuestao) {
@@ -119,12 +127,12 @@
         localStorage.setItem(chave, JSON.stringify(lista));
       }
     } catch (erro) {
-      // Armazenamento cheio ou bloqueado: o recurso segue funcionando, só não salva
+      // Sem espaço ou bloqueado: recurso segue funcionando
     }
   }
 
   // ==========================================================================
-  // Ícones (SVG embutido, traço no estilo Lucide, herdam a cor do texto)
+  // Ícones (SVG embutido, estilo Lucide)
   // ==========================================================================
 
   const CAMINHOS_ICONES = {
@@ -134,6 +142,7 @@
     linhaReta: '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>',
     desfazer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
     limpar: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+    confirmar: '<path d="M20 6 9 17l-5-5"/>',
     eliminar: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     restaurar: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
     zoomMenos: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>',
@@ -141,7 +150,9 @@
     rascunho: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>',
     ajuda: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
     stylus: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-    grade: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>'
+    grade: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
+    ferramentas: '<path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/>',
+    fechar: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
   };
 
   function criarIcone(nome) {
@@ -162,7 +173,12 @@
   function definirConteudoDoBotao(botao, nomeIcone, texto) {
     botao.textContent = '';
     if (nomeIcone) botao.appendChild(criarIcone(nomeIcone));
-    if (texto) botao.appendChild(document.createTextNode(texto));
+    if (texto) {
+      const span = document.createElement('span');
+      span.className = 'fq-rotulo';
+      span.textContent = texto;
+      botao.appendChild(span);
+    }
   }
 
   // ==========================================================================
@@ -177,7 +193,6 @@
     estilos.textContent = `
       /* ---------- Eliminar alternativas ---------- */
       .fq-alternativa { position: relative; }
-
       .fq-eliminada { text-decoration: line-through; }
       .fq-eliminada > *:not(.fq-botao-eliminar) { opacity: .45; }
 
@@ -203,47 +218,89 @@
       .fq-botao-eliminar:hover { background: rgba(127, 127, 127, .25); }
       .fq-botao-eliminar:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
 
-      /* ---------- Barra de ferramentas (fixa ao rolar) ---------- */
+      /* ---------- Espaço de trabalho: barra vertical estreita ao lado da questão ---------- */
+      .fq-espaco-trabalho {
+        display: block;
+      }
+
+      .fq-espaco-trabalho > .figura-questao {
+        min-width: 0;
+      }
+
+      /* ---------- Barra de ferramentas (modo padrão: oculta até abrir no botão de canto em telas médias) ---------- */
       .fq-barra {
-        position: sticky;
-        top: 72px;
-        z-index: 25;
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        font: 500 13px/1.2 system-ui, sans-serif;
+        color: var(--text-0, var(--cor-texto, inherit));
+        background: var(--bg-1, var(--cor-superficie, #ffffff));
+        border: 1px solid var(--border, var(--cor-borda, rgba(127, 127, 127, .32)));
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
+        padding: 8px;
+      }
+
+      /* Em telas médias (tablet em pé / janela 700–959px): abre como painel flutuante no canto inferior direito */
+      .fq-barra.fq-barra--flutuante-aberta {
+        display: flex;
+        position: fixed;
+        right: 16px;
+        bottom: 76px;
+        z-index: 950;
+        width: min(240px, calc(100vw - 32px));
+        max-height: calc(100vh - 140px);
+        overflow-y: auto;
+      }
+
+      .fq-barra-topo-flutuante {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 2px 4px 6px;
+        border-bottom: 1px solid var(--border, rgba(127, 127, 127, .24));
+        font-size: 12px;
+        font-weight: 700;
+        opacity: .85;
+      }
+
+      .fq-grupo {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 8px;
-        margin: 0 0 10px;
-        padding: 8px 10px;
-        border-radius: 10px;
-        border: 1px solid var(--border, var(--cor-borda, rgba(127, 127, 127, .28)));
-        background: var(--bg-1, var(--cor-superficie, #ffffff));
-        box-shadow: 0 4px 14px rgba(0, 0, 0, .07);
-        font: 500 13px/1.2 system-ui, sans-serif;
-        color: inherit;
+        gap: 6px;
       }
-      .fq-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+      .fq-grupo--cores {
+        justify-content: center;
+        padding: 2px 0;
+      }
+
       .fq-separador {
-        width: 1px;
-        height: 22px;
-        background: var(--border, rgba(127, 127, 127, .3));
-        margin: 0 2px;
+        height: 1px;
+        width: 100%;
+        background: var(--border, rgba(127, 127, 127, .25));
+        margin: 2px 0;
       }
 
       .fq-botao {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        gap: 6px;
+        justify-content: flex-start;
+        gap: 8px;
         min-height: 36px;
-        padding: 6px 11px;
+        padding: 6px 10px;
         border-radius: 8px;
-        border: 1px solid rgba(127, 127, 127, .42);
-        background: rgba(127, 127, 127, .09);
+        border: 1px solid rgba(127, 127, 127, .38);
+        background: rgba(127, 127, 127, .08);
         color: inherit;
         font: inherit;
         cursor: pointer;
+        flex: 1 1 auto;
       }
-      .fq-botao:hover:not(:disabled) { background: rgba(127, 127, 127, .20); }
+      .fq-botao:hover:not(:disabled) { background: rgba(127, 127, 127, .18); }
       .fq-botao:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
       .fq-botao:disabled { opacity: .4; cursor: not-allowed; }
       .fq-botao[aria-pressed="true"] {
@@ -253,27 +310,164 @@
       }
       .fq-botao--perigo { background: #b3261e; border-color: #b3261e; color: #fff; }
       .fq-botao--perigo:hover:not(:disabled) { background: #8f1d17; }
-      .fq-botao--icone { padding: 6px 8px; min-width: 36px; }
-      .fq-botao--zoom-pct { min-width: 52px; font-variant-numeric: tabular-nums; padding: 6px 8px; }
+      .fq-botao--compacto { justify-content: center; padding: 6px 8px; flex: 0 0 auto; }
+      .fq-botao--zoom-pct {
+        justify-content: center;
+        font-size: 11.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        padding: 4px 6px;
+        min-height: 30px;
+      }
 
       .fq-cor {
         position: relative;
-        width: 26px;
-        height: 26px;
+        width: 24px;
+        height: 24px;
         padding: 0;
         border-radius: 50%;
         border: 2px solid rgba(127, 127, 127, .55);
         cursor: pointer;
+        flex: 0 0 auto;
       }
-      .fq-cor[aria-pressed="true"] { outline: 2px solid var(--fq-destaque, #14305f); outline-offset: 2px; }
+      .fq-cor[aria-pressed="true"] { outline: 2px solid var(--fq-destaque, var(--accent, #14305f)); outline-offset: 2px; }
       .fq-cor:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
 
-      .fq-icone { width: 1.2em; height: 1.2em; flex: none; }
+      .fq-icone { width: 18px; height: 18px; flex: none; }
       .fq-botao-eliminar .fq-icone { width: 18px; height: 18px; }
 
-      .fq-dica { flex-basis: 100%; margin: 0; font-size: 12px; opacity: .78; }
+      /* ---------- Botão pequeno no canto (tablet em pé / janelas médias sem espaço lateral) ---------- */
+      .fq-fab-toggle {
+        position: fixed;
+        right: 16px;
+        bottom: 20px;
+        z-index: 951;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border-radius: 999px;
+        border: 1px solid var(--border, rgba(127, 127, 127, .35));
+        background: var(--bg-1, var(--cor-superficie, #ffffff));
+        color: var(--text-0, var(--cor-texto, #141e30));
+        box-shadow: 0 6px 20px rgba(0, 0, 0, .20);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      .fq-fab-toggle:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+      .fq-fab-toggle.fq-fab--ativo {
+        background: var(--fq-destaque, var(--accent, #14305f));
+        border-color: var(--fq-destaque, var(--accent, #14305f));
+        color: #fff;
+      }
+      .fq-fab-ponto {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #f59e0b;
+        border: 2px solid var(--bg-1, #ffffff);
+        display: none;
+      }
+      .fq-fab-toggle.fq-fab--ferramenta .fq-fab-ponto { display: block; }
 
-      /* ---------- Zoom na questão ---------- */
+      /* ---------- Computador & Tablet deitado (>= 960px e altura >= 600px): barra vertical estreita ao lado da questão ---------- */
+      @media (min-width: 960px) and (min-height: 600px) {
+        .fq-espaco-trabalho {
+          display: grid;
+          grid-template-columns: 52px minmax(0, 1fr);
+          gap: 10px;
+          align-items: start;
+        }
+
+        .fq-fab-toggle {
+          display: none !important;
+        }
+
+        .fq-barra-topo-flutuante {
+          display: none !important;
+        }
+
+        .fq-barra,
+        .fq-barra.fq-barra--flutuante-aberta {
+          display: flex !important;
+          position: sticky !important;
+          top: 76px !important;
+          right: auto !important;
+          bottom: auto !important;
+          z-index: 25 !important;
+          width: 52px !important;
+          max-height: calc(100vh - 96px) !important;
+          overflow-y: auto;
+          scrollbar-width: none;
+          padding: 6px 4px !important;
+          align-items: center !important;
+          gap: 5px !important;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, .06) !important;
+        }
+        .fq-barra::-webkit-scrollbar { display: none; }
+
+        .fq-barra .fq-grupo {
+          flex-direction: column;
+          align-items: center;
+          width: 100%;
+          gap: 5px;
+        }
+
+        .fq-barra .fq-rotulo {
+          display: none !important;
+        }
+
+        .fq-barra .fq-botao {
+          width: 40px;
+          height: 40px;
+          min-height: 40px;
+          padding: 0;
+          justify-content: center;
+          flex: 0 0 auto;
+        }
+
+        .fq-barra .fq-botao--zoom-pct {
+          width: 42px;
+          height: 28px;
+          min-height: 28px;
+          font-size: 11px;
+        }
+
+        .fq-barra .fq-cor {
+          width: 24px;
+          height: 24px;
+        }
+      }
+
+      /* ---------- Celular (em pé OU deitado): remove a barra inteira e garante imagem 100% sem rolagem lateral ---------- */
+      @media (max-width: 699px), (max-height: 599px) and (any-pointer: coarse) {
+        .fq-espaco-trabalho {
+          display: block !important;
+        }
+        .fq-barra,
+        .fq-fab-toggle {
+          display: none !important;
+        }
+        .fq-zoom-palco {
+          overflow: visible !important;
+        }
+        .fq-zoom-conteudo,
+        .fq-zoom-conteudo.fq-zoom-conteudo--ampliado {
+          width: 100% !important;
+          margin: 0 auto !important;
+        }
+        .fq-zoom-conteudo > img {
+          width: 100% !important;
+          max-width: 100% !important;
+          height: auto !important;
+        }
+      }
+
+      /* ---------- Zoom na questão (tablet e computador) ---------- */
       .fq-zoom-palco {
         position: relative;
         width: 100%;
@@ -297,16 +491,16 @@
       /* ---------- Camada de desenho sobre a imagem ---------- */
       .fq-tela {
         position: absolute;
-        pointer-events: none;            /* sem ferramenta: o clique passa para a imagem */
-        mix-blend-mode: multiply;        /* o marca-texto não esconde o texto */
+        pointer-events: none;
+        mix-blend-mode: multiply;
       }
       .fq-tela--ativa {
         pointer-events: auto;
         cursor: crosshair;
-        touch-action: none;              /* modo dedo: impede a página de rolar enquanto desenha */
+        touch-action: none;
       }
       .fq-tela--ativa.fq-modo-caneta {
-        touch-action: pan-x pan-y;       /* modo caneta: dedo/palma rola a página; só a caneta desenha */
+        touch-action: pan-x pan-y;
       }
 
       /* ---------- Modais (Atalhos de Teclado e Folha de Rascunho) ---------- */
@@ -358,7 +552,6 @@
         overflow-y: auto;
       }
 
-      /* Tabela de atalhos */
       .fq-atalhos-lista {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
@@ -398,7 +591,6 @@
         opacity: .8;
       }
 
-      /* Folha de rascunho */
       .fq-rascunho-barra {
         display: flex;
         flex-wrap: wrap;
@@ -406,6 +598,9 @@
         gap: 8px;
         padding: 10px 14px;
         border-bottom: 1px solid var(--border, rgba(127, 127, 127, .22));
+      }
+      .fq-rascunho-barra .fq-botao {
+        flex: 0 0 auto;
       }
       .fq-rascunho-palco {
         position: relative;
@@ -430,18 +625,12 @@
       .fq-rascunho-canvas.fq-modo-caneta {
         touch-action: pan-x pan-y;
       }
-
-      @media (max-width: 520px) {
-        .fq-barra { top: 58px; padding: 6px 8px; }
-        .fq-botao { padding: 6px 9px; }
-        .fq-separador { display: none; }
-      }
     `;
     document.head.appendChild(estilos);
   }
 
   // ==========================================================================
-  // Pop-up de Atalhos de Teclado (singleton compartilhado)
+  // Pop-up de Atalhos de Teclado
   // ==========================================================================
 
   let overlayAtalhos = null;
@@ -461,7 +650,7 @@
       <div class="fq-dialogo">
         <div class="fq-dialogo-topo">
           <h3>Atalhos de teclado e caneta</h3>
-          <button type="button" class="fq-botao" data-fq-fechar-atalhos>Fechar (Esc)</button>
+          <button type="button" class="fq-botao fq-botao--compacto" data-fq-fechar-atalhos>Fechar (Esc)</button>
         </div>
         <div class="fq-dialogo-corpo">
           <ul class="fq-atalhos-lista">
@@ -473,6 +662,8 @@
             <li><span>Ativar / desativar Caneta</span><span class="fq-kbd"><kbd>P</kbd></span></li>
             <li><span>Ativar / desativar Borracha</span><span class="fq-kbd"><kbd>G</kbd></span></li>
             <li><span>Desfazer último traço</span><span class="fq-kbd"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span></li>
+            <li><span>Abrir / fechar Folha de rascunho</span><span class="fq-kbd"><kbd>R</kbd></span></li>
+            <li><span>Zoom da questão (aumentar / diminuir / 100%)</span><span class="fq-kbd"><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></span></li>
             <li><span>Abrir / fechar este guia</span><span class="fq-kbd"><kbd>?</kbd></span></li>
             <li><span>Fechar janelas ou sair da ferramenta</span><span class="fq-kbd"><kbd>Esc</kbd></span></li>
           </ul>
@@ -513,7 +704,7 @@
   }
 
   // ==========================================================================
-  // Utilitários de geometria da borracha (compartilhados entre questão e rascunho)
+  // Utilitários de geometria da borracha
   // ==========================================================================
 
   function distanciaPontoSegmento(px, py, ax, ay, bx, by) {
@@ -543,14 +734,14 @@
   }
 
   // ==========================================================================
-  // Folha de Rascunho para Cálculos (salva por questão)
+  // Folha de Rascunho para Cálculos
   // ==========================================================================
 
   function criarModalRascunho(idQuestao, aoDetectarCaneta) {
     const chave = montarChave('rascunho', idQuestao);
     let tracos = lerArmazenamento(chave, []);
     const historico = [];
-    let ferramentaRascunho = 'caneta'; // 'caneta' | 'borracha'
+    let ferramentaRascunho = 'caneta';
     let ponteiroAtivoId = null;
     let tracoEmAndamento = null;
     let apagouNesteGesto = false;
@@ -572,7 +763,7 @@
     titulo.textContent = 'Folha de rascunho (cálculos)';
     const btnFechar = document.createElement('button');
     btnFechar.type = 'button';
-    btnFechar.className = 'fq-botao';
+    btnFechar.className = 'fq-botao fq-botao--compacto';
     btnFechar.textContent = 'Fechar (Esc)';
     btnFechar.addEventListener('click', fechar);
     topo.appendChild(titulo);
@@ -888,7 +1079,6 @@
       estaAberto: estaAberto,
       desfazer: desfazer,
       sincronizarModoCaneta: sincronizarModoCaneta,
-      temTracos: function () { return tracos.length > 0; },
       destruir: destruir
     };
   }
@@ -964,27 +1154,36 @@
   }
 
   // ==========================================================================
-  // Parte 2 — Desenhar sobre a imagem da questão + Zoom + Barra Fixa
+  // Parte 2 — Barra lateral vertical (PC & tablet deitado) / Botão de canto (tablet em pé)
+  //           Em celular (em pé ou deitado): oculta toda a barra e mantém imagem 100% limpa.
   // ==========================================================================
 
-  function montarDesenhoSobreImagem(idQuestao, idBaseRascunho, imagem, elementoAntesDaBarra) {
+  function montarDesenhoSobreImagem(idQuestao, idBaseRascunho, imagem) {
     const chave = montarChave('desenho', idQuestao);
-    const containerOriginal = imagem.parentElement;
+    const figura = imagem.parentElement;       // <figure class="figura-questao">
+    const secaoPai = figura.parentElement;     // <section id="bloco-recorte-completo">
 
-    // Envolve a imagem em palco de zoom para que as marcações acompanhem o zoom com nitidez
+    // Envolve a <figure> em .fq-espaco-trabalho para posicionar a barra vertical ao lado sem cobrir o texto
+    const espacoTrabalho = document.createElement('div');
+    espacoTrabalho.className = 'fq-espaco-trabalho';
+    secaoPai.insertBefore(espacoTrabalho, figura);
+    espacoTrabalho.appendChild(figura);
+
+    // Envolve a <img> dentro da <figure> para o zoom acompanhar o canvas
     const zoomPalco = document.createElement('div');
     zoomPalco.className = 'fq-zoom-palco';
     const zoomConteudo = document.createElement('div');
     zoomConteudo.className = 'fq-zoom-conteudo';
 
-    containerOriginal.insertBefore(zoomPalco, imagem);
+    figura.insertBefore(zoomPalco, imagem);
     zoomConteudo.appendChild(imagem);
     zoomPalco.appendChild(zoomConteudo);
 
     // ----- Estado do desenho -----
     let tracos = lerArmazenamento(chave, []);
     const historico = [];
-    let ferramentaAtiva = preferencias.ferramentaAtiva; // mantém a ferramenta escolhida entre questões
+    let ferramentaAtiva = preferencias.ferramentaAtiva;
+    let painelFlutuanteAberto = false;
     let ponteiroAtivoId = null;
     let tracoEmAndamento = null;
     let pontoInicial = null;
@@ -1000,7 +1199,7 @@
     zoomConteudo.appendChild(tela);
     const contexto = tela.getContext('2d');
 
-    // ----- Folha de rascunho para cálculos -----
+    // ----- Folha de rascunho -----
     const rascunho = criarModalRascunho(idBaseRascunho, function () {
       atualizarInterface();
     });
@@ -1021,7 +1220,8 @@
     }
 
     function aplicarZoom() {
-      const z = preferencias.zoom;
+      const emCelular = ehCelular();
+      const z = emCelular ? 1 : preferencias.zoom;
       const ampliado = z > 1.001;
       zoomConteudo.classList.toggle('fq-zoom-conteudo--ampliado', ampliado);
       zoomConteudo.style.width = ampliado ? Math.round(z * 100) + '%' : '100%';
@@ -1030,6 +1230,7 @@
     }
 
     function ajustarZoom(delta) {
+      if (ehCelular()) return;
       const indiceAtual = NIVEIS_ZOOM.indexOf(preferencias.zoom);
       const base = indiceAtual === -1 ? 0 : indiceAtual;
       const proximo = Math.max(0, Math.min(NIVEIS_ZOOM.length - 1, base + delta));
@@ -1076,13 +1277,13 @@
       gravarArmazenamento(chave, tracos);
     }
 
-    // ----- Histórico (desfazer) -----
     function guardarParaDesfazer(instantaneo) {
       historico.push(instantaneo !== undefined ? instantaneo : JSON.stringify(tracos));
       if (historico.length > LIMITE_HISTORICO) historico.shift();
     }
 
     function desfazer() {
+      if (ehCelular()) return;
       if (rascunho.estaAberto()) {
         rascunho.desfazer();
         return;
@@ -1114,7 +1315,7 @@
       return tracos.length !== quantidadeAntes;
     }
 
-    // ----- Eventos de ponteiro (rejeição de palma, ponteiro único e cancelamento seguro) -----
+    // ----- Eventos de ponteiro (rejeição de palma, ponteiro único e pointercancel seguro) -----
     function lerPosicao(evento) {
       const caixa = tela.getBoundingClientRect();
       const x = (evento.clientX - caixa.left) / caixa.width;
@@ -1123,10 +1324,8 @@
     }
 
     function aoComecarGesto(evento) {
-      if (!ferramentaAtiva) return;
+      if (ehCelular() || !ferramentaAtiva) return;
 
-      // Ao detectar uma caneta stylus pela primeira vez, ativa o modo "Só caneta":
-      // a partir daí, palma e dedo rolam a página sem riscar a questão.
       if (evento.pointerType === 'pen' && !preferencias.modoApenasCaneta) {
         preferencias.modoApenasCaneta = true;
         atualizarInterface();
@@ -1134,14 +1333,13 @@
       }
 
       if (evento.pointerType === 'touch' && preferencias.modoApenasCaneta) {
-        return; // deixa o navegador rolar a página normalmente com o dedo
+        return;
       }
 
       if (evento.pointerType === 'mouse' && evento.button !== 0) {
         return;
       }
 
-      // Ignora segundo toque enquanto já existe um traço ativo
       if (ponteiroAtivoId !== null) {
         return;
       }
@@ -1151,8 +1349,8 @@
       try { tela.setPointerCapture(evento.pointerId); } catch (e) {}
 
       const posicao = lerPosicao(evento);
-
       const usarBorracha = ferramentaAtiva === 'borracha' || (evento.pointerType === 'pen' && evento.button === 5);
+
       if (usarBorracha) {
         apagouNesteGesto = false;
         instantaneoAntesDeApagar = JSON.stringify(tracos);
@@ -1173,8 +1371,7 @@
     }
 
     function aoMoverGesto(evento) {
-      if (!ferramentaAtiva) return;
-      if (evento.pointerId !== ponteiroAtivoId) return;
+      if (!ferramentaAtiva || evento.pointerId !== ponteiroAtivoId) return;
 
       const eventos = typeof evento.getCoalescedEvents === 'function'
         ? evento.getCoalescedEvents()
@@ -1236,8 +1433,6 @@
       try { tela.releasePointerCapture(evento.pointerId); } catch (e) {}
       ponteiroAtivoId = null;
 
-      // Toque cancelado (ex.: palma rejeitada pelo sistema ou gesto de rolagem):
-      // descarta completamente o traço ou restaura o estado anterior à borracha.
       if (instantaneoAntesDeApagar !== null) {
         tracos = JSON.parse(instantaneoAntesDeApagar);
         instantaneoAntesDeApagar = null;
@@ -1254,17 +1449,35 @@
     tela.addEventListener('pointerup', aoTerminarGesto);
     tela.addEventListener('pointercancel', aoCancelarGesto);
 
-    // ----- Barra de ferramentas -----
+    // ----- Barra de ferramentas (vertical estreita ao lado ou flutuante no canto) -----
     const barra = document.createElement('div');
     barra.className = 'fq-barra';
     barra.setAttribute('role', 'toolbar');
     barra.setAttribute('aria-label', 'Ferramentas para marcar a questão');
 
-    function criarBotao(icone, rotulo, aoClicar, classeExtra) {
+    const topoFlutuante = document.createElement('div');
+    topoFlutuante.className = 'fq-barra-topo-flutuante';
+    const tituloFlutuante = document.createElement('span');
+    tituloFlutuante.textContent = 'Ferramentas';
+    const btnFecharFlutuante = document.createElement('button');
+    btnFecharFlutuante.type = 'button';
+    btnFecharFlutuante.className = 'fq-botao fq-botao--compacto';
+    btnFecharFlutuante.setAttribute('aria-label', 'Fechar ferramentas');
+    btnFecharFlutuante.title = 'Fechar';
+    btnFecharFlutuante.appendChild(criarIcone('fechar'));
+    btnFecharFlutuante.addEventListener('click', function () {
+      fecharPainelFlutuante();
+    });
+    topoFlutuante.appendChild(tituloFlutuante);
+    topoFlutuante.appendChild(btnFecharFlutuante);
+
+    function criarBotao(icone, rotulo, titulo, aoClicar, classeExtra) {
       const botao = document.createElement('button');
       botao.type = 'button';
       botao.className = classeExtra ? 'fq-botao ' + classeExtra : 'fq-botao';
       definirConteudoDoBotao(botao, icone, rotulo);
+      botao.title = titulo || rotulo || '';
+      botao.setAttribute('aria-label', titulo || rotulo || '');
       botao.addEventListener('click', aoClicar);
       return botao;
     }
@@ -1274,35 +1487,44 @@
     const botoesDeFerramenta = {};
 
     Object.keys(FERRAMENTAS).forEach(function (nome) {
-      const configuracao = FERRAMENTAS[nome];
-      const botao = criarBotao(configuracao.icone, configuracao.rotulo, function () {
-        selecionarFerramenta(ferramentaAtiva === nome ? null : nome);
-      });
+      const cfg = FERRAMENTAS[nome];
+      const botao = criarBotao(
+        cfg.icone,
+        cfg.rotulo,
+        cfg.rotulo + ' (' + cfg.atalho + ')',
+        function () {
+          selecionarFerramenta(ferramentaAtiva === nome ? null : nome);
+        }
+      );
       botao.setAttribute('aria-pressed', 'false');
       botoesDeFerramenta[nome] = botao;
       grupoFerramentas.appendChild(botao);
     });
 
     const grupoCores = document.createElement('div');
-    grupoCores.className = 'fq-grupo';
+    grupoCores.className = 'fq-grupo fq-grupo--cores';
 
-    const botaoLinhaReta = criarBotao('linhaReta', 'Linha reta', function () {
+    const botaoLinhaReta = criarBotao('linhaReta', 'Linha reta', 'Linha reta', function () {
       preferencias.linhaReta = !preferencias.linhaReta;
       atualizarInterface();
     });
 
-    const botaoSoCaneta = criarBotao('stylus', 'Só caneta', function () {
-      preferencias.modoApenasCaneta = !preferencias.modoApenasCaneta;
-      atualizarInterface();
-      rascunho.sincronizarModoCaneta();
-    });
-    botaoSoCaneta.title = 'Quando ativo, apenas a caneta stylus desenha e o dedo rola a página';
+    const botaoSoCaneta = criarBotao(
+      'stylus',
+      'Só caneta',
+      'Modo Só caneta: apenas a caneta desenha e o dedo rola a página',
+      function () {
+        preferencias.modoApenasCaneta = !preferencias.modoApenasCaneta;
+        atualizarInterface();
+        rascunho.sincronizarModoCaneta();
+      }
+    );
 
     const grupoAcoes = document.createElement('div');
     grupoAcoes.className = 'fq-grupo';
-    const botaoDesfazer = criarBotao('desfazer', 'Desfazer', desfazer);
+    const botaoDesfazer = criarBotao('desfazer', 'Desfazer', 'Desfazer (Ctrl+Z)', desfazer);
 
-    const botaoLimpar = criarBotao('limpar', 'Limpar tudo', function () {
+    const botaoLimpar = criarBotao('limpar', 'Limpar tudo', 'Limpar marcações', function () {
       if (!aguardandoConfirmacaoDeLimpar) {
         aguardandoConfirmacaoDeLimpar = true;
         atualizarBotoesDeAcao();
@@ -1322,66 +1544,96 @@
     grupoAcoes.appendChild(botaoDesfazer);
     grupoAcoes.appendChild(botaoLimpar);
 
-    // Zoom na questão
+    // Zoom
     const grupoZoom = document.createElement('div');
     grupoZoom.className = 'fq-grupo';
-    const botaoZoomMenos = criarBotao('zoomMenos', '', function () { ajustarZoom(-1); }, 'fq-botao--icone');
-    botaoZoomMenos.setAttribute('aria-label', 'Diminuir zoom da questão');
-    botaoZoomMenos.title = 'Diminuir zoom';
-    const botaoZoomPct = criarBotao(null, '100%', redefinirZoom, 'fq-botao--zoom-pct');
-    botaoZoomPct.setAttribute('aria-label', 'Redefinir zoom para 100%');
-    botaoZoomPct.title = 'Toque para voltar a 100%';
-    const botaoZoomMais = criarBotao('zoomMais', '', function () { ajustarZoom(1); }, 'fq-botao--icone');
-    botaoZoomMais.setAttribute('aria-label', 'Aumentar zoom da questão');
-    botaoZoomMais.title = 'Aumentar zoom';
-    grupoZoom.appendChild(botaoZoomMenos);
-    grupoZoom.appendChild(botaoZoomPct);
+    const botaoZoomMais = criarBotao('zoomMais', 'Ampliar', 'Aumentar zoom (+)', function () { ajustarZoom(1); });
+    const botaoZoomPct = criarBotao(null, '100%', 'Redefinir zoom para 100% (0)', redefinirZoom, 'fq-botao--zoom-pct');
+    const botaoZoomMenos = criarBotao('zoomMenos', 'Reduzir', 'Diminuir zoom (-)', function () { ajustarZoom(-1); });
     grupoZoom.appendChild(botaoZoomMais);
+    grupoZoom.appendChild(botaoZoomPct);
+    grupoZoom.appendChild(botaoZoomMenos);
 
-    // Folha de rascunho + Botão "?" de atalhos de teclado
+    // Rascunho + Atalhos "?"
     const grupoExtras = document.createElement('div');
     grupoExtras.className = 'fq-grupo';
-
-    const botaoRascunho = criarBotao('rascunho', 'Rascunho', function () {
+    const botaoRascunho = criarBotao('rascunho', 'Rascunho', 'Folha de rascunho para cálculos (R)', function () {
+      fecharPainelFlutuante();
       rascunho.alternar();
     });
-    botaoRascunho.title = 'Abrir folha em branco para cálculos';
-
-    const botaoAjuda = criarBotao('ajuda', '?', function () {
+    const botaoAjuda = criarBotao('ajuda', 'Atalhos (?)', 'Atalhos de teclado (?)', function () {
+      fecharPainelFlutuante();
       alternarModalAtalhos();
-    }, 'fq-botao--icone');
-    botaoAjuda.setAttribute('aria-label', 'Atalhos de teclado');
-    botaoAjuda.title = 'Atalhos de teclado (?)';
-
+    });
     grupoExtras.appendChild(botaoRascunho);
     grupoExtras.appendChild(botaoAjuda);
 
-    const dica = document.createElement('p');
-    dica.className = 'fq-dica';
-    dica.setAttribute('aria-live', 'polite');
+    function criarSeparador() {
+      const s = document.createElement('span');
+      s.className = 'fq-separador';
+      s.setAttribute('aria-hidden', 'true');
+      return s;
+    }
 
-    const sep1 = document.createElement('span');
-    sep1.className = 'fq-separador';
-    sep1.setAttribute('aria-hidden', 'true');
-    const sep2 = document.createElement('span');
-    sep2.className = 'fq-separador';
-    sep2.setAttribute('aria-hidden', 'true');
-
+    barra.appendChild(topoFlutuante);
     barra.appendChild(grupoFerramentas);
     barra.appendChild(grupoCores);
     barra.appendChild(botaoLinhaReta);
     barra.appendChild(botaoSoCaneta);
+    barra.appendChild(criarSeparador());
     barra.appendChild(grupoAcoes);
-    barra.appendChild(sep1);
+    barra.appendChild(criarSeparador());
     barra.appendChild(grupoZoom);
-    barra.appendChild(sep2);
+    barra.appendChild(criarSeparador());
     barra.appendChild(grupoExtras);
-    barra.appendChild(dica);
 
-    const referencia = elementoAntesDaBarra || containerOriginal;
-    referencia.parentNode.insertBefore(barra, referencia);
+    // Coloca a barra como 1ª coluna de .fq-espaco-trabalho (ao lado da <figure>)
+    espacoTrabalho.insertBefore(barra, figura);
+
+    // Botão pequeno no canto inferior direito (usado em tablet em pé / sem espaço lateral)
+    const fabToggle = document.createElement('button');
+    fabToggle.type = 'button';
+    fabToggle.className = 'fq-fab-toggle';
+    fabToggle.setAttribute('aria-label', 'Abrir ferramentas de marcação');
+    fabToggle.setAttribute('aria-expanded', 'false');
+    fabToggle.title = 'Ferramentas de marcação';
+    fabToggle.appendChild(criarIcone('ferramentas'));
+    const fabPonto = document.createElement('span');
+    fabPonto.className = 'fq-fab-ponto';
+    fabPonto.setAttribute('aria-hidden', 'true');
+    fabToggle.appendChild(fabPonto);
+
+    fabToggle.addEventListener('click', function () {
+      painelFlutuanteAberto = !painelFlutuanteAberto;
+      atualizarEstadoFlutuante();
+    });
+    document.body.appendChild(fabToggle);
+
+    function fecharPainelFlutuante() {
+      if (!painelFlutuanteAberto) return false;
+      painelFlutuanteAberto = false;
+      atualizarEstadoFlutuante();
+      return true;
+    }
+
+    function atualizarEstadoFlutuante() {
+      const mostrar = painelFlutuanteAberto && !ehCelular() && !temEspacoLateral();
+      barra.classList.toggle('fq-barra--flutuante-aberta', mostrar);
+      fabToggle.setAttribute('aria-expanded', String(mostrar));
+      fabToggle.classList.toggle('fq-fab--ativo', mostrar);
+      fabToggle.classList.toggle('fq-fab--ferramenta', ferramentaAtiva !== null);
+    }
+
+    function aoClicarForaFlutuante(ev) {
+      if (!painelFlutuanteAberto) return;
+      if (!barra.contains(ev.target) && !fabToggle.contains(ev.target)) {
+        fecharPainelFlutuante();
+      }
+    }
+    document.addEventListener('pointerdown', aoClicarForaFlutuante);
 
     function selecionarFerramenta(nome) {
+      if (ehCelular()) return;
       ferramentaAtiva = nome;
       preferencias.ferramentaAtiva = nome;
       ponteiroAtivoId = null;
@@ -1392,7 +1644,8 @@
     }
 
     function atualizarBotoesZoom() {
-      const z = preferencias.zoom;
+      const z = ehCelular() ? 1 : preferencias.zoom;
+      // Mantém o percentual visível inclusive na barra vertical estreita
       botaoZoomPct.textContent = Math.round(z * 100) + '%';
       botaoZoomMenos.disabled = z <= NIVEIS_ZOOM[0];
       botaoZoomMais.disabled = z >= NIVEIS_ZOOM[NIVEIS_ZOOM.length - 1];
@@ -1405,9 +1658,10 @@
       botaoLimpar.classList.toggle('fq-botao--perigo', aguardandoConfirmacaoDeLimpar);
       definirConteudoDoBotao(
         botaoLimpar,
-        'limpar',
-        aguardandoConfirmacaoDeLimpar ? 'Clique para confirmar' : 'Limpar tudo'
+        aguardandoConfirmacaoDeLimpar ? 'confirmar' : 'limpar',
+        aguardandoConfirmacaoDeLimpar ? 'Confirmar limpar' : 'Limpar tudo'
       );
+      botaoLimpar.title = aguardandoConfirmacaoDeLimpar ? 'Clique novamente para limpar tudo' : 'Limpar marcações';
     }
 
     function atualizarCores() {
@@ -1422,7 +1676,7 @@
         botao.type = 'button';
         botao.className = 'fq-cor';
         botao.style.background = cor.valor;
-        botao.title = cor.nome;
+        botao.title = 'Cor ' + cor.nome;
         botao.setAttribute('aria-label', 'Cor ' + cor.nome);
         botao.setAttribute('aria-pressed', String(preferencias[chavePreferencia] === cor.valor));
         botao.addEventListener('click', function () {
@@ -1434,11 +1688,12 @@
     }
 
     function atualizarInterface() {
+      const emCelular = ehCelular();
       Object.keys(botoesDeFerramenta).forEach(function (nome) {
-        botoesDeFerramenta[nome].setAttribute('aria-pressed', String(ferramentaAtiva === nome));
+        botoesDeFerramenta[nome].setAttribute('aria-pressed', String(!emCelular && ferramentaAtiva === nome));
       });
 
-      const desenhando = ferramentaAtiva !== null;
+      const desenhando = !emCelular && ferramentaAtiva !== null;
       const usaCores = desenhando && ferramentaAtiva !== 'borracha';
 
       tela.classList.toggle('fq-tela--ativa', desenhando);
@@ -1448,34 +1703,35 @@
       botaoLinhaReta.setAttribute('aria-pressed', String(preferencias.linhaReta));
       grupoCores.style.display = usaCores ? '' : 'none';
 
-      // Exibe o botão "Só caneta" quando alguma ferramenta está ativa ou quando já foi detectada caneta
       botaoSoCaneta.style.display = (desenhando || preferencias.modoApenasCaneta) ? '' : 'none';
       botaoSoCaneta.setAttribute('aria-pressed', String(preferencias.modoApenasCaneta));
-
-      if (desenhando) {
-        dica.textContent = FERRAMENTAS[ferramentaAtiva].dica +
-          (preferencias.modoApenasCaneta ? ' (Modo Só caneta: dedo rola a página.)' : '');
-      } else {
-        dica.textContent = DICA_SEM_FERRAMENTA;
-      }
 
       atualizarCores();
       atualizarBotoesDeAcao();
       atualizarBotoesZoom();
+      atualizarEstadoFlutuante();
     }
 
-    // ----- Acompanhar o tamanho da imagem (carregamento, rotação do tablet, zoom) -----
+    function aoMudarViewport() {
+      if (ehCelular() || temEspacoLateral()) {
+        painelFlutuanteAberto = false;
+      }
+      atualizarInterface();
+      aplicarZoom();
+    }
+
+    window.addEventListener('resize', aoMudarViewport);
+
     let observador = null;
     if (typeof ResizeObserver !== 'undefined') {
       observador = new ResizeObserver(ajustarTelaAoTamanhoDaImagem);
       observador.observe(imagem);
-    } else {
-      window.addEventListener('resize', ajustarTelaAoTamanhoDaImagem);
     }
     imagem.addEventListener('load', ajustarTelaAoTamanhoDaImagem);
 
     controladorAtual = {
       alternarFerramenta: function (nome) {
+        if (ehCelular()) return false;
         if (nome === null) {
           if (ferramentaAtiva !== null) {
             selecionarFerramenta(null);
@@ -1489,10 +1745,16 @@
       },
       desfazer: desfazer,
       ajustarZoom: ajustarZoom,
-      alternarRascunho: function () { rascunho.alternar(); },
+      redefinirZoom: redefinirZoom,
+      alternarRascunho: function () {
+        if (ehCelular()) return;
+        fecharPainelFlutuante();
+        rascunho.alternar();
+      },
       fecharSobreposicoes: function () {
         if (fecharModalAtalhos()) return true;
         if (rascunho.fechar()) return true;
+        if (fecharPainelFlutuante()) return true;
         return false;
       }
     };
@@ -1502,16 +1764,21 @@
 
     limpezasPendentes.push(function () {
       clearTimeout(temporizadorConfirmacao);
+      window.removeEventListener('resize', aoMudarViewport);
+      document.removeEventListener('pointerdown', aoClicarForaFlutuante);
       if (observador) observador.disconnect();
-      window.removeEventListener('resize', ajustarTelaAoTamanhoDaImagem);
       imagem.removeEventListener('load', ajustarTelaAoTamanhoDaImagem);
       rascunho.destruir();
+      fabToggle.remove();
       tela.remove();
       barra.remove();
-      // Devolve a imagem diretamente para o container original antes de remover o palco de zoom
       if (zoomPalco.parentNode) {
         zoomPalco.parentNode.insertBefore(imagem, zoomPalco);
         zoomPalco.remove();
+      }
+      if (espacoTrabalho.parentNode) {
+        espacoTrabalho.parentNode.insertBefore(figura, espacoTrabalho);
+        espacoTrabalho.remove();
       }
       controladorAtual = null;
     });
@@ -1544,8 +1811,7 @@
       montarDesenhoSobreImagem(
         opcoes.idImagem || opcoes.idQuestao,
         opcoes.idQuestao,
-        opcoes.elementoImagem,
-        opcoes.elementoAntesDaBarra
+        opcoes.elementoImagem
       );
     }
   }
@@ -1561,6 +1827,9 @@
     },
     ajustarZoom: function (delta) {
       if (controladorAtual) controladorAtual.ajustarZoom(delta);
+    },
+    redefinirZoom: function () {
+      if (controladorAtual) controladorAtual.redefinirZoom();
     },
     alternarRascunho: function () {
       if (controladorAtual) controladorAtual.alternarRascunho();

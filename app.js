@@ -6637,8 +6637,8 @@
         return;
       }
 
-      // Atalho "?" funciona para abrir/fechar o guia de atalhos mesmo com ele aberto
-      if (ev.key === "?" && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      // Atalho "?" funciona tanto com Shift+/ quanto com AltGr+W (teclados ABNT2)
+      if (ev.key === "?" && !ev.metaKey) {
         if (!el.secaoEstudo.classList.contains("oculto") && !el.cartaoQuestao.classList.contains("oculto")) {
           ev.preventDefault();
           if (window.FerramentasQuestao) window.FerramentasQuestao.alternarAjudaAtalhos();
@@ -6687,12 +6687,43 @@
         return;
       }
 
-      // H = Marca-texto, P = Caneta, G = Borracha
+      // H = Marca-texto, P = Caneta, G = Borracha, R = Rascunho
       if (!ev.shiftKey && (tecla === "h" || tecla === "p" || tecla === "g")) {
         if (window.FerramentasQuestao) {
           ev.preventDefault();
           const mapa = { h: "marcaTexto", p: "caneta", g: "borracha" };
           window.FerramentasQuestao.alternarFerramenta(mapa[tecla]);
+        }
+        return;
+      }
+
+      if (!ev.shiftKey && tecla === "r") {
+        if (window.FerramentasQuestao) {
+          ev.preventDefault();
+          window.FerramentasQuestao.alternarRascunho();
+        }
+        return;
+      }
+
+      // Zoom na questão: +, =, -, 0
+      if (ev.key === "+" || ev.key === "=") {
+        if (window.FerramentasQuestao) {
+          ev.preventDefault();
+          window.FerramentasQuestao.ajustarZoom(1);
+        }
+        return;
+      }
+      if (ev.key === "-") {
+        if (window.FerramentasQuestao) {
+          ev.preventDefault();
+          window.FerramentasQuestao.ajustarZoom(-1);
+        }
+        return;
+      }
+      if (!ev.shiftKey && ev.key === "0") {
+        if (window.FerramentasQuestao) {
+          ev.preventDefault();
+          window.FerramentasQuestao.redefinirZoom();
         }
         return;
       }
