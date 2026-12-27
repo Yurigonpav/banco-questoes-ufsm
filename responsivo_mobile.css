@@ -1141,10 +1141,6 @@ canvas {
     grid-template-columns: 1fr;
   }
 
-  .confianca-resumo-grid {
-    grid-template-columns: 1fr;
-  }
-
   .ciclo-prova-item {
     flex-direction: column;
     align-items: stretch;
@@ -1156,10 +1152,5 @@ canvas {
 
   .ciclo-prova-acoes button {
     flex: 1 1 auto;
-  }
-
-  .bloco-confianca-simulado {
-    flex-direction: column;
-    align-items: flex-start;
   }
 }

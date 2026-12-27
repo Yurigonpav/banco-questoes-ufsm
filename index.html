@@ -225,9 +225,6 @@
             <p class="texto-suave" id="resultado-subtitulo"></p>
           </div>
           <div class="resultado-acoes">
-            <button type="button" class="botao-secundario" id="btn-imprimir-resultado">
-              Imprimir / PDF
-            </button>
             <button type="button" class="botao-secundario" id="btn-voltar-estudo">
               Voltar ao modo estudo
             </button>
@@ -262,9 +259,7 @@
 
         <div id="res-analise-aprovacao-container" class="resultado-secao"></div>
 
-        <div id="res-tempo-confianca-container" class="resultado-secao"></div>
-
-        <div id="res-erros-motivos-container" class="resultado-secao"></div>
+        <div id="res-tempo-container" class="resultado-secao"></div>
 
         <div id="res-diagnostico-conteudos-container" class="resultado-secao"></div>
 
@@ -497,16 +492,6 @@
               <span class="cartao-resposta-instrucao">Preencha a bolinha correspondente (A–E)</span>
             </div>
             <div id="lista-alternativas" class="lista-alternativas"></div>
-            <!-- Nível de confiança durante o simulado (Certeza / Dúvida / Chute) -->
-            <div id="bloco-confianca-simulado" class="bloco-confianca-simulado oculto" aria-label="Nível de confiança na resposta">
-              <span class="confianca-rotulo">Nível de confiança:</span>
-              <div class="confianca-opcoes" role="group" aria-label="Marcar certeza, dúvida ou chute">
-                <button type="button" class="btn-confianca" data-confianca="certeza">Certeza</button>
-                <button type="button" class="btn-confianca" data-confianca="duvida">Dúvida</button>
-                <button type="button" class="btn-confianca" data-confianca="chute">Chute</button>
-              </div>
-              <span class="texto-suave texto-pequeno confianca-dica">Dúvidas e chutes vão automaticamente para revisão.</span>
-            </div>
           </section>
 
           <!-- Ações e feedback -->

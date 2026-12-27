@@ -27,12 +27,6 @@
   const INTERVALOS_REVISAO = [1, 7, 30];
   const LETRAS_ALTERNATIVAS = ["a", "b", "c", "d", "e"];
   const META_PADRAO_PROVA = 30;
-  const MOTIVOS_ERRO = [
-    { id: "conteudo", rotulo: "Conteúdo" },
-    { id: "interpretacao", rotulo: "Interpretação" },
-    { id: "atencao", rotulo: "Atenção" },
-    { id: "tempo", rotulo: "Tempo" },
-  ];
 
   // Estado global da aplicação
   const estado = {
@@ -95,7 +89,6 @@
       idCiclo: null,
       questoes: [],
       respostas: {}, // { [id]: "a".."e" }
-      confianca: {}, // { [id]: "certeza" | "duvida" | "chute" }
       tempoPorQuestao: {}, // { [id]: segundos }
       limiteSegundos: 0,
       segundos: 0,
@@ -172,10 +165,8 @@
     resPorMateria: document.getElementById("res-por-materia"),
     resGabaritoLista: document.getElementById("res-gabarito-lista"),
     resAnaliseAprovacaoContainer: document.getElementById("res-analise-aprovacao-container"),
-    resTempoConfiancaContainer: document.getElementById("res-tempo-confianca-container"),
-    resErrosMotivosContainer: document.getElementById("res-erros-motivos-container"),
+    resTempoContainer: document.getElementById("res-tempo-container"),
     resDiagnosticoConteudosContainer: document.getElementById("res-diagnostico-conteudos-container"),
-    btnImprimirResultado: document.getElementById("btn-imprimir-resultado"),
     btnVoltarEstudo: document.getElementById("btn-voltar-estudo"),
     btnAbrirCadernoPosSimulado: document.getElementById("btn-abrir-caderno-pos-simulado"),
 
@@ -245,7 +236,6 @@
 
     tituloAlternativas: document.getElementById("titulo-alternativas"),
     listaAlternativas: document.getElementById("lista-alternativas"),
-    blocoConfiancaSimulado: document.getElementById("bloco-confianca-simulado"),
     btnResponder: document.getElementById("btn-responder"),
     btnRefazer: document.getElementById("btn-refazer"),
     feedbackResposta: document.getElementById("feedback-resposta"),
@@ -1538,7 +1528,6 @@
     renderizarTextoBase(questao);
     atualizarExibicaoEnunciado(questao);
     renderizarAlternativas(questao, registroSalvo);
-    atualizarBlocoConfianca(questao);
     atualizarBotoesResposta(questao, registroSalvo);
 
     const ehUltimaQuestao = estado.indiceAtual >= lista.length - 1;
@@ -1936,19 +1925,6 @@
      MÓDULO: SIMULADO CRONOMETRADO
      ------------------------------------------------------------------------ */
 
-  function atualizarBlocoConfianca(questao) {
-    if (!el.blocoConfiancaSimulado) return;
-    const exibir = estado.simulado.ativo && questao && !ehAnulada(questao);
-    el.blocoConfiancaSimulado.classList.toggle("oculto", !exibir);
-    if (!exibir) return;
-    const atual = estado.simulado.confianca[questao.id] || "";
-    el.blocoConfiancaSimulado.querySelectorAll(".btn-confianca").forEach((btn) => {
-      const ativo = btn.dataset.confianca === atual;
-      btn.classList.toggle("ativa", ativo);
-      btn.setAttribute("aria-pressed", String(ativo));
-    });
-  }
-
   function encerrarTimerSimulado() {
     if (estado.simulado.timerId) {
       clearInterval(estado.simulado.timerId);
@@ -2096,9 +2072,7 @@
     let limiteSegundos = 0;
     let concluidas = 0;
     const respostas = {};
-    const confianca = {};
     const tempoPorQuestao = {};
-    const motivosErro = {};
     const porMateriaMap = new Map();
     const porAssuntoMap = new Map();
     const porProva = [];
@@ -2117,9 +2091,7 @@
       limiteSegundos += Number(reg.limiteSegundos) || (prInfo ? prInfo.limiteSegundos : 3 * 3600);
 
       Object.assign(respostas, reg.respostas || {});
-      Object.assign(confianca, reg.confianca || {});
       Object.assign(tempoPorQuestao, reg.tempoPorQuestao || {});
-      Object.assign(motivosErro, reg.motivosErro || {});
 
       porProva.push({
         prova: p,
@@ -2178,9 +2150,7 @@
       pct: item.total > 0 ? Math.round((item.acertos / item.total) * 100) : 0,
     }));
     ciclo.respostas = respostas;
-    ciclo.confianca = confianca;
     ciclo.tempoPorQuestao = tempoPorQuestao;
-    ciclo.motivosErro = motivosErro;
 
     if (completo && window.UFSMCore) {
       const temRed = ciclo.redacaoStatus === "informada" && typeof ciclo.notaRedacao === "number" && !isNaN(ciclo.notaRedacao);
@@ -2297,9 +2267,7 @@
       porMateria: registroProva.porMateria || {},
       porAssunto: registroProva.porAssunto || [],
       respostas: registroProva.respostas || {},
-      confianca: registroProva.confianca || {},
       tempoPorQuestao: registroProva.tempoPorQuestao || {},
-      motivosErro: registroProva.motivosErro || {},
       incluidaDeAvulsa: !registroProva.idCiclo || registroProva.idCiclo !== idCiclo,
     };
     const estavaCompleto = ciclo.status === "concluido";
@@ -2381,7 +2349,6 @@
       idCiclo: idCiclo || null,
       questoes,
       respostas: {},
-      confianca: {},
       tempoPorQuestao: {},
       limiteSegundos,
       segundos: 0,
@@ -2838,14 +2805,6 @@
           const titulo = ehCiclo
             ? `Ciclo UFSM ${item.ano} (${item.status === "concluido" ? "Completo" : `${item.provasConcluidas}/${item.provasEsperadas.length}`})`
             : `UFSM ${item.ano} • ${String(item.prova).includes("+") ? `Integrado (${item.prova})` : `Prova ${item.prova} (P${item.prova})`}`;
-          const motivosMap = item.motivosErro || {};
-          const contMotivos = { conteudo: 0, interpretacao: 0, atencao: 0, tempo: 0 };
-          Object.values(motivosMap).forEach((m) => { if (m in contMotivos) contMotivos[m]++; });
-          const resumoMotivos = MOTIVOS_ERRO
-            .filter((m) => contMotivos[m.id] > 0)
-            .map((m) => `${m.rotulo}: ${contMotivos[m.id]}`)
-            .join(" · ");
-
           const limiteInfo = item.limiteSegundos
             ? ` / ${formatarTempo(item.limiteSegundos)}${(item.tempoSegundos || 0) > item.limiteSegundos ? " (acima)" : ""}`
             : "";
@@ -2859,7 +2818,7 @@
                   ${!ehCiclo && !ehCicloOuIntegradoCompleto(item) ? `<span class="pill">Avulsa</span>` : ""}
                 </div>
                 <div class="texto-suave texto-pequeno">
-                  ${formatarDataBR(item.data)} · Tempo: ${formatarTempo(item.tempoSegundos || 0)}${limiteInfo} · Erros: ${item.erros || 0}${resumoMotivos ? ` (${resumoMotivos})` : ""}
+                  ${formatarDataBR(item.data)} · Tempo: ${formatarTempo(item.tempoSegundos || 0)}${limiteInfo} · Erros: ${item.erros || 0}
                 </div>
               </div>
               <div class="flex-linha" style="gap:8px;flex-wrap:wrap">
@@ -3111,14 +3070,12 @@
     const tempoFinal = estado.simulado.segundos;
     const questoesSimulado = [...estado.simulado.questoes];
     const respostasSimulado = { ...estado.simulado.respostas };
-    const confiancaSimulado = { ...(estado.simulado.confianca || {}) };
     const tempoPorQuestaoSim = { ...(estado.simulado.tempoPorQuestao || {}) };
     const { ano, prova, integrado, idioma, idCiclo, limiteSegundos } = estado.simulado;
 
     let acertos = 0;
     let erros = 0;
     let anuladas = 0;
-    let enviadasRevisaoConfianca = 0;
     const porMateria = new Map();
     const porAssunto = new Map();
     const hoje = dataHojeISO();
@@ -3150,14 +3107,9 @@
       statAss.total += 1;
 
       const marcada = respostasSimulado[q.id];
-      const conf = confiancaSimulado[q.id] || "";
       if (!marcada) {
         statMat.branco += 1;
         statAss.branco += 1;
-        if (conf === "duvida" || conf === "chute") {
-          registrarErroNoCaderno(q.id, hoje, conf);
-          enviadasRevisaoConfianca += 1;
-        }
         return;
       }
 
@@ -3176,18 +3128,14 @@
         acertos += 1;
         statMat.acertos += 1;
         statAss.acertos += 1;
-        if (conf === "duvida" || conf === "chute") {
-          // Dúvidas e chutes vão automaticamente para revisão mesmo acertando
-          registrarErroNoCaderno(q.id, hoje, conf);
-          enviadasRevisaoConfianca += 1;
-        } else if (estado.cadernoErros[q.id] && !estado.cadernoErros[q.id].dominada) {
+        if (estado.cadernoErros[q.id] && !estado.cadernoErros[q.id].dominada) {
           registrarAcertoEmRevisao(q.id);
         }
       } else {
         erros += 1;
         statMat.erros += 1;
         statAss.erros += 1;
-        registrarErroNoCaderno(q.id, hoje, conf === "duvida" || conf === "chute" ? conf : "erro");
+        registrarErroNoCaderno(q.id, hoje, "erro");
       }
     });
 
@@ -3254,10 +3202,7 @@
       porMateria: porMateriaObj,
       porAssunto: porAssuntoLista,
       respostas: respostasSimulado,
-      confianca: confiancaSimulado,
       tempoPorQuestao: tempoPorQuestaoSim,
-      motivosErro: {},
-      enviadasRevisaoConfianca,
     };
 
     estado.simulados.unshift(novoRegistro);
@@ -3266,7 +3211,6 @@
 
     estado.simulado.ativo = false;
     el.barraSimulado.classList.add("oculto");
-    if (el.blocoConfiancaSimulado) el.blocoConfiancaSimulado.classList.add("oculto");
 
     // Se faz parte de um Ciclo de Vestibular, vincula e trava a prova no ciclo
     let cicloAtualizado = null;
@@ -3330,11 +3274,9 @@
 
     if (el.btnAbrirCadernoPosSimulado) {
       const qtdErros = Number(sim.erros || 0);
-      const qtdConf = Number(sim.enviadasRevisaoConfianca || 0);
-      const totalRev = qtdErros + qtdConf;
-      el.btnAbrirCadernoPosSimulado.disabled = totalRev <= 0;
+      el.btnAbrirCadernoPosSimulado.disabled = qtdErros <= 0;
       el.btnAbrirCadernoPosSimulado.textContent =
-        totalRev > 0 ? `Ver revisões (${totalRev})` : "Nenhuma revisão neste simulado";
+        qtdErros > 0 ? `Ver erros no caderno (${qtdErros})` : "Nenhum erro neste simulado";
     }
 
     const questoesSimulado = ehCiclo
@@ -3376,14 +3318,9 @@
       }
     }
 
-    // 1B. Tempo por questão/matéria vs. limite da prova + Resumo de Confiança
-    if (el.resTempoConfiancaContainer) {
-      renderizarTempoEConfianca(el.resTempoConfiancaContainer, sim, questoesSimulado);
-    }
-
-    // 1C. Registro de motivo do erro (Conteúdo, Interpretação, Atenção, Tempo)
-    if (el.resErrosMotivosContainer) {
-      renderizarErrosEMotivos(el.resErrosMotivosContainer, sim, questoesSimulado);
+    // 1B. Tempo por questão/matéria vs. limite da prova
+    if (el.resTempoContainer) {
+      renderizarTempoPorMateria(el.resTempoContainer, sim, questoesSimulado);
     }
 
     // Reconstruir porMateria e porAssunto caso seja um simulado antigo salvo sem esses mapas
@@ -3741,10 +3678,9 @@
   }
 
   /**
-   * Renderiza tempo por questão e por matéria (comparado ao limite oficial da prova)
-   * + resumo de confiança (Certeza, Dúvida, Chute).
+   * Renderiza tempo por questão e por matéria (comparado ao limite oficial da prova).
    */
-  function renderizarTempoEConfianca(container, sim, questoesSimulado) {
+  function renderizarTempoPorMateria(container, sim, questoesSimulado) {
     if (!container || !sim) return;
     const tempoTotal = Number(sim.tempoSegundos) || 0;
     const totalQuestoes = questoesSimulado.length || (Number(sim.totalValidas) || 0) + (Number(sim.anuladas) || 0);
@@ -3801,198 +3737,20 @@
       `
       : `<p class="texto-suave texto-pequeno mt-8">Tempo detalhado por matéria disponível para provas feitas a partir desta versão.</p>`;
 
-    const confMap = sim.confianca || {};
-    const statsConf = {
-      certeza: { total: 0, acertos: 0 },
-      duvida: { total: 0, acertos: 0 },
-      chute: { total: 0, acertos: 0 },
-    };
-    const respMap = sim.respostas || {};
-    questoesSimulado.forEach((q) => {
-      if (ehAnulada(q)) return;
-      const c = confMap[q.id];
-      if (!c || !statsConf[c]) return;
-      statsConf[c].total += 1;
-      const marc = respMap[q.id];
-      if (marc && String(marc).toLowerCase() === String(q.gabarito || "").toLowerCase()) {
-        statsConf[c].acertos += 1;
-      }
-    });
-    const totalMarcConf = statsConf.certeza.total + statsConf.duvida.total + statsConf.chute.total;
-
-    const htmlConfianca = totalMarcConf > 0
-      ? `
-        <div class="confianca-resumo-grid mt-10">
-          <div class="confianca-stat-card tom-certeza">
-            <span>Certeza</span>
-            <strong>${statsConf.certeza.acertos}/${statsConf.certeza.total}</strong>
-            <small>${statsConf.certeza.total > 0 ? `${Math.round((statsConf.certeza.acertos / statsConf.certeza.total) * 100)}% acerto` : "—"}</small>
-          </div>
-          <div class="confianca-stat-card tom-duvida">
-            <span>Dúvida (→ Revisão)</span>
-            <strong>${statsConf.duvida.acertos}/${statsConf.duvida.total}</strong>
-            <small>${statsConf.duvida.total > 0 ? `${Math.round((statsConf.duvida.acertos / statsConf.duvida.total) * 100)}% acerto` : "—"}</small>
-          </div>
-          <div class="confianca-stat-card tom-chute">
-            <span>Chute (→ Revisão)</span>
-            <strong>${statsConf.chute.acertos}/${statsConf.chute.total}</strong>
-            <small>${statsConf.chute.total > 0 ? `${Math.round((statsConf.chute.acertos / statsConf.chute.total) * 100)}% acerto` : "—"}</small>
-          </div>
-        </div>
-      `
-      : `<p class="texto-suave texto-pequeno mt-8">Nenhuma marcação de Certeza/Dúvida/Chute registrada nesta prova.</p>`;
-
-    container.innerHTML = `
-      <div class="grade-duas-colunas">
-        <div class="cartao-interno-resultado">
-          <div class="flex-linha" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <h3 style="margin:0">Tempo por questão e por matéria</h3>
-            <span class="pill ${acimaLimite ? "rose" : "green"}">
-              ${formatarTempo(tempoTotal)} / ${formatarTempo(limiteSeg)} (${pctLimite}%)
-            </span>
-          </div>
-          <p class="texto-suave texto-pequeno mt-6">
-            Média por questão: <strong>${formatarTempo(mediaPorQuestao)}</strong> (limite médio disponível: <strong>${formatarTempo(limitePorQuestao)}/q</strong>)${acimaLimite ? " · <strong class=\"cor-erro-texto\">Acima do limite oficial</strong>" : " · Dentro do tempo oficial"}.
-          </p>
-          ${htmlTempoMaterias}
-        </div>
-
-        <div class="cartao-interno-resultado">
-          <h3 style="margin:0">Nível de confiança nas respostas</h3>
-          <p class="texto-suave texto-pequeno mt-6">
-            Todas as questões marcadas como <strong>Dúvida</strong> ou <strong>Chute</strong> são enviadas automaticamente para o Caderno de Revisão.
-          </p>
-          ${htmlConfianca}
-        </div>
-      </div>
-    `;
-  }
-
-  /**
-   * Permite classificar o motivo do erro (Conteúdo, Interpretação, Atenção ou Tempo)
-   * em cada questão errada ou em branco e exibe o resumo consolidado.
-   */
-  function renderizarErrosEMotivos(container, sim, questoesSimulado) {
-    if (!container || !sim) return;
-    const respMap = sim.respostas || {};
-    const tempoQMap = sim.tempoPorQuestao || {};
-    const confMap = sim.confianca || {};
-    const questoesErradas = questoesSimulado.filter((q) => {
-      if (ehAnulada(q)) return false;
-      const marc = respMap[q.id];
-      return !marc || String(marc).toLowerCase() !== String(q.gabarito || "").toLowerCase();
-    });
-
-    if (questoesErradas.length === 0) {
-      container.innerHTML = "";
-      return;
-    }
-
-    if (!sim.motivosErro || typeof sim.motivosErro !== "object") sim.motivosErro = {};
-    const cont = { conteudo: 0, interpretacao: 0, atencao: 0, tempo: 0 };
-    questoesErradas.forEach((q) => {
-      const m = sim.motivosErro[q.id];
-      if (m && m in cont) cont[m] += 1;
-    });
-
-    const resumoHtml = MOTIVOS_ERRO.map((m) => `
-      <span class="pill ${cont[m.id] > 0 ? "amber" : ""}">${m.rotulo}: <strong>${cont[m.id]}</strong></span>
-    `).join("");
-
-    const linhasHtml = questoesErradas.map((q) => {
-      const marc = respMap[q.id];
-      const gab = String(q.gabarito || "").toUpperCase();
-      const motivoAtual = sim.motivosErro[q.id] || "";
-      const tempoQ = tempoQMap[q.id] ? ` · ${formatarTempo(tempoQMap[q.id])}` : "";
-      const confQ = confMap[q.id] ? ` · ${confMap[q.id]}` : "";
-      const botoesMotivo = MOTIVOS_ERRO.map((m) => `
-        <button type="button" class="btn-motivo-erro ${motivoAtual === m.id ? "ativa" : ""}" data-qid="${q.id}" data-motivo="${m.id}">
-          ${m.rotulo}
-        </button>
-      `).join("");
-
-      return `
-        <div class="item-erro-motivo">
-          <div class="item-erro-motivo-info">
-            <div class="flex-linha" style="gap:6px;flex-wrap:wrap">
-              <strong>P${q.prova} · Q${q.numero}</strong>
-              <span class="pill">${q.materia}</span>
-              <span class="texto-suave texto-pequeno">${marc ? `Marcou ${marc.toUpperCase()} · Gab. ${gab}` : `Em branco · Gab. ${gab}`}${tempoQ}${confQ}</span>
-            </div>
-            <button type="button" class="botao-texto btn-revisar-questao-erro" data-qid="${q.id}" data-ano="${q.ano}" data-prova="${q.prova}">
-              Abrir questão →
-            </button>
-          </div>
-          <div class="motivos-erro-botoes" role="group" aria-label="Motivo do erro da questão ${q.numero}">
-            ${botoesMotivo}
-          </div>
-        </div>
-      `;
-    }).join("");
-
     container.innerHTML = `
       <div class="cartao-interno-resultado">
         <div class="flex-linha" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
-          <div>
-            <h3 style="margin:0">Motivos dos erros (${questoesErradas.length} questão(ões))</h3>
-            <p class="texto-suave texto-pequeno">Classifique por que errou ou deixou em branco para identificar seu padrão de falha.</p>
-          </div>
-          <div class="flex-linha" style="gap:6px;flex-wrap:wrap">${resumoHtml}</div>
+          <h3 style="margin:0">Tempo por questão e por matéria</h3>
+          <span class="pill ${acimaLimite ? "rose" : "green"}">
+            ${formatarTempo(tempoTotal)} / ${formatarTempo(limiteSeg)} (${pctLimite}%)
+          </span>
         </div>
-        <div class="lista-erros-motivos mt-10">${linhasHtml}</div>
+        <p class="texto-suave texto-pequeno mt-6">
+          Média por questão: <strong>${formatarTempo(mediaPorQuestao)}</strong> (limite médio disponível: <strong>${formatarTempo(limitePorQuestao)}/q</strong>)${acimaLimite ? " · <strong class=\"cor-erro-texto\">Acima do limite oficial</strong>" : " · Dentro do tempo oficial"}.
+        </p>
+        ${htmlTempoMaterias}
       </div>
     `;
-
-    container.querySelectorAll(".btn-motivo-erro").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const qid = btn.dataset.qid;
-        const motivo = btn.dataset.motivo;
-        const novoValor = sim.motivosErro[qid] === motivo ? "" : motivo;
-        if (novoValor) sim.motivosErro[qid] = novoValor;
-        else delete sim.motivosErro[qid];
-
-        if (sim.ehCiclo) {
-          const cRef = sim._cicloRef || estado.ciclos.find((c) => c.idCiclo === sim.idCiclo);
-          if (cRef) {
-            Object.values(cRef.provas || {}).forEach((pr) => {
-              if (pr && pr.respostas && (qid in pr.respostas || questoesSimulado.some((q) => q.id === qid && String(q.prova) === String(pr.prova)))) {
-                if (!pr.motivosErro) pr.motivosErro = {};
-                if (novoValor) pr.motivosErro[qid] = novoValor;
-                else delete pr.motivosErro[qid];
-              }
-            });
-            recalcularEstadoCiclo(cRef);
-            salvarCiclos();
-          }
-        } else {
-          salvarSimulados();
-          if (sim.idCiclo) {
-            const cRef = estado.ciclos.find((c) => c.idCiclo === sim.idCiclo);
-            if (cRef && cRef.provas && cRef.provas[String(sim.prova)]) {
-              if (!cRef.provas[String(sim.prova)].motivosErro) cRef.provas[String(sim.prova)].motivosErro = {};
-              if (novoValor) cRef.provas[String(sim.prova)].motivosErro[qid] = novoValor;
-              else delete cRef.provas[String(sim.prova)].motivosErro[qid];
-              recalcularEstadoCiclo(cRef);
-              salvarCiclos();
-            }
-          }
-        }
-        renderizarErrosEMotivos(container, sim, questoesSimulado);
-      });
-    });
-
-    container.querySelectorAll(".btn-revisar-questao-erro").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        estado.filtros.ano = String(btn.dataset.ano);
-        estado.filtros.prova = String(btn.dataset.prova);
-        estado.filtros.statusProva = "todas";
-        el.filtroAno.value = estado.filtros.ano;
-        atualizarOpcoesProvaDoAno();
-        el.filtroProva.value = estado.filtros.prova;
-        el.filtroStatusProva.value = "todas";
-        alternarModo("prova", { forcar: true, manterIdAtual: btn.dataset.qid });
-      });
-    });
   }
 
   /* ------------------------------------------------------------------------
@@ -6712,25 +6470,6 @@
     el.btnPausarSimulado.addEventListener("click", pausarOuRetomarSimulado);
     el.btnFinalizarSimulado.addEventListener("click", finalizarSimulado);
     el.btnCancelarSimulado.addEventListener("click", cancelarSimulado);
-    if (el.btnImprimirResultado) {
-      el.btnImprimirResultado.addEventListener("click", () => window.print());
-    }
-    if (el.blocoConfiancaSimulado) {
-      el.blocoConfiancaSimulado.querySelectorAll(".btn-confianca").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          if (!estado.simulado.ativo) return;
-          const questao = obterQuestaoAtual();
-          if (!questao || ehAnulada(questao)) return;
-          const val = btn.dataset.confianca;
-          if (estado.simulado.confianca[questao.id] === val) {
-            delete estado.simulado.confianca[questao.id];
-          } else {
-            estado.simulado.confianca[questao.id] = val;
-          }
-          atualizarBlocoConfianca(questao);
-        });
-      });
-    }
     el.btnVoltarEstudo.addEventListener("click", () => alternarModo("prova", { forcar: true }));
     el.btnAbrirCadernoPosSimulado.addEventListener("click", () => {
       estado.subabaCaderno = "ativos";
