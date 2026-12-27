@@ -786,6 +786,9 @@
       opt.value = prova;
       if (String(anoSel) === "2023") {
         opt.textContent = prova === "1" ? "Prova 1 (Manhã · 56q)" : "Prova 2 (Tarde · 30q + Redação)";
+      } else if (String(anoSel) === "2013" || String(anoSel) === "2012") {
+        const rotulosPS = { "1": "Prova Seletiva 1 (PS1 · 38q)", "2": "Prova Seletiva 2 (PS2 · 52q)", "3": "Prova Seletiva 3 (PS3 · 53q)" };
+        opt.textContent = rotulosPS[prova] || `Prova Seletiva ${prova} (PS${prova})`;
       } else {
         opt.textContent = `Prova ${prova} (P${prova})`;
       }
@@ -813,7 +816,8 @@
     if (!anos.includes(estado.filtros.ano)) estado.filtros.ano = anos[0] || "";
     el.filtroAno.value = estado.filtros.ano;
 
-    el.filtroAnoConteudo.innerHTML = `<option value="todos">Todos os anos (2023–2026)</option>`;
+    const rotuloTodosAnos = anos.length > 0 ? `Todos os anos (${anos[anos.length - 1]}–${anos[0]})` : "Todos os anos";
+    el.filtroAnoConteudo.innerHTML = `<option value="todos">${rotuloTodosAnos}</option>`;
     anos.forEach((ano) => {
       const opt = document.createElement("option");
       opt.value = ano;
@@ -2006,9 +2010,24 @@
         })),
         esperadoIntegrado: cfg.totalQuestoesCiclo,
         escalaMaxima: cfg.escalaMaxima,
+        semDadosClassificados: Boolean(cfg.semDadosClassificados),
         rotuloIntegrado: cfg.rotuloIntegrado,
         subtituloAno: cfg.subtituloAno,
         descricaoFormula: cfg.descricaoFormula,
+      };
+    }
+    if (Number(ano) === 2012 || Number(ano) === 2013) {
+      return {
+        provas: [
+          { p: 1, esperado: 38, duracao: "3h · PS1 (30 comuns + 8 LE)", limiteSegundos: 3 * 3600, temRedacao: false, faixa: "1–38" },
+          { p: 2, esperado: 52, duracao: "4h · PS2 (45 comuns + 7 LE)", limiteSegundos: 4 * 3600, temRedacao: false, faixa: "1–52" },
+          { p: 3, esperado: 53, duracao: "4h · PS3 (sem LE)", limiteSegundos: 4 * 3600, temRedacao: false, faixa: "1–53" },
+        ],
+        esperadoIntegrado: 143,
+        escalaMaxima: null,
+        semDadosClassificados: true,
+        rotuloIntegrado: "PS1 + PS2 + PS3",
+        subtituloAno: `Vestibular UFSM ${ano}`,
       };
     }
     if (Number(ano) === 2023) {
@@ -2141,7 +2160,7 @@
     ciclo.aproveitamento = totalValidas > 0 ? Math.round((acertos / totalValidas) * 100) : 0;
     ciclo.tempoSegundos = tempoSegundos;
     ciclo.limiteSegundos = limiteSegundos;
-    ciclo.escalaMaxima = estrutura.escalaMaxima || (Number(ciclo.ano) === 2023 ? 100 : 130);
+    ciclo.escalaMaxima = estrutura.semDadosClassificados ? null : (estrutura.escalaMaxima || (Number(ciclo.ano) === 2023 ? 100 : 130));
     ciclo.escoreObjetivoReal = acertos + anuladas;
     ciclo.porProva = porProva;
     ciclo.porMateria = Object.fromEntries(porMateriaMap.entries());
@@ -2204,7 +2223,7 @@
       notaRedacao: null,
       redacaoStatus: "pendente",
       notaRedacaoEstimada: stUnif ? Number(stUnif.metaRedacao ?? 8.0) : 8.0,
-      escalaMaxima: estrutura.escalaMaxima || (Number(ano) === 2023 ? 100 : 130),
+      escalaMaxima: estrutura.semDadosClassificados ? null : (estrutura.escalaMaxima || (Number(ano) === 2023 ? 100 : 130)),
       cursoAnalise: stUnif ? stUnif.curso : "Medicina",
       modalidadeAnalise: stUnif ? stUnif.modalidade : "LB_PPI",
       anoReferenciaAnalise: String(ano),
@@ -2221,7 +2240,9 @@
     const pStr = String(numProva);
     const anoStr = String(ciclo.ano);
     const idmCiclo = ciclo.idioma === "espanhol" ? "espanhol" : "inglês";
-    const ignoraIdioma = Number(ciclo.ano) === 2023 && Number(pStr) === 1;
+    const ignoraIdioma =
+      (Number(ciclo.ano) === 2023 && Number(pStr) === 1) ||
+      ((Number(ciclo.ano) === 2013 || Number(ciclo.ano) === 2012) && Number(pStr) === 3);
     const idsJaNoCiclo = new Set(
       Object.values(ciclo.provas || {})
         .filter(Boolean)
@@ -2357,7 +2378,12 @@
 
     estado.indiceAtual = 0;
     const textoIdioma = idm === "inglês" ? "Inglês" : "Espanhol";
-    const usaIdioma = integrado || !(Number(ano) === 2023 && Number(prova) === 1);
+    const usaIdioma =
+      integrado ||
+      !(
+        (Number(ano) === 2023 && Number(prova) === 1) ||
+        ((Number(ano) === 2013 || Number(ano) === 2012) && Number(prova) === 3)
+      );
     const prefixoCiclo = idCiclo ? "Ciclo · " : "";
     el.simuladoTitulo.textContent = integrado
       ? `Vestibular Completo UFSM ${ano} (${estrutura.rotuloIntegrado} · ${esperado}q) • ${textoIdioma}`
@@ -2459,10 +2485,11 @@
       `;
     }).join("");
 
+    const anosTexto = anos.length > 0 ? [...anos].reverse().join(", ") : "2023–2026";
     el.catalogoSimuladosAnos.innerHTML = `
       <div class="resumo-simulados-disponiveis">
-        <span class="pill accent">Total disponível: ${totalIndiv + totalInteg} simulados oficiais (${totalIndiv} provas individuais + ${totalInteg} vestibulares integrados · 2023–2026)</span>
-        <span class="texto-suave texto-pequeno">Inclui o Vestibular Extraordinário 2023 (formato 2 provas: P1 56q + P2 30q + Redação) e os Vestibulares 2024–2026 (formato 3 provas × 40q + Redação), todos com gabarito definitivo oficial verificado.</span>
+        <span class="pill accent">Total disponível: ${totalIndiv + totalInteg} simulados oficiais (${totalIndiv} provas individuais + ${totalInteg} vestibulares integrados · ${anosTexto})</span>
+        <span class="texto-suave texto-pequeno">Inclui edições históricas em Provas Seletivas (2013: PS1 38q + PS2 52q + PS3 53q, sem dados de classificados), o Vestibular Extraordinário 2023 (P1 56q + P2 30q + Redação) e os Vestibulares 2024–2026 (3 provas × 40q + Redação), todos com gabarito oficial verificado.</span>
       </div>
       ${blocos}
     `;
@@ -2499,9 +2526,13 @@
       const feitas = ciclo.provasConcluidas || 0;
       const totalProvas = ciclo.provasEsperadas.length;
 
-      // Resumo parcial sem projeção: quanto falta para o corte do mesmo ano
+      // Resumo parcial sem projeção: quanto falta para o corte do mesmo ano (somente para anos com dados de classificados)
       let htmlMetaParcial = "";
-      if (!completo && window.UFSMCore && typeof window.UFSMCore.calcularMetaRestanteCiclo === "function") {
+      if (estrutura.semDadosClassificados) {
+        htmlMetaParcial = completo
+          ? `<p class="ciclo-meta-texto">Desempenho objetivo real: <strong>${ciclo.acertos}/${ciclo.totalValidas} válidas (${ciclo.aproveitamento}%)</strong> · Edição histórica sem dados de classificados (sem conversão para 0–130).</p>`
+          : `<p class="ciclo-meta-texto texto-suave">Desempenho parcial real: <strong>${ciclo.acertos}/${ciclo.totalValidas} válidas (${ciclo.aproveitamento}%)</strong> · Edição histórica sem dados de classificados.</p>`;
+      } else if (!completo && window.UFSMCore && typeof window.UFSMCore.calcularMetaRestanteCiclo === "function") {
         const meta = window.UFSMCore.calcularMetaRestanteCiclo({
           ano: ciclo.ano,
           curso: ciclo.cursoAnalise || st.curso,
@@ -2578,6 +2609,7 @@
                   ${completo ? "Ciclo completo" : `Em andamento (${feitas}/${totalProvas})`}
                 </span>
                 ${Number(ciclo.ano) === 2023 ? `<span class="pill">Fórmula 2023 (0–100)</span>` : ""}
+                ${estrutura.semDadosClassificados ? `<span class="pill">Sem dados de classificados</span>` : ""}
               </div>
               <span class="texto-suave texto-pequeno">Criado em ${formatarDataBR(ciclo.criadoEm)} · Provas concluídas ficam travadas neste ciclo.</span>
             </div>
@@ -2608,7 +2640,10 @@
           <div class="campo-filtro">
             <label for="ciclo-ano-select">Ano do Vestibular</label>
             <select id="ciclo-ano-select">
-              ${anosLista.map((a) => `<option value="${a}">${a}${a === 2023 ? " (P1 + P2 · 86q)" : " (P1 + P2 + P3 · 120q)"}</option>`).join("")}
+              ${anosLista.map((a) => {
+                const estA = obterEstruturaAno(a);
+                return `<option value="${a}">${a} (${estA.rotuloIntegrado} · ${estA.esperadoIntegrado}q${estA.semDadosClassificados ? " · sem corte" : ""})</option>`;
+              }).join("")}
             </select>
           </div>
           <div class="campo-filtro">
@@ -3297,9 +3332,24 @@
         ? sim.porProva
         : calcularDesempenhoPorProva(questoesSimulado, sim.respostas);
 
-    // 1. Painel de resultado: Ciclo Completo (nota real + corte) OU Parcial / Avulsa (sem projeção!)
+    // 1. Painel de resultado: Ano histórico sem classificados OU Ciclo Completo (nota real + corte) OU Parcial / Avulsa
     if (el.resAnaliseAprovacaoContainer) {
-      if (!cicloCompleto) {
+      const estSim = obterEstruturaAno(sim.ano);
+      if (estSim.semDadosClassificados) {
+        el.resAnaliseAprovacaoContainer.innerHTML = `
+          <div class="painel-parcial-sem-projecao">
+            <div class="flex-linha" style="gap:8px;flex-wrap:wrap;margin-bottom:6px">
+              <span class="pill accent">UFSM ${sim.ano} · Resultado Objetivo Real</span>
+              <span class="pill">Sem dados de classificados</span>
+            </div>
+            <h3 style="margin:4px 0 6px">UFSM ${sim.ano} • ${rotuloProva}: ${sim.acertos} / ${sim.totalValidas} questões válidas (${sim.aproveitamento}%)</h3>
+            <p class="texto-suave texto-pequeno">
+              O Vestibular UFSM ${sim.ano} não possui base oficial de classificados nem equivalência direta com o modelo atual.
+              Por isso, este simulado exibe apenas o seu desempenho objetivo real (acertos, erros, tempo e diagnóstico por matéria/assunto), sem calcular chance de aprovação nem converter a pontuação para a escala de 0 a 130.
+            </p>
+          </div>
+        `;
+      } else if (!cicloCompleto) {
         renderizarPainelParcialSemProjecao(el.resAnaliseAprovacaoContainer, sim);
       } else {
         renderizarPainelAnaliseIngresso(el.resAnaliseAprovacaoContainer, {

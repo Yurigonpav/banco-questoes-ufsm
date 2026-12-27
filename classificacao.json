@@ -1,5 +1,1523 @@
 [
   {
+    "id": "2013_p1_q01",
+    "materia": "Literatura",
+    "assunto": "Quinhentismo, Barroco e Arcadismo",
+    "subassunto": "Carta de Pero Vaz de Caminha e tipologia textual",
+    "tags_secundarias": [
+      "Quinhentismo"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q02",
+    "materia": "Literatura",
+    "assunto": "Quinhentismo, Barroco e Arcadismo",
+    "subassunto": "Arcadismo (Cláudio Manuel da Costa e estrutura do soneto)",
+    "tags_secundarias": [
+      "Teoria Literária"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q03",
+    "materia": "Língua Portuguesa",
+    "assunto": "Gêneros Textuais e Variação Linguística",
+    "subassunto": "Foco narrativo, discurso direto e recursos linguísticos",
+    "tags_secundarias": [
+      "Interpretação de Texto"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q04",
+    "materia": "Língua Portuguesa",
+    "assunto": "Morfologia e Classes de Palavras",
+    "subassunto": "Fonologia e redução vocálica em português",
+    "tags_secundarias": [
+      "Variação Linguística"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q05",
+    "materia": "Química",
+    "assunto": "Química Geral e Inorgânica",
+    "subassunto": "Fenômenos físicos e químicos na reciclagem de plásticos",
+    "tags_secundarias": [
+      "Química Ambiental"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q06",
+    "materia": "Matemática",
+    "assunto": "Aritmética e Matemática Financeira",
+    "subassunto": "Interpretação de tabela, razões e proporcionalidade",
+    "tags_secundarias": [
+      "Estatística e Análise de Gráficos"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q07",
+    "materia": "Química",
+    "assunto": "Química Geral e Inorgânica",
+    "subassunto": "Separação de misturas (filtração, decantação e peneiração)",
+    "tags_secundarias": [
+      "Química Ambiental"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q08",
+    "materia": "Matemática",
+    "assunto": "Álgebra e Funções",
+    "subassunto": "Equação do 2º grau e função racional",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q09",
+    "materia": "Física",
+    "assunto": "Mecânica",
+    "subassunto": "Leis de Newton, MRU e conservação da quantidade de movimento",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q10",
+    "materia": "Química",
+    "assunto": "Química Geral e Inorgânica",
+    "subassunto": "Classificação das reações inorgânicas (análise e síntese)",
+    "tags_secundarias": [
+      "Química Ambiental"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q11",
+    "materia": "Língua Portuguesa",
+    "assunto": "Classificação em revisão",
+    "subassunto": "Leitura e análise do texto 'O fardo da sede'",
+    "tags_secundarias": [],
+    "confianca": "baixa",
+    "revisar_classificacao": true
+  },
+  {
+    "id": "2013_p1_q12",
+    "materia": "Química",
+    "assunto": "Química Geral e Inorgânica",
+    "subassunto": "Geometria molecular e polaridade da molécula de água",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q13",
+    "materia": "Matemática",
+    "assunto": "Álgebra e Funções",
+    "subassunto": "Função exponencial e leitura de gráfico",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q14",
+    "materia": "Biologia",
+    "assunto": "Citologia e Metabolismo Celular",
+    "subassunto": "Células procariontes, parede celular e ação de antibióticos",
+    "tags_secundarias": [
+      "Microbiologia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q15",
+    "materia": "Física",
+    "assunto": "Mecânica",
+    "subassunto": "Conservação de energia mecânica e dissipação por arraste",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q16",
+    "materia": "Química",
+    "assunto": "Química Geral e Inorgânica",
+    "subassunto": "Número de oxidação (Nox) e chuva ácida",
+    "tags_secundarias": [
+      "Oxirredução"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q17",
+    "materia": "Física",
+    "assunto": "Mecânica",
+    "subassunto": "Gravitação universal e leis de Kepler",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q18",
+    "materia": "Biologia",
+    "assunto": "Fisiologia Humana e Saúde",
+    "subassunto": "Sistema endócrino e regulação hormonal do ciclo menstrual",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q19",
+    "materia": "Biologia",
+    "assunto": "Fisiologia Humana e Saúde",
+    "subassunto": "Hormônios sexuais e gonadotrofinas",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q20",
+    "materia": "Matemática",
+    "assunto": "Álgebra e Funções",
+    "subassunto": "Função afim (linear) aplicada a emissões de CO₂",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q21",
+    "materia": "Matemática",
+    "assunto": "Estatística e Análise de Gráficos",
+    "subassunto": "Média aritmética, mediana e moda em gráfico de barras",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q22",
+    "materia": "Língua Portuguesa",
+    "assunto": "Sintaxe",
+    "subassunto": "Concordância nominal e adequação à norma-padrão",
+    "tags_secundarias": [
+      "Interpretação de Texto"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q23",
+    "materia": "Literatura",
+    "assunto": "Quinhentismo, Barroco e Arcadismo",
+    "subassunto": "Barroco (Padre Antônio Vieira — Sermão de Santo Antônio aos Peixes)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q24",
+    "materia": "Física",
+    "assunto": "Mecânica",
+    "subassunto": "Colisões mecânicas (choque inelástico e conservação do momento linear)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q25",
+    "materia": "Física",
+    "assunto": "Mecânica",
+    "subassunto": "Dinâmica, força de arraste do ar e velocidade terminal",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q26",
+    "materia": "Biologia",
+    "assunto": "Fisiologia Humana e Saúde",
+    "subassunto": "Sistema sensorial (visão) e ritmo circadiano (melatonina)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q27",
+    "materia": "Biologia",
+    "assunto": "Fisiologia Humana e Saúde",
+    "subassunto": "Sistema nervoso central (hipotálamo e hipófise)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q28",
+    "materia": "Literatura",
+    "assunto": "Quinhentismo, Barroco e Arcadismo",
+    "subassunto": "Arcadismo (Basílio da Gama — O Uraguai)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q29",
+    "materia": "Literatura",
+    "assunto": "Quinhentismo, Barroco e Arcadismo",
+    "subassunto": "Arcadismo (Santa Rita Durão — Caramuru)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q30",
+    "materia": "Língua Portuguesa",
+    "assunto": "Morfologia e Classes de Palavras",
+    "subassunto": "Formação de palavras (composição) e semântica",
+    "tags_secundarias": [
+      "Semântica e Estilística"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q31_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Objetivo comunicativo de campanha sobre pilhas usadas",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q32_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Vocabulário e Semântica",
+    "subassunto": "Tradução contextual de verbo (tiras)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q33_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Gramática e Coesão",
+    "subassunto": "Referenciação pronominal (pronomes enclíticos e proclíticos)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q34_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Compreensão de texto informativo sobre reciclagem",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q35_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Análise de afirmações sobre reciclagem",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q36_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Benefícios da reciclagem segundo o texto",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q37_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Leitura de cartaz multimodal (10 ecoretos) e tempos verbais",
+    "tags_secundarias": [
+      "Gramática e Coesão"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q38_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Vocabulário e Semântica",
+    "subassunto": "Preenchimento lexical contextual em cartaz ambiental",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q31_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Crítica social em tirinha (Calvin e Haroldo)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q32_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Compreensão e referenciação em tirinha",
+    "tags_secundarias": [
+      "Gramática e Coesão"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q33_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Inferência de ideias em tirinha (Calvin e Haroldo)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q34_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Público-alvo de texto informativo",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q35_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Compreensão de informações específicas do texto",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q36_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Identificação de participantes em tirinha",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q37_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Gramática e Coesão",
+    "subassunto": "Análise morfossintática de segmento em tirinha",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p1_q38_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Ideia central de tirinha",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q01",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Século XIX, avanços da medicina (Louis Pasteur) e capitalismo",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q02",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Grande emigração europeia para a América (1875–1914)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q03",
+    "materia": "Língua Portuguesa",
+    "assunto": "Sintaxe",
+    "subassunto": "Indeterminação do sujeito, pontuação e estratégias argumentativas",
+    "tags_secundarias": [
+      "Interpretação de Texto"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q04",
+    "materia": "Língua Portuguesa",
+    "assunto": "Coesão e Coerência",
+    "subassunto": "Referenciação pronominal e regência verbal",
+    "tags_secundarias": [
+      "Sintaxe"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q05",
+    "materia": "Química",
+    "assunto": "Físico-Química",
+    "subassunto": "Termoquímica e entalpia-padrão de formação",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q06",
+    "materia": "História",
+    "assunto": "Idade Moderna",
+    "subassunto": "Conquista espanhola da América e declínio demográfico asteca",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q07",
+    "materia": "Física",
+    "assunto": "Mecânica",
+    "subassunto": "Hidrodinâmica e queda de pressão no sistema circulatório",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q08",
+    "materia": "Matemática",
+    "assunto": "Análise Combinatória e Probabilidade",
+    "subassunto": "Probabilidade em tabela de tipos sanguíneos",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q09",
+    "materia": "Língua Portuguesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Leitura e compreensão de texto informativo sobre saúde (checkup)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q10",
+    "materia": "Biologia",
+    "assunto": "Genética e Biotecnologia",
+    "subassunto": "Heredograma e herança ligada ao sexo (daltonismo)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q11",
+    "materia": "Matemática",
+    "assunto": "Sequências e Progressões",
+    "subassunto": "Progressão aritmética (PA) aplicada a dados de saúde",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q12",
+    "materia": "Física",
+    "assunto": "Mecânica",
+    "subassunto": "Hidrostática, pressão em fluidos e empuxo",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q13",
+    "materia": "Física",
+    "assunto": "Ondulatória",
+    "subassunto": "Ondas sonoras, ondas mecânicas e longitudinais",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q14",
+    "materia": "Biologia",
+    "assunto": "Fisiologia Humana e Saúde",
+    "subassunto": "Sistema respiratório, trocas gasosas e enfisema pulmonar",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q15",
+    "materia": "Física",
+    "assunto": "Termologia",
+    "subassunto": "Processos de transmissão de calor (convecção e irradiação)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q16",
+    "materia": "Física",
+    "assunto": "Termologia",
+    "subassunto": "Conceito microscópico de temperatura em gases ideais",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q17",
+    "materia": "Literatura",
+    "assunto": "Realismo, Naturalismo e Parnasianismo",
+    "subassunto": "Realismo (Machado de Assis — Várias Histórias, 'A causa secreta')",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q18",
+    "materia": "Matemática",
+    "assunto": "Análise Combinatória e Probabilidade",
+    "subassunto": "Permutação simples",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q19",
+    "materia": "Matemática",
+    "assunto": "Trigonometria",
+    "subassunto": "Trigonometria no triângulo retângulo e arco metade (cos 15°)",
+    "tags_secundarias": [
+      "Geometria Plana"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q20",
+    "materia": "Química",
+    "assunto": "Físico-Química",
+    "subassunto": "Termoquímica e cálculo de energia de ligação",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q21",
+    "materia": "Matemática",
+    "assunto": "Álgebra e Funções",
+    "subassunto": "Sistemas lineares e determinante de matriz",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q22",
+    "materia": "Química",
+    "assunto": "Físico-Química",
+    "subassunto": "Cinética química e influência da temperatura na velocidade das reações",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q23",
+    "materia": "Biologia",
+    "assunto": "Ecologia",
+    "subassunto": "Efeito estufa, pecuária e impactos ambientais nos biomas",
+    "tags_secundarias": [
+      "Geografia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q24",
+    "materia": "Geografia",
+    "assunto": "Geografia Econômica e Agrária",
+    "subassunto": "Segurança alimentar, pecuária extensiva e entomofagia",
+    "tags_secundarias": [
+      "Biomas e Meio Ambiente"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q25",
+    "materia": "Geografia",
+    "assunto": "Geografia Humana e Demografia",
+    "subassunto": "Leitura de gráfico sobre saúde pública e mortalidade materna",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q26",
+    "materia": "Biologia",
+    "assunto": "Evolução",
+    "subassunto": "Seleção natural e persistência da lactase em populações humanas",
+    "tags_secundarias": [
+      "Genética e Biotecnologia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q27",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Expansão para o Oeste dos EUA e povos indígenas",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q28",
+    "materia": "Literatura",
+    "assunto": "Romantismo",
+    "subassunto": "Indianismo romântico (José de Alencar e Gonçalves Dias)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q29",
+    "materia": "Geografia",
+    "assunto": "Geopolítica e Globalização",
+    "subassunto": "Fluxos internacionais do tráfico de drogas e leitura de mapa",
+    "tags_secundarias": [
+      "Cartografia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q30",
+    "materia": "Geografia",
+    "assunto": "Cartografia",
+    "subassunto": "Sistemas de Informação Geográfica (SIG) e gestão urbana",
+    "tags_secundarias": [
+      "Geografia Humana e Demografia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q31",
+    "materia": "Geografia",
+    "assunto": "Geografia Humana e Demografia",
+    "subassunto": "Pobreza, fome e desnutrição",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q32",
+    "materia": "História",
+    "assunto": "História do Brasil Colônia",
+    "subassunto": "Resistência negra à escravidão e revoltas coloniais/imperiais",
+    "tags_secundarias": [
+      "História do Brasil Império"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q33",
+    "materia": "Geografia",
+    "assunto": "Geopolítica e Globalização",
+    "subassunto": "Ações humanitárias e desigualdades socioeconômicas na África",
+    "tags_secundarias": [
+      "Geografia Humana e Demografia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q34",
+    "materia": "Geografia",
+    "assunto": "Geografia Humana e Demografia",
+    "subassunto": "IDH, indicadores de saúde e leitura de gráfico de dispersão",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q35",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Revolução Industrial, exploração do trabalho e neocolonialismo na África",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q36",
+    "materia": "Geografia",
+    "assunto": "Geografia Humana e Demografia",
+    "subassunto": "Urbanização mundial e assentamentos precários",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q37",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Revolução Industrial, Leis Fabris e direitos sociais",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q38",
+    "materia": "Língua Portuguesa",
+    "assunto": "Morfologia e Classes de Palavras",
+    "subassunto": "Tempos, modos e aspectos verbais e variação linguística",
+    "tags_secundarias": [
+      "Gêneros Textuais e Variação Linguística"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q39",
+    "materia": "Língua Portuguesa",
+    "assunto": "Semântica e Estilística",
+    "subassunto": "Valores semânticos das preposições",
+    "tags_secundarias": [
+      "Morfologia e Classes de Palavras"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q40",
+    "materia": "Química",
+    "assunto": "Química Geral e Inorgânica",
+    "subassunto": "Radioatividade e equações de decaimento nuclear",
+    "tags_secundarias": [
+      "Física Moderna"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q41",
+    "materia": "Química",
+    "assunto": "Físico-Química",
+    "subassunto": "Eletroquímica e eletrólise aquosa",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q42",
+    "materia": "Biologia",
+    "assunto": "Citologia e Metabolismo Celular",
+    "subassunto": "Células-tronco, mitose e diferenciação celular",
+    "tags_secundarias": [
+      "Genética e Biotecnologia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q43",
+    "materia": "Literatura",
+    "assunto": "Romantismo",
+    "subassunto": "Poesia romântica (Castro Alves — 'Mocidade e morte')",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q44",
+    "materia": "Literatura",
+    "assunto": "Romantismo",
+    "subassunto": "Ultrarromantismo (Álvares de Azevedo — Noite na Taverna)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q45",
+    "materia": "Literatura",
+    "assunto": "Realismo, Naturalismo e Parnasianismo",
+    "subassunto": "Naturalismo (Adolfo Caminha — O Bom-Crioulo)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q46_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Compreensão de texto sobre medicina alternativa",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q47_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Razões para a expansão da medicina alternativa",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q48_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Vocabulário e Semântica",
+    "subassunto": "Associação lexical contextual em espanhol",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q49_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Objetivo comunicativo de campanha sobre diabetes",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q50_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Gramática e Coesão",
+    "subassunto": "Valor semântico do conector condicional 'Si'",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q51_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Inferência em charge sobre tabagismo",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q52_espanhol",
+    "materia": "Língua Espanhola",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Objetivo comunicativo e ironia em texto multimodal",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q46_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Modalização e grau de certeza no discurso científico",
+    "tags_secundarias": [
+      "Gramática e Coesão"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q47_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Associação de ideias e autores no texto",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q48_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Gramática e Coesão",
+    "subassunto": "Referenciação pronominal e coesão textual",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q49_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Compreensão de resultados de pesquisa científica (The Lancet)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q50_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Identificação do público-alvo do texto",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q51_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Compreensão de informações sobre sintomas de depressão",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p2_q52_ingles",
+    "materia": "Língua Inglesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Objetivo comunicativo principal do texto",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q01",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Imperialismo dos EUA, Canal do Panamá e projeto do Canal da Nicarágua",
+    "tags_secundarias": [
+      "Geopolítica e Globalização"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q02",
+    "materia": "Geografia",
+    "assunto": "Geografia Humana e Demografia",
+    "subassunto": "Meio técnico-científico-informacional, paisagem e urbanização",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q03",
+    "materia": "Língua Portuguesa",
+    "assunto": "Sintaxe",
+    "subassunto": "Concordância verbal e emprego de verbos impessoais",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q04",
+    "materia": "Filosofia",
+    "assunto": "Ética e Filosofia Política",
+    "subassunto": "Utilitarismo e crítica ética ao crescimento econômico",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q05",
+    "materia": "Filosofia",
+    "assunto": "Ética e Filosofia Política",
+    "subassunto": "Democracia direta e democracia representativa",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q06",
+    "materia": "Física",
+    "assunto": "Eletricidade e Magnetismo",
+    "subassunto": "Linhas de campo elétrico e potencial elétrico",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q07",
+    "materia": "Química",
+    "assunto": "Química Orgânica",
+    "subassunto": "Funções orgânicas (aminas terciárias) e caráter ácido-base",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q08",
+    "materia": "Matemática",
+    "assunto": "Álgebra e Funções",
+    "subassunto": "Números complexos e plano de Argand-Gauss",
+    "tags_secundarias": [
+      "Geometria Plana"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q09",
+    "materia": "Biologia",
+    "assunto": "Fisiologia Humana e Saúde",
+    "subassunto": "Doenças bacterianas, protozooses e viroses",
+    "tags_secundarias": [
+      "Microbiologia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q10",
+    "materia": "Matemática",
+    "assunto": "Geometria Plana",
+    "subassunto": "Geometria analítica (equação da reta, paralelismo e perpendicularismo)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q11",
+    "materia": "Física",
+    "assunto": "Óptica",
+    "subassunto": "Refração da luz e lentes delgadas",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q12",
+    "materia": "Língua Portuguesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Leitura e análise de artigo de opinião (tecnologia no futebol)",
+    "tags_secundarias": [
+      "Gêneros Textuais e Variação Linguística"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q13",
+    "materia": "Física",
+    "assunto": "Física Moderna",
+    "subassunto": "Efeito fotoelétrico e quantização da radiação (Einstein)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q14",
+    "materia": "Filosofia",
+    "assunto": "Filosofia Moderna",
+    "subassunto": "Teoria do conhecimento, crença verdadeira justificada e inteligência artificial",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q15",
+    "materia": "Matemática",
+    "assunto": "Álgebra e Funções",
+    "subassunto": "Polinômios e raízes de equação do 3º grau",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q16",
+    "materia": "Geografia",
+    "assunto": "Biomas e Meio Ambiente",
+    "subassunto": "Lixo eletrônico, logística reversa (PNRS) e Convenção de Basileia",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q17",
+    "materia": "Língua Portuguesa",
+    "assunto": "Coesão e Coerência",
+    "subassunto": "Conectivos lógicos (condição e causa) em infográfico",
+    "tags_secundarias": [
+      "Sintaxe"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q18",
+    "materia": "Língua Portuguesa",
+    "assunto": "Sintaxe",
+    "subassunto": "Pontuação e orações subordinadas adjetivas explicativas/restritivas",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q19",
+    "materia": "Literatura",
+    "assunto": "Pré-Modernismo e Modernismo",
+    "subassunto": "Poesia modernista (Mário Quintana — 'Emergência')",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q20",
+    "materia": "Língua Portuguesa",
+    "assunto": "Interpretação de Texto",
+    "subassunto": "Compreensão de texto jornalístico sobre jornalismo automatizado",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q21",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Queda do Muro de Berlim (1989) e fim da Guerra Fria",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q22",
+    "materia": "Literatura",
+    "assunto": "Pré-Modernismo e Modernismo",
+    "subassunto": "Romance modernista de 30 (Erico Verissimo — Caminhos Cruzados / Clarissa)",
+    "tags_secundarias": [],
+    "confianca": "media",
+    "revisar_classificacao": true
+  },
+  {
+    "id": "2013_p3_q23",
+    "materia": "Química",
+    "assunto": "Química Orgânica",
+    "subassunto": "Carboidratos, polissacarídeos (celulose) e monômeros (glicose)",
+    "tags_secundarias": [
+      "Bioquímica"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q24",
+    "materia": "Biologia",
+    "assunto": "Zoologia e Taxonomia",
+    "subassunto": "Adaptações evolutivas dos répteis ao ambiente terrestre (epiderme queratinizada)",
+    "tags_secundarias": [
+      "Evolução"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q25",
+    "materia": "Biologia",
+    "assunto": "Citologia e Metabolismo Celular",
+    "subassunto": "Bactérias e formação de endósporos de resistência",
+    "tags_secundarias": [
+      "Microbiologia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q26",
+    "materia": "Geografia",
+    "assunto": "Geografia Econômica e Agrária",
+    "subassunto": "Espaço agrário do Rio Grande do Sul e modernização agrícola",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q27",
+    "materia": "Geografia",
+    "assunto": "Geografia Econômica e Agrária",
+    "subassunto": "Uso de agrotóxicos e segurança alimentar no Brasil",
+    "tags_secundarias": [
+      "Biomas e Meio Ambiente"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q28",
+    "materia": "Química",
+    "assunto": "Química Orgânica",
+    "subassunto": "Reações orgânicas e conversão de biomassa (álcool, aldeído e ácido carboxílico)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q29",
+    "materia": "Biologia",
+    "assunto": "Citologia e Metabolismo Celular",
+    "subassunto": "Fungos (leveduras), nutrição heterotrófica e fermentação alcoólica",
+    "tags_secundarias": [
+      "Zoologia e Taxonomia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q30",
+    "materia": "Química",
+    "assunto": "Química Orgânica",
+    "subassunto": "Reações orgânicas de adição (hidratação de alcenos) e isomeria",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q31",
+    "materia": "Química",
+    "assunto": "Química Orgânica",
+    "subassunto": "Ácidos nucleicos, bases nitrogenadas e ligações de hidrogênio",
+    "tags_secundarias": [
+      "Bioquímica"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q32",
+    "materia": "Filosofia",
+    "assunto": "Ética e Filosofia Política",
+    "subassunto": "Bioética, autonomia individual, existencialismo e consequencialismo",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q33",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Primeira Guerra Mundial e guerra industrial/tecnológica",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q34",
+    "materia": "Geografia",
+    "assunto": "Cartografia",
+    "subassunto": "Geotecnologias, território brasileiro e atualização de áreas pelo IBGE",
+    "tags_secundarias": [
+      "Geografia Física e Geomorfologia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q35",
+    "materia": "Literatura",
+    "assunto": "Literatura Contemporânea",
+    "subassunto": "Teatro brasileiro contemporâneo (Chico Buarque e Ruy Guerra — Calabar)",
+    "tags_secundarias": [
+      "História do Brasil Colônia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q36",
+    "materia": "Geografia",
+    "assunto": "Biomas e Meio Ambiente",
+    "subassunto": "Gestão costeira, dunas frontais e ordenamento territorial",
+    "tags_secundarias": [
+      "Geografia Física e Geomorfologia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q37",
+    "materia": "Física",
+    "assunto": "Eletricidade e Magnetismo",
+    "subassunto": "Transformadores, indução eletromagnética (Lei de Faraday) e transmissão de energia",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q38",
+    "materia": "Filosofia",
+    "assunto": "Ética e Filosofia Política",
+    "subassunto": "Lógica informal e falácia da ladeira escorregadia",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q39",
+    "materia": "Geografia",
+    "assunto": "Geografia Econômica e Agrária",
+    "subassunto": "Infraestrutura energética e obras da Copa de 2014 no Brasil",
+    "tags_secundarias": [
+      "Cartografia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q40",
+    "materia": "Matemática",
+    "assunto": "Aritmética e Matemática Financeira",
+    "subassunto": "Juros simples e juros compostos",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q41",
+    "materia": "Filosofia",
+    "assunto": "Ética e Filosofia Política",
+    "subassunto": "Mobilidade urbana, tecnologia e justiça social (Ivan Illich)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q42",
+    "materia": "Matemática",
+    "assunto": "Geometria Espacial",
+    "subassunto": "Volume de semicilindro",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q43",
+    "materia": "Filosofia",
+    "assunto": "Filosofia Moderna",
+    "subassunto": "Racionalismo, empirismo e contratualismo (Descartes, Bacon e Rousseau)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q44",
+    "materia": "Literatura",
+    "assunto": "Pré-Modernismo e Modernismo",
+    "subassunto": "Segunda geração modernista (Carlos Drummond de Andrade — 'Coração numeroso')",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q45",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Guerras mundiais e violência contra civis no século XX",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q46",
+    "materia": "Literatura",
+    "assunto": "Literatura Contemporânea",
+    "subassunto": "Conto brasileiro contemporâneo (Lygia Fagundes Telles)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q47",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Globalização econômica e deslocalização industrial",
+    "tags_secundarias": [
+      "Geopolítica e Globalização"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q48",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Revolução técnico-científica, internet e globalização",
+    "tags_secundarias": [
+      "Geopolítica e Globalização"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q49",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Movimento pelos direitos civis nos EUA (Martin Luther King e Barack Obama)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q50",
+    "materia": "Filosofia",
+    "assunto": "Ética e Filosofia Política",
+    "subassunto": "Distinção entre enunciados descritivos e normativos (Guilhotina de Hume)",
+    "tags_secundarias": [
+      "Filosofia Moderna"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q51",
+    "materia": "Biologia",
+    "assunto": "Botânica",
+    "subassunto": "Semelhanças biológicas entre angiospermas e animais (pluricelularidade e gametas)",
+    "tags_secundarias": [
+      "Zoologia e Taxonomia"
+    ],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q52",
+    "materia": "História",
+    "assunto": "Idade Contemporânea",
+    "subassunto": "Golpe militar de 1973 no Chile e ditaduras na América Latina",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
+    "id": "2013_p3_q53",
+    "materia": "Física",
+    "assunto": "Ondulatória",
+    "subassunto": "Ondas eletromagnéticas (ondas de rádio, frequência e propagação)",
+    "tags_secundarias": [],
+    "confianca": "alta",
+    "revisar_classificacao": false
+  },
+  {
     "id": "2023_p1_q01",
     "materia": "História",
     "assunto": "História Geral e do Brasil",

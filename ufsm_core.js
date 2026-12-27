@@ -25,12 +25,34 @@
      ESTRUTURA OFICIAL POR ANO (PROVA, LIMITE DE TEMPO E ESCALA)
      - 2024–2026: P1 (40q · 3h), P2 (40q · 3h), P3 (40q · 5h c/ Redação) = 120q + Redação (0–10) = 130 pts
      - 2023 (Vestibular Extraordinário): P1 (56q · 4h), P2 (30q · 4h c/ Redação) = 86q (0–80) + Redação (0–20) = 100 pts
+     - 2012–2013 (Provas Seletivas): PS1 (38q), PS2 (52q), PS3 (53q, sem LE) = 143q (sem dados de classificados nem conversão para 0–130)
      ------------------------------------------------------------------------ */
   function obterConfigAnoVestibular(ano) {
     const anoNum = Number(ano);
+    if (anoNum === 2012 || anoNum === 2013) {
+      return {
+        ano: anoNum,
+        semDadosClassificados: true,
+        escalaMaxima: null,
+        pesoObjetivaTotal: 143,
+        pesoRedacaoTotal: 0,
+        fatorRedacao: 0,
+        notaMinimaRedacao: null,
+        totalQuestoesCiclo: 143,
+        provas: [
+          { p: "1", esperado: 38, duracao: "3h · PS1 (30 comuns + 8 LE)", limiteSegundos: 3 * 3600, temRedacao: false, faixa: "1–38" },
+          { p: "2", esperado: 52, duracao: "4h · PS2 (45 comuns + 7 LE)", limiteSegundos: 4 * 3600, temRedacao: false, faixa: "1–52" },
+          { p: "3", esperado: 53, duracao: "4h · PS3 (sem LE)", limiteSegundos: 4 * 3600, temRedacao: false, faixa: "1–53" }
+        ],
+        rotuloIntegrado: "PS1 + PS2 + PS3",
+        subtituloAno: `Vestibular UFSM ${anoNum}`,
+        descricaoFormula: `Edição histórica UFSM ${anoNum} (143 questões objetivas): exibe apenas desempenho objetivo real, sem chance de aprovação e sem conversão para a escala de 0 a 130.`
+      };
+    }
     if (anoNum === 2023) {
       return {
         ano: 2023,
+        semDadosClassificados: false,
         escalaMaxima: 100,
         pesoObjetivaTotal: 80,
         pesoRedacaoTotal: 20,
@@ -110,6 +132,30 @@
         cicloCompleto ||
         (integrado120 && totalQuestoesProva >= cfg.totalQuestoesCiclo)
       );
+
+      // Anos históricos sem dados de classificados (2012/2013): NUNCA converter para 0–130!
+      if (cfg.semDadosClassificados) {
+        return {
+          acertos,
+          totalValidas,
+          anuladas,
+          totalQuestoesProva,
+          aproveitamentoValidoPct,
+          ehParcial: !completo,
+          semDadosClassificados: true,
+          escalaMaxima: null,
+          escoreObjetivoReal: pontosBrutosReais,
+          escoreObjetivoEscala: null,
+          escoreObjetivo120: null,
+          notaRedacao: null,
+          escoreFinalEscala: null,
+          escoreFinal130: null,
+          apenasObjetiva: true,
+          eliminadoRedacao: false,
+          metodo: "historico_sem_classificados",
+          descricaoMetodo: `Resultado real UFSM ${cfg.ano}: ${acertos}/${totalValidas} questões válidas (${fmtPt(aproveitamentoValidoPct, 1)}%)${anuladas > 0 ? ` + ${anuladas} anulada(s)` : ""}. Sem dados de classificados e sem conversão para 0–130.`
+        };
+      }
 
       // Prova avulsa ou parcial: NUNCA projetar para 120 ou 130!
       if (!completo) {
@@ -213,6 +259,26 @@
     const nomeCurso = curso && (hist.porCurso?.[curso] || getCursosCatalog()[curso]) ? curso : st.curso;
     const modId = modalidade && MODALIDADES_META[modalidade] ? modalidade : st.modalidade;
     const cfg = obterConfigAnoVestibular(ano);
+    if (cfg.semDadosClassificados) {
+      return {
+        ano: cfg.ano,
+        curso: nomeCurso,
+        modalidade: modId,
+        escalaMaxima: null,
+        semDadosClassificados: true,
+        disponivel: false,
+        corteAno: null,
+        notaRedacaoEstimada: null,
+        pontosAtuaisObj: acertosAtuais + anuladasAtuais,
+        questoesFeitas,
+        questoesRestantes: Math.max(0, cfg.totalQuestoesCiclo - questoesFeitas),
+        totalQuestoesCiclo: cfg.totalQuestoesCiclo,
+        faltamAcertos: null,
+        pctNecessarioRestante: null,
+        jaAtingiu: false,
+        impossivel: false
+      };
+    }
     const anoStr = String(cfg.ano);
     const regAno = hist.porCurso?.[nomeCurso]?.[anoStr]?.[modId] || null;
     const disponivel = Boolean(regAno && regAno.disponivel && typeof regAno.nota_ultimo_classificado === "number");
