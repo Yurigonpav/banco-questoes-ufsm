@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261224a">
+  <link rel="stylesheet" href="style.css?v=20261226d">
   <link rel="stylesheet" href="ufsm_theme.css?v=20261214c">
   <link rel="stylesheet" href="responsivo_mobile.css?v=20261226b">
   <link rel="stylesheet" href="ranking_supabase.css?v=20261224b">
@@ -451,68 +451,62 @@
             Ela permanece disponível para leitura e estudo, mas não é contabilizada como acerto ou erro na sua pontuação.
           </div>
 
-          <div class="questao-corpo-grid">
-            <div class="questao-coluna-enunciado">
-              <!-- Consulta exclusiva para questões de Química: Tabela Periódica UFSM -->
-              <section id="bloco-tabela-periodica" class="bloco-tabela-periodica oculto" aria-label="Tabela Periódica oficial">
-                <div class="tabela-periodica-topo">
-                  <button type="button" class="botao-secundario botao-pequeno" id="btn-toggle-tabela-periodica" aria-expanded="false">
-                    <i data-lucide="table-2" class="icone-lucide icone-xs"></i>
-                    <span>Consultar Tabela Periódica</span>
-                  </button>
-                  <span class="texto-suave texto-pequeno">Disponível para consulta em questões de Química</span>
-                </div>
-                <div id="conteudo-tabela-periodica" class="tabela-periodica-corpo oculto">
-                  <figure class="figura-questao">
-                    <img id="img-tabela-periodica" src="imagens/tabela_peri%C3%B3dica.png" alt="Tabela Periódica dos Elementos — UFSM" loading="lazy">
-                    <figcaption>Clique na Tabela Periódica para ampliar em tela cheia.</figcaption>
-                  </figure>
-                </div>
-              </section>
-
-              <!-- Texto-base compartilhado -->
-              <section id="bloco-texto-base" class="bloco-texto-base oculto">
-                <div class="texto-base-cabecalho">
-                  <button type="button" class="botao-colapsar" id="btn-toggle-texto-base" aria-expanded="true">
-                    <span id="rotulo-texto-base">Ocultar texto de apoio</span>
-                  </button>
-                </div>
-                <div id="conteudo-texto-base" class="texto-base-corpo"></div>
-              </section>
-
-              <!-- Recorte completo da prova -->
-              <section id="bloco-recorte-completo" class="bloco-recorte">
-                <figure class="figura-questao">
-                  <img id="img-recorte-completo" alt="Recorte original completo da questão na prova da UFSM" loading="lazy">
-                  <figcaption>Clique na imagem para ampliar.</figcaption>
-                </figure>
-              </section>
+          <!-- Consulta exclusiva para questões de Química: Tabela Periódica UFSM -->
+          <section id="bloco-tabela-periodica" class="bloco-tabela-periodica oculto" aria-label="Tabela Periódica oficial">
+            <div class="tabela-periodica-topo">
+              <button type="button" class="botao-secundario botao-pequeno" id="btn-toggle-tabela-periodica" aria-expanded="false">
+                <i data-lucide="table-2" class="icone-lucide icone-xs"></i>
+                <span>Consultar Tabela Periódica</span>
+              </button>
+              <span class="texto-suave texto-pequeno">Disponível para consulta em questões de Química</span>
             </div>
-
-            <div class="questao-coluna-resposta">
-              <!-- Alternativas (Cartão-Resposta Oficial UFSM) -->
-              <section class="bloco-alternativas" aria-label="Cartão-Resposta">
-                <div class="cartao-resposta-topo">
-                  <h2 class="titulo-secao-alternativas" id="titulo-alternativas">Cartão-resposta · Selecione uma alternativa</h2>
-                  <span class="cartao-resposta-instrucao">Preencha a bolinha correspondente (A–E)</span>
-                </div>
-                <div id="lista-alternativas" class="lista-alternativas"></div>
-              </section>
-
-              <!-- Ações e feedback -->
-              <section class="bloco-acao-resposta">
-                <div class="acoes-principais">
-                  <button type="button" class="botao-primario" id="btn-responder" disabled>
-                    Responder questão
-                  </button>
-                  <button type="button" class="botao-secundario oculto" id="btn-refazer">
-                    Tentar novamente
-                  </button>
-                </div>
-                <div id="feedback-resposta" class="feedback oculto" role="status" aria-live="polite"></div>
-              </section>
+            <div id="conteudo-tabela-periodica" class="tabela-periodica-corpo oculto">
+              <figure class="figura-questao">
+                <img id="img-tabela-periodica" src="imagens/tabela_peri%C3%B3dica.png" alt="Tabela Periódica dos Elementos — UFSM" loading="lazy">
+                <figcaption>Clique na Tabela Periódica para ampliar em tela cheia.</figcaption>
+              </figure>
             </div>
-          </div>
+          </section>
+
+          <!-- Texto-base compartilhado -->
+          <section id="bloco-texto-base" class="bloco-texto-base oculto">
+            <div class="texto-base-cabecalho">
+              <button type="button" class="botao-colapsar" id="btn-toggle-texto-base" aria-expanded="true">
+                <span id="rotulo-texto-base">Ocultar texto de apoio</span>
+              </button>
+            </div>
+            <div id="conteudo-texto-base" class="texto-base-corpo"></div>
+          </section>
+
+          <!-- Recorte completo da prova -->
+          <section id="bloco-recorte-completo" class="bloco-recorte">
+            <figure class="figura-questao">
+              <img id="img-recorte-completo" alt="Recorte original completo da questão na prova da UFSM" loading="lazy">
+              <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+          </section>
+
+          <!-- Alternativas (Cartão-Resposta Oficial UFSM) -->
+          <section class="bloco-alternativas" aria-label="Cartão-Resposta">
+            <div class="cartao-resposta-topo">
+              <h2 class="titulo-secao-alternativas" id="titulo-alternativas">Cartão-resposta · Selecione uma alternativa</h2>
+              <span class="cartao-resposta-instrucao">Preencha a bolinha correspondente (A–E)</span>
+            </div>
+            <div id="lista-alternativas" class="lista-alternativas"></div>
+          </section>
+
+          <!-- Ações e feedback -->
+          <section class="bloco-acao-resposta">
+            <div class="acoes-principais">
+              <button type="button" class="botao-primario" id="btn-responder" disabled>
+                Responder questão
+              </button>
+              <button type="button" class="botao-secundario oculto" id="btn-refazer">
+                Tentar novamente
+              </button>
+            </div>
+            <div id="feedback-resposta" class="feedback oculto" role="status" aria-live="polite"></div>
+          </section>
 
           <!-- Rodapé da questão -->
           <footer class="questao-rodape">
@@ -1013,7 +1007,7 @@
   <script src="questoes_data.js"></script>
   <script src="classificacao_data.js"></script>
   <script src="redacoes_oficiais_data.js"></script>
-  <script src="ferramentas_questao.js?v=4"></script>
+  <script src="ferramentas_questao.js?v=5"></script>
   <script src="app.js?v=20261226b"></script>
   <script src="tema_aparencia.js?v=20261214c"></script>
   <script src="gamificacao.js?v=20261224a"></script>

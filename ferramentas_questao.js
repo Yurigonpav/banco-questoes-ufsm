@@ -34,7 +34,7 @@
   const LIMITE_HISTORICO = 50;
   const RAIO_BORRACHA_PX = 14;
   const DISTANCIA_MINIMA_PONTOS = 0.0015;
-  const NIVEIS_ZOOM = [1, 1.25, 1.5, 1.75, 2];
+  const NIVEIS_ZOOM = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2];
 
   // Celular em pé (< 700px) ou deitado (altura < 600px com toque)
   const QUERY_CELULAR = '(max-width: 699px), (max-height: 599px) and (any-pointer: coarse)';
@@ -456,7 +456,7 @@
           overflow: visible !important;
         }
         .fq-zoom-conteudo,
-        .fq-zoom-conteudo.fq-zoom-conteudo--ampliado {
+        .fq-zoom-conteudo.fq-zoom-conteudo--dimensionado {
           width: 100% !important;
           margin: 0 auto !important;
         }
@@ -467,25 +467,22 @@
         }
       }
 
-      /* ---------- Zoom na questão (tablet e computador) ---------- */
+      /* ---------- Zoom na questão (sempre centralizado e encaixado dentro da moldura) ---------- */
       .fq-zoom-palco {
         position: relative;
         width: 100%;
-        overflow: auto;
-        -webkit-overflow-scrolling: touch;
+        overflow: hidden;
       }
       .fq-zoom-conteudo {
         position: relative;
         display: block;
         margin: 0 auto;
-        width: 100%;
+        max-width: 100%;
       }
-      .fq-zoom-conteudo--ampliado {
-        margin: 0;
-      }
-      .fq-zoom-conteudo--ampliado > img {
+      .fq-zoom-conteudo--dimensionado > img {
         width: 100% !important;
-        max-width: none !important;
+        max-width: 100% !important;
+        height: auto !important;
       }
 
       /* ---------- Camada de desenho sobre a imagem ---------- */
@@ -1219,22 +1216,68 @@
       redesenhar();
     }
 
+    function calcularLimiteZoom() {
+      const larguraDisponivel = zoomPalco.clientWidth;
+      const larguraNatural = imagem.naturalWidth;
+      if (!larguraDisponivel || !larguraNatural) {
+        return {
+          pronto: false,
+          larguraDisponivel: larguraDisponivel || 0,
+          larguraBase: 0,
+          zoomMaximo: NIVEIS_ZOOM[NIVEIS_ZOOM.length - 1]
+        };
+      }
+      const larguraBase = Math.min(larguraNatural, larguraDisponivel);
+      const razaoMax = larguraBase > 0 ? larguraDisponivel / larguraBase : 1;
+      const zoomMaximo = Math.max(1, Math.min(NIVEIS_ZOOM[NIVEIS_ZOOM.length - 1], razaoMax));
+      return { pronto: true, larguraDisponivel: larguraDisponivel, larguraBase: larguraBase, zoomMaximo: zoomMaximo };
+    }
+
     function aplicarZoom() {
       const emCelular = ehCelular();
-      const z = emCelular ? 1 : preferencias.zoom;
-      const ampliado = z > 1.001;
-      zoomConteudo.classList.toggle('fq-zoom-conteudo--ampliado', ampliado);
-      zoomConteudo.style.width = ampliado ? Math.round(z * 100) + '%' : '100%';
-      atualizarBotoesZoom();
+      const info = calcularLimiteZoom();
+
+      if (emCelular || !info.pronto) {
+        zoomConteudo.classList.remove('fq-zoom-conteudo--dimensionado');
+        zoomConteudo.style.width = '';
+        atualizarBotoesZoom(info);
+        requestAnimationFrame(ajustarTelaAoTamanhoDaImagem);
+        return;
+      }
+
+      const zEfetivo = Math.max(NIVEIS_ZOOM[0], Math.min(preferencias.zoom, info.zoomMaximo));
+      const larguraFinal = Math.min(
+        info.larguraDisponivel,
+        Math.max(160, Math.round(info.larguraBase * zEfetivo))
+      );
+
+      zoomConteudo.classList.add('fq-zoom-conteudo--dimensionado');
+      zoomConteudo.style.width = larguraFinal + 'px';
+      atualizarBotoesZoom(info, zEfetivo);
       requestAnimationFrame(ajustarTelaAoTamanhoDaImagem);
     }
 
     function ajustarZoom(delta) {
       if (ehCelular()) return;
-      const indiceAtual = NIVEIS_ZOOM.indexOf(preferencias.zoom);
-      const base = indiceAtual === -1 ? 0 : indiceAtual;
-      const proximo = Math.max(0, Math.min(NIVEIS_ZOOM.length - 1, base + delta));
-      preferencias.zoom = NIVEIS_ZOOM[proximo];
+      const info = calcularLimiteZoom();
+      const zAtual = info.pronto
+        ? Math.min(preferencias.zoom, info.zoomMaximo)
+        : preferencias.zoom;
+
+      if (delta > 0) {
+        const proximo = NIVEIS_ZOOM.find(function (n) { return n > zAtual + 0.001; });
+        if (proximo !== undefined && proximo <= info.zoomMaximo + 0.001) {
+          preferencias.zoom = proximo;
+        } else if (info.pronto && info.zoomMaximo > zAtual + 0.01) {
+          preferencias.zoom = Math.round(info.zoomMaximo * 100) / 100;
+        }
+      } else if (delta < 0) {
+        let anterior = NIVEIS_ZOOM[0];
+        for (let i = 0; i < NIVEIS_ZOOM.length; i++) {
+          if (NIVEIS_ZOOM[i] < zAtual - 0.001) anterior = NIVEIS_ZOOM[i];
+        }
+        preferencias.zoom = anterior;
+      }
       aplicarZoom();
     }
 
@@ -1643,12 +1686,18 @@
       atualizarInterface();
     }
 
-    function atualizarBotoesZoom() {
-      const z = ehCelular() ? 1 : preferencias.zoom;
+    function atualizarBotoesZoom(infoZoom, zEfetivo) {
+      const emCelular = ehCelular();
+      const info = infoZoom || calcularLimiteZoom();
+      const z = emCelular
+        ? 1
+        : (zEfetivo !== undefined ? zEfetivo : (info.pronto ? Math.min(preferencias.zoom, info.zoomMaximo) : preferencias.zoom));
       // Mantém o percentual visível inclusive na barra vertical estreita
       botaoZoomPct.textContent = Math.round(z * 100) + '%';
-      botaoZoomMenos.disabled = z <= NIVEIS_ZOOM[0];
-      botaoZoomMais.disabled = z >= NIVEIS_ZOOM[NIVEIS_ZOOM.length - 1];
+      botaoZoomMenos.disabled = z <= NIVEIS_ZOOM[0] + 0.001;
+      botaoZoomMais.disabled = info.pronto
+        ? z >= info.zoomMaximo - 0.005
+        : z >= NIVEIS_ZOOM[NIVEIS_ZOOM.length - 1] - 0.001;
     }
 
     function atualizarBotoesDeAcao() {
@@ -1723,11 +1772,18 @@
     window.addEventListener('resize', aoMudarViewport);
 
     let observador = null;
+    let observadorPalco = null;
     if (typeof ResizeObserver !== 'undefined') {
       observador = new ResizeObserver(ajustarTelaAoTamanhoDaImagem);
       observador.observe(imagem);
+      observadorPalco = new ResizeObserver(aplicarZoom);
+      observadorPalco.observe(zoomPalco);
     }
-    imagem.addEventListener('load', ajustarTelaAoTamanhoDaImagem);
+    function aoCarregarImagem() {
+      aplicarZoom();
+      ajustarTelaAoTamanhoDaImagem();
+    }
+    imagem.addEventListener('load', aoCarregarImagem);
 
     controladorAtual = {
       alternarFerramenta: function (nome) {
@@ -1767,7 +1823,8 @@
       window.removeEventListener('resize', aoMudarViewport);
       document.removeEventListener('pointerdown', aoClicarForaFlutuante);
       if (observador) observador.disconnect();
-      imagem.removeEventListener('load', ajustarTelaAoTamanhoDaImagem);
+      if (observadorPalco) observadorPalco.disconnect();
+      imagem.removeEventListener('load', aoCarregarImagem);
       rascunho.destruir();
       fabToggle.remove();
       tela.remove();

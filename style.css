@@ -1412,12 +1412,13 @@ input[type="number"]:focus {
 .bloco-acao-resposta {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+  margin-top: 8px;
 }
 
 .acoes-principais {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
