@@ -104,40 +104,7 @@
   }
 }
 
-/* ---------- 3. Tablet deitado (paisagem): questão à esquerda, alternativas à direita ---------- */
-@media (min-width: 700px) and (min-height: 600px) and (any-pointer: coarse) and (orientation: landscape) {
-  .questao-corpo-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr);
-    gap: 20px;
-    align-items: start;
-  }
-
-  .questao-coluna-enunciado {
-    min-width: 0;
-  }
-
-  .questao-coluna-resposta {
-    min-width: 0;
-    position: sticky;
-    top: 76px;
-    max-height: calc(100vh - 96px);
-    overflow-y: auto;
-    padding-right: 2px;
-  }
-
-  .questao-coluna-resposta .bloco-alternativas {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-    border-top: none !important;
-  }
-
-  .questao-coluna-resposta .cartao-resposta-topo {
-    margin-bottom: 10px;
-  }
-}
-
-/* Barra vertical estreita em tablet com largura >= 960px: botões 44x44px dentro de 56px */
+/* ---------- 3. Barra vertical estreita em tablet com largura >= 960px: botões 44x44px dentro de 56px ---------- */
 @media (min-width: 960px) and (min-height: 600px) and (any-pointer: coarse) {
   .fq-espaco-trabalho {
     grid-template-columns: 56px minmax(0, 1fr) !important;
@@ -161,17 +128,8 @@
   }
 }
 
-/* ---------- 4. Tablet em pé (retrato): 1 coluna + menu lateral do MedTrack recolhível ---------- */
+/* ---------- 4. Tablet em pé (retrato): menu lateral do MedTrack recolhível ---------- */
 @media (min-width: 700px) and (min-height: 600px) and (any-pointer: coarse) and (orientation: portrait) {
-  .questao-corpo-grid {
-    display: block;
-  }
-
-  .questao-coluna-resposta {
-    position: static;
-    max-height: none;
-    overflow: visible;
-  }
 
   /* MedTrack: menu lateral recolhível também em tablets em pé (> 820px, ex.: iPad Air/Pro) */
   .app-shell .sidebar {

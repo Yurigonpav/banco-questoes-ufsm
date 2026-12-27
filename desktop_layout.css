@@ -105,36 +105,3 @@
     max-width: 70ch;
   }
 }
-
-/* ---------- 8. Computador e Tablet deitado (>= 1024px e altura >= 600px): mesma interface em 2 colunas ---------- */
-@media (min-width: 1024px) and (min-height: 600px) {
-  .questao-corpo-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.65fr) minmax(270px, 340px);
-    gap: 20px;
-    align-items: start;
-  }
-
-  .questao-coluna-enunciado {
-    min-width: 0;
-  }
-
-  .questao-coluna-resposta {
-    min-width: 0;
-    position: sticky;
-    top: 76px;
-    max-height: calc(100vh - 96px);
-    overflow-y: auto;
-    padding-right: 2px;
-  }
-
-  .questao-coluna-resposta .bloco-alternativas {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-    border-top: none !important;
-  }
-
-  .questao-coluna-resposta .cartao-resposta-topo {
-    margin-bottom: 10px;
-  }
-}
