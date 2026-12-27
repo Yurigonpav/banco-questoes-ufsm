@@ -144,6 +144,7 @@
       .timer { align-items: flex-start; }
     }
   </style>
+  <link rel="stylesheet" href="tablet.css?v=20261226a">
 </head>
 <body>
   <main>
@@ -576,6 +577,40 @@ ${el.texto.value.trim()}`;
     window.addEventListener("storage", (evento) => {
       if (evento.key === CHAVE_TEMA) carregarTema();
     });
+    const CHAVE_RASCUNHO_REDACAO = "ufsm_redacao_rascunho_v1";
+
+    function salvarRascunhoRedacao() {
+      try {
+        const dados = {
+          ano: el.ano.value,
+          genero: el.genero.value,
+          tema: el.tema.value,
+          texto: el.texto.value
+        };
+        if (!dados.tema.trim() && !dados.texto.trim()) {
+          localStorage.removeItem(CHAVE_RASCUNHO_REDACAO);
+        } else {
+          localStorage.setItem(CHAVE_RASCUNHO_REDACAO, JSON.stringify(dados));
+        }
+      } catch {}
+    }
+
+    function restaurarRascunhoRedacao() {
+      try {
+        const bruto = localStorage.getItem(CHAVE_RASCUNHO_REDACAO);
+        if (!bruto) return;
+        const dados = JSON.parse(bruto);
+        if (!dados || typeof dados !== "object") return;
+        if (dados.ano && !el.ano.value && (window.UFSM_REDACOES_METADADOS || {})[dados.ano]) {
+          el.ano.value = dados.ano;
+          carregarProposta(dados.ano);
+        }
+        if (dados.genero && CRITERIOS[dados.genero]) el.genero.value = dados.genero;
+        if (typeof dados.tema === "string" && dados.tema) el.tema.value = dados.tema;
+        if (typeof dados.texto === "string" && dados.texto) el.texto.value = dados.texto;
+      } catch {}
+    }
+
     el.ano.addEventListener("change", () => {
       if (el.ano.value) carregarProposta(el.ano.value);
       else {
@@ -586,8 +621,14 @@ ${el.texto.value.trim()}`;
         el.painelProposta.hidden = true;
         el.paginasProposta.replaceChildren();
       }
+      salvarRascunhoRedacao();
     });
-    el.texto.addEventListener("input", atualizarContador);
+    el.genero.addEventListener("change", salvarRascunhoRedacao);
+    el.tema.addEventListener("input", salvarRascunhoRedacao);
+    el.texto.addEventListener("input", () => {
+      atualizarContador();
+      salvarRascunhoRedacao();
+    });
     document.getElementById("botaoChatGPT").addEventListener("click", corrigirNoChatGPT);
     document.getElementById("botaoSalvarNota").addEventListener("click", salvarNota);
     document.getElementById("botaoLimparHistorico").addEventListener("click", () => {
@@ -601,13 +642,14 @@ ${el.texto.value.trim()}`;
 
     carregarTema();
     atualizarHistorico();
-    atualizarContador();
     const parametros = new URLSearchParams(window.location.search);
     const anoInicial = parametros.get("ano");
     if (anoInicial && (window.UFSM_REDACOES_METADADOS || {})[anoInicial]) {
       el.ano.value = anoInicial;
       carregarProposta(anoInicial);
     }
+    restaurarRascunhoRedacao();
+    atualizarContador();
     if (parametros.get("modo") === "simulado") {
       document.getElementById("avisoModo").textContent = "Modo simulado só de redação · cronometre sua produção sem afetar o simulado da outra aba.";
     }

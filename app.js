@@ -5234,6 +5234,10 @@
 
     const rngRed = document.getElementById(`${prefixo}-red-range`);
     if (rngRed) {
+      rngRed.addEventListener("input", () => {
+        const lbl = rngRed.closest("div")?.querySelector("label strong");
+        if (lbl) lbl.textContent = `${fmt(Number(rngRed.value), 1)} / 10,0 pts`;
+      });
       rngRed.addEventListener("change", () => {
         window.UFSMCore.saveUnifiedState({ metaRedacao: Number(rngRed.value) });
         sincronizarAposMudancaObjetivo();
@@ -6584,23 +6588,141 @@
       if (ev.target === el.modalImagem) fecharModalImagem();
     });
 
-    // Atalhos de teclado
+    // Atalhos de teclado (acessibilidade, tablet com teclado físico e desktop)
     document.addEventListener("keydown", (ev) => {
-      if (!el.modalImagem.classList.contains("oculto")) {
-        if (ev.key === "Escape") fecharModalImagem();
+      // Esc fecha sempre a janela/sobreposição mais acima
+      if (ev.key === "Escape") {
+        if (window.FerramentasQuestao && window.FerramentasQuestao.fecharSobreposicoes()) {
+          ev.preventDefault();
+          return;
+        }
+        if (el.modalImagem && !el.modalImagem.classList.contains("oculto")) {
+          ev.preventDefault();
+          fecharModalImagem();
+          return;
+        }
+        if (el.modalRedacao && !el.modalRedacao.classList.contains("oculto")) {
+          ev.preventDefault();
+          fecharModalRedacao();
+          return;
+        }
+        const modalLogin = document.getElementById("modal-login-supabase");
+        if (modalLogin && !modalLogin.classList.contains("oculto")) {
+          ev.preventDefault();
+          document.getElementById("btn-fechar-modal-login")?.click();
+          return;
+        }
+        const modalPerfil = document.getElementById("modal-perfil-supabase");
+        if (modalPerfil && !modalPerfil.classList.contains("oculto")) {
+          ev.preventDefault();
+          document.getElementById("btn-fechar-modal-perfil")?.click();
+          return;
+        }
+        if (window.FerramentasQuestao && window.FerramentasQuestao.alternarFerramenta(null)) {
+          ev.preventDefault();
+        }
         return;
       }
 
-      const tagAtiva = document.activeElement?.tagName;
-      if (tagAtiva === "SELECT" || tagAtiva === "INPUT" || tagAtiva === "TEXTAREA") return;
+      // Se algum modal estiver aberto, não dispara atalhos de questão ao fundo
+      const algumModalAberto =
+        (el.modalImagem && !el.modalImagem.classList.contains("oculto")) ||
+        (el.modalRedacao && !el.modalRedacao.classList.contains("oculto")) ||
+        Boolean(document.querySelector(".modal-imagem:not(.oculto)")) ||
+        Boolean(document.querySelector(".fq-overlay:not([hidden])"));
 
-      if (el.secaoEstudo.classList.contains("oculto")) return;
+      const ativo = document.activeElement;
+      const tagAtiva = ativo?.tagName;
+      if (tagAtiva === "SELECT" || tagAtiva === "INPUT" || tagAtiva === "TEXTAREA" || ativo?.isContentEditable) {
+        return;
+      }
 
+      // Atalho "?" funciona para abrir/fechar o guia de atalhos mesmo com ele aberto
+      if (ev.key === "?" && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        if (!el.secaoEstudo.classList.contains("oculto") && !el.cartaoQuestao.classList.contains("oculto")) {
+          ev.preventDefault();
+          if (window.FerramentasQuestao) window.FerramentasQuestao.alternarAjudaAtalhos();
+        }
+        return;
+      }
+
+      if (algumModalAberto) {
+        // Permite Ctrl+Z dentro da folha de rascunho aberta
+        if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && ev.key.toLowerCase() === "z") {
+          if (window.FerramentasQuestao) {
+            ev.preventDefault();
+            window.FerramentasQuestao.desfazer();
+          }
+        }
+        return;
+      }
+
+      if (el.secaoEstudo.classList.contains("oculto") || el.cartaoQuestao.classList.contains("oculto")) return;
+
+      // Ctrl+Z / Cmd+Z: desfazer último traço
+      if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && ev.key.toLowerCase() === "z") {
+        if (window.FerramentasQuestao) {
+          ev.preventDefault();
+          window.FerramentasQuestao.desfazer();
+        }
+        return;
+      }
+
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+
+      const tecla = ev.key.toLowerCase();
+
+      // A–E marca alternativa; Shift+A–E elimina/restaura alternativa
+      if (tecla.length === 1 && tecla >= "a" && tecla <= "e") {
+        const btnAlt = el.listaAlternativas.querySelector(`.alternativa-btn[data-letra="${tecla}"]`);
+        if (btnAlt) {
+          ev.preventDefault();
+          if (ev.shiftKey) {
+            const btnElim = btnAlt.querySelector(".fq-botao-eliminar");
+            if (btnElim) btnElim.click();
+          } else if (!btnAlt.disabled) {
+            btnAlt.click();
+          }
+        }
+        return;
+      }
+
+      // H = Marca-texto, P = Caneta, G = Borracha
+      if (!ev.shiftKey && (tecla === "h" || tecla === "p" || tecla === "g")) {
+        if (window.FerramentasQuestao) {
+          ev.preventDefault();
+          const mapa = { h: "marcaTexto", p: "caneta", g: "borracha" };
+          window.FerramentasQuestao.alternarFerramenta(mapa[tecla]);
+        }
+        return;
+      }
+
+      // Enter confirma resposta ou avança para a próxima questão
+      if (ev.key === "Enter") {
+        const focoEmOutroBotao =
+          (tagAtiva === "BUTTON" && !ativo.classList.contains("alternativa-btn")) ||
+          tagAtiva === "A" ||
+          ativo?.getAttribute("role") === "button";
+        if (focoEmOutroBotao) return;
+
+        if (el.btnResponder && !el.btnResponder.classList.contains("oculto") && !el.btnResponder.disabled) {
+          ev.preventDefault();
+          el.btnResponder.click();
+        } else if (el.btnProxima && !el.btnProxima.disabled) {
+          ev.preventDefault();
+          el.btnProxima.click();
+        }
+        return;
+      }
+
+      // ← / → navega entre questões
       if (ev.key === "ArrowLeft" && !el.btnAnterior.disabled) {
+        ev.preventDefault();
         el.btnAnterior.click();
       } else if (ev.key === "ArrowRight" && !el.btnProxima.disabled) {
         const lista = estado.simulado.ativo ? estado.simulado.questoes : estado.questoesFiltradas;
         if (estado.indiceAtual < lista.length - 1) {
+          ev.preventDefault();
           el.btnProxima.click();
         }
       }

@@ -407,6 +407,7 @@ tr:hover td { background: rgba(255,255,255,0.02); }
 <link rel="stylesheet" href="ufsm_theme.css?v=20261214c">
 <link rel="stylesheet" href="responsivo_mobile.css">
 <link rel="stylesheet" href="desktop_layout.css?v=20261211e">
+<link rel="stylesheet" href="tablet.css?v=20261226a">
 </head>
 <body>
 <!-- Barra Global Unificada UFSM (64px) — mesma identidade de index.html -->
@@ -1439,6 +1440,19 @@ function renderEvolutionSVG(g) {
   `;
 }
 
+function previewLiveRedacaoSim(val) {
+  const nota = Math.max(3.0, Math.min(10.0, Number(val)));
+  const g = calcGoalPlan({ metaRedacao: nota });
+  const lbl = document.getElementById("dashRedacaoVal");
+  if (lbl) lbl.textContent = `${fmt(nota, 1)} / 10,0 pts`;
+  const ac120 = document.getElementById("dashAcertos120");
+  if (ac120) ac120.textContent = `${g.acertosTotal120}/120`;
+  const acP = document.getElementById("dashAcertosProva");
+  if (acP) acP.textContent = `${g.acertosPorProva}/40`;
+  const taxa = document.getElementById("dashTaxaAlvo");
+  if (taxa) taxa.textContent = `${g.taxaAlvoPct.toFixed(0)}%`;
+}
+
 function updateLiveRedacaoSim(val) {
   STATE.profile.metaRedacao = Math.max(3.0, Math.min(10.0, Number(val)));
   const g = calcGoalPlan();
@@ -1735,9 +1749,9 @@ function viewDashboard() {
         <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px">
           <div class="flex justify-between items-center mb-12">
             <strong style="font-size:13px">Simulador de Redação (0 a 10 pts)</strong>
-            <span class="pill accent" style="font-family:var(--mono)">${fmt(g.notaRedacao, 1)} / 10,0 pts</span>
+            <span id="dashRedacaoVal" class="pill accent" style="font-family:var(--mono)">${fmt(g.notaRedacao, 1)} / 10,0 pts</span>
           </div>
-          <input type="range" class="range-slider" min="3.0" max="10.0" step="0.1" value="${g.notaRedacao.toFixed(1)}" oninput="updateLiveRedacaoSim(this.value)" aria-label="Simulador de nota de redação">
+          <input type="range" class="range-slider" min="3.0" max="10.0" step="0.1" value="${g.notaRedacao.toFixed(1)}" oninput="previewLiveRedacaoSim(this.value)" onchange="updateLiveRedacaoSim(this.value)" aria-label="Simulador de nota de redação">
           <div class="flex justify-between" style="font-size:11px;color:var(--text-3);margin-top:4px">
             <span>3,0 (mín.)</span><span>7,0</span><span>8,8 (padrão)</span><span>10,0</span>
           </div>
@@ -1745,15 +1759,15 @@ function viewDashboard() {
 
         <div class="reverse-grid" style="margin-top:0">
           <div class="reverse-box">
-            <div class="rv-val">${g.acertosTotal120}/120</div>
+            <div id="dashAcertos120" class="rv-val">${g.acertosTotal120}/120</div>
             <div class="rv-lbl">Acertos totais necessários</div>
           </div>
           <div class="reverse-box">
-            <div class="rv-val">${g.acertosPorProva}/40</div>
+            <div id="dashAcertosProva" class="rv-val">${g.acertosPorProva}/40</div>
             <div class="rv-lbl">Média por prova (P1, P2, P3)</div>
           </div>
           <div class="reverse-box">
-            <div class="rv-val">${g.taxaAlvoPct.toFixed(0)}%</div>
+            <div id="dashTaxaAlvo" class="rv-val">${g.taxaAlvoPct.toFixed(0)}%</div>
             <div class="rv-lbl">Aproveitamento alvo</div>
           </div>
         </div>
@@ -2022,11 +2036,8 @@ function viewTrilhas() {
 }
 
 /* ---------- VIEW 3: CONTEÚDOS OFICIAIS, CHECKLIST & AUDITORIA ---------- */
-function viewConteudos() {
+function renderConteudosUnitsList() {
   const q = (FILTER_CONTEUDO.q || "").trim().toLowerCase();
-  const discs = Object.values(DISCIPLINAS);
-  const chkGlobal = computeChecklistStats();
-
   const filteredUnits = ROADMAP_FASES.filter(u => {
     if (FILTER_CONTEUDO.area !== "ALL" && DISCIPLINAS[u.disc].area !== FILTER_CONTEUDO.area) return false;
     if (FILTER_CONTEUDO.disc !== "ALL" && u.disc !== FILTER_CONTEUDO.disc) return false;
@@ -2042,26 +2053,6 @@ function viewConteudos() {
     }
     return true;
   });
-
-  const auditRows = Object.entries(AUDITORIA.por_disciplina_prova).map(([dk, pv]) => {
-    const label = dk === "red" ? "Redação (Prova 3, p. 46)" : (DISCIPLINAS[dk]?.nome || dk);
-    const tot = (pv["1"] || 0) + (pv["2"] || 0) + (pv["3"] || 0);
-    return `<tr><td><strong>${esc(label)}</strong></td><td>${pv["1"] || 0}</td><td>${pv["2"] || 0}</td><td>${pv["3"] || 0}</td><td><strong>${tot}</strong></td></tr>`;
-  }).join("");
-
-  const areaChkBars = AREAS.map(a => {
-    const ba = chkGlobal.byArea[a.id] || { total: 0, done: 0 };
-    const pct = ba.total ? Math.round((ba.done / ba.total) * 100) : 0;
-    return `
-      <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:9px;padding:10px 12px">
-        <div class="flex justify-between items-center" style="font-size:12px;margin-bottom:5px">
-          <span class="flex items-center gap-8"><span class="area-dot" style="background:${a.cor}"></span><strong>${esc(a.sigla)}</strong></span>
-          <span style="color:var(--text-1)">${ba.done}/${ba.total} (${pct}%)</span>
-        </div>
-        <div class="bar-track" style="height:6px"><div class="bar-fill" style="width:${pct}%;background:${a.cor}"></div></div>
-      </div>
-    `;
-  }).join("");
 
   const unitsHtml = filteredUnits.map(u => {
     const d = DISCIPLINAS[u.disc];
@@ -2118,6 +2109,41 @@ function viewConteudos() {
   }).join("");
 
   return `
+    <div style="font-size:12.5px;color:var(--text-2);margin-bottom:10px">Exibindo ${filteredUnits.length} de ${ROADMAP_FASES.length} unidades didáticas</div>
+    ${unitsHtml}
+  `;
+}
+
+function updateConteudosSearchResults() {
+  const box = document.getElementById("conteudosUnitsContainer");
+  if (box) box.innerHTML = renderConteudosUnitsList();
+}
+
+function viewConteudos() {
+  const discs = Object.values(DISCIPLINAS);
+  const chkGlobal = computeChecklistStats();
+
+  const auditRows = Object.entries(AUDITORIA.por_disciplina_prova).map(([dk, pv]) => {
+    const label = dk === "red" ? "Redação (Prova 3, p. 46)" : (DISCIPLINAS[dk]?.nome || dk);
+    const tot = (pv["1"] || 0) + (pv["2"] || 0) + (pv["3"] || 0);
+    return `<tr><td><strong>${esc(label)}</strong></td><td>${pv["1"] || 0}</td><td>${pv["2"] || 0}</td><td>${pv["3"] || 0}</td><td><strong>${tot}</strong></td></tr>`;
+  }).join("");
+
+  const areaChkBars = AREAS.map(a => {
+    const ba = chkGlobal.byArea[a.id] || { total: 0, done: 0 };
+    const pct = ba.total ? Math.round((ba.done / ba.total) * 100) : 0;
+    return `
+      <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:9px;padding:10px 12px">
+        <div class="flex justify-between items-center" style="font-size:12px;margin-bottom:5px">
+          <span class="flex items-center gap-8"><span class="area-dot" style="background:${a.cor}"></span><strong>${esc(a.sigla)}</strong></span>
+          <span style="color:var(--text-1)">${ba.done}/${ba.total} (${pct}%)</span>
+        </div>
+        <div class="bar-track" style="height:6px"><div class="bar-fill" style="width:${pct}%;background:${a.cor}"></div></div>
+      </div>
+    `;
+  }).join("");
+
+  return `
     <div class="card card-hi mb-16">
       <div class="flex justify-between items-center wrap gap-12 mb-12">
         <div>
@@ -2166,8 +2192,8 @@ function viewConteudos() {
     <div class="card mb-16">
       <div class="grid g-4">
         <div class="field">
-          <label>Buscar código BNCC ou assunto</label>
-          <input class="input" placeholder="Ex.: EM13CNT201, citologia, Kant..." value="${esc(FILTER_CONTEUDO.q)}" oninput="FILTER_CONTEUDO.q=this.value;renderApp()">
+          <label for="filtroConteudoBusca">Buscar código BNCC ou assunto</label>
+          <input id="filtroConteudoBusca" class="input" placeholder="Ex.: EM13CNT201, citologia, Kant..." value="${esc(FILTER_CONTEUDO.q)}" oninput="FILTER_CONTEUDO.q=this.value;updateConteudosSearchResults()">
         </div>
         <div class="field">
           <label>Disciplina</label>
@@ -2196,8 +2222,7 @@ function viewConteudos() {
       </div>
     </div>
 
-    <div style="font-size:12.5px;color:var(--text-2);margin-bottom:10px">Exibindo ${filteredUnits.length} de ${ROADMAP_FASES.length} unidades didáticas</div>
-    ${unitsHtml}
+    <div id="conteudosUnitsContainer">${renderConteudosUnitsList()}</div>
   `;
 }
 
@@ -2329,9 +2354,60 @@ function launchSimulado(provaNum) {
 }
 
 /* ---------- VIEW 8: REDAÇÃO UFSM ---------- */
+const REDACAO_DRAFT_KEY = "medtrack_ufsm_redacao_rascunho_v1";
+
+function loadRedacaoDraft() {
+  try {
+    const raw = localStorage.getItem(REDACAO_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveRedacaoDraft() {
+  try {
+    const genEl = document.getElementById("redGenero");
+    const temaEl = document.getElementById("redTema");
+    const txtEl = document.getElementById("redTexto");
+    if (!genEl || !temaEl || !txtEl) return;
+    const notas = Array.from(document.querySelectorAll(".red-crit-sel")).map(s => s.value);
+    const payload = {
+      genero: genEl.value,
+      tema: temaEl.value,
+      texto: txtEl.value,
+      notas,
+      savedAt: new Date().toISOString()
+    };
+    if (!payload.tema.trim() && !payload.texto.trim()) {
+      localStorage.removeItem(REDACAO_DRAFT_KEY);
+    } else {
+      localStorage.setItem(REDACAO_DRAFT_KEY, JSON.stringify(payload));
+      const st = document.getElementById("redDraftStatus");
+      if (st) st.textContent = "Rascunho salvo automaticamente";
+    }
+  } catch (e) {}
+}
+
+function clearRedacaoDraft() {
+  try { localStorage.removeItem(REDACAO_DRAFT_KEY); } catch (e) {}
+}
+
 function viewRedacao() {
   const gArt = REDACAO_OFICIAL.generos.artigo_opiniao;
   const gCar = REDACAO_OFICIAL.generos.carta_aberta;
+  const draft = loadRedacaoDraft() || {};
+  const genAtual = draft.genero === "carta_aberta" ? "carta_aberta" : "artigo_opiniao";
+  const critsAtuais = REDACAO_OFICIAL.generos[genAtual].criterios;
+  const temaSalvo = draft.tema || "";
+  const textoSalvo = draft.texto || "";
+  const notasSalvas = Array.isArray(draft.notas) ? draft.notas : [];
+  const wordsInit = textoSalvo.trim() ? textoSalvo.trim().split(/\s+/).length : 0;
+  const linesInit = textoSalvo.trim() ? Math.max(textoSalvo.trim().split(/\n/).filter(l => l.trim()).length, Math.ceil(wordsInit / 10.5)) : 0;
+  const linesOkInit = linesInit >= 15 && linesInit <= 30;
+  const somaInit = critsAtuais.reduce((acc, _, i) => acc + parseFloat(notasSalvas[i] ?? "0.75"), 0);
   const habsHtml = REDACAO_OFICIAL.habilidadesOficiais.map(c => `
     <div class="official-box"><span class="code-tag">${esc(c)}</span> <span style="font-size:12.5px;color:var(--text-1);margin-left:6px">${esc(TEXTOS_HABILIDADES[c] || "")}</span></div>
   `).join("");
@@ -2387,39 +2463,45 @@ function viewRedacao() {
       <div class="grid g-3 mt-12 mb-12">
         <div class="field">
           <label>Gênero</label>
-          <select id="redGenero" class="select" onchange="updateRedacaoCriteriaLabels()">
-            <option value="artigo_opiniao">Artigo de Opinião</option>
-            <option value="carta_aberta">Carta Aberta</option>
+          <select id="redGenero" class="select" onchange="updateRedacaoCriteriaLabels();saveRedacaoDraft()">
+            <option value="artigo_opiniao" ${genAtual === "artigo_opiniao" ? "selected" : ""}>Artigo de Opinião</option>
+            <option value="carta_aberta" ${genAtual === "carta_aberta" ? "selected" : ""}>Carta Aberta</option>
           </select>
         </div>
         <div class="field" style="grid-column:span 2">
           <label>Tema / Proposta</label>
-          <input id="redTema" class="input" placeholder="Ex.: Impactos da inteligência artificial na saúde pública brasileira">
+          <input id="redTema" class="input" value="${esc(temaSalvo)}" placeholder="Ex.: Impactos da inteligência artificial na saúde pública brasileira" oninput="saveRedacaoDraft()">
         </div>
       </div>
       <div class="field mb-12">
-        <label>Texto da redação (opcional — contador automático de linhas estimadas; limite oficial: 15 a 30 linhas)</label>
-        <textarea id="redTexto" class="textarea" style="min-height:140px" placeholder="Cole ou redija seu texto aqui..." oninput="updateLineCounter()"></textarea>
-        <div id="redLineStatus" style="font-size:12px;color:var(--text-2);margin-top:4px">0 palavras · 0 linhas estimadas (faixa oficial: 15 a 30 linhas)</div>
+        <div class="flex justify-between items-center wrap gap-8">
+          <label style="margin:0">Texto da redação (opcional — contador automático de linhas estimadas; limite oficial: 15 a 30 linhas)</label>
+          <span id="redDraftStatus" style="font-size:11.5px;color:var(--green)">${textoSalvo || temaSalvo ? "Rascunho restaurado automaticamente" : ""}</span>
+        </div>
+        <textarea id="redTexto" class="textarea" style="min-height:140px;margin-top:6px" placeholder="Cole ou redija seu texto aqui..." oninput="updateLineCounter();saveRedacaoDraft()">${esc(textoSalvo)}</textarea>
+        <div id="redLineStatus" style="font-size:12px;color:${linesInit === 0 ? "var(--text-2)" : linesOkInit ? "var(--green)" : "var(--rose)"};margin-top:4px">${wordsInit} palavras · ~${linesInit} linhas estimadas ${linesInit > 0 ? (linesOkInit ? "(dentro da faixa oficial de 15–30 linhas)" : "(ATENÇÃO: fora da faixa oficial de 15–30 linhas!)") : "(faixa oficial: 15 a 30 linhas)"}</div>
       </div>
       <div class="grid g-2 mb-12" id="redCriteriaGrid">
-        ${gArt.criterios.map((c, i) => `
+        ${critsAtuais.map((c, i) => {
+          const vSel = String(notasSalvas[i] ?? "0.75");
+          return `
           <div class="field" style="background:var(--bg-2);padding:9px 11px;border-radius:8px;border:1px solid var(--border)">
             <label style="font-size:11.5px" id="redCritLbl_${i}">${esc(c)}</label>
-            <select class="select red-crit-sel" data-idx="${i}" onchange="calcRedacaoTotal()">
-              <option value="1">1,00 — Pleno</option>
-              <option value="0.75" selected>0,75 — Bom</option>
-              <option value="0.5">0,50 — Parcial</option>
-              <option value="0.25">0,25 — Insuficiente</option>
-              <option value="0">0,00 — Não atendido</option>
+            <select class="select red-crit-sel" data-idx="${i}" onchange="calcRedacaoTotal();saveRedacaoDraft()">
+              <option value="1" ${vSel === "1" ? "selected" : ""}>1,00 — Pleno</option>
+              <option value="0.75" ${vSel === "0.75" ? "selected" : ""}>0,75 — Bom</option>
+              <option value="0.5" ${vSel === "0.5" ? "selected" : ""}>0,50 — Parcial</option>
+              <option value="0.25" ${vSel === "0.25" ? "selected" : ""}>0,25 — Insuficiente</option>
+              <option value="0" ${vSel === "0" ? "selected" : ""}>0,00 — Não atendido</option>
             </select>
           </div>
-        `).join("")}
+        `;
+        }).join("")}
       </div>
       <div class="flex justify-between items-center wrap gap-12">
         <div>
           <span style="font-size:13px;color:var(--text-2)">Nota calculada:</span>
-          <strong id="redTotalPreview" style="font-size:20px;color:var(--green);margin-left:6px">7,50 / 10,00</strong>
+          <strong id="redTotalPreview" style="font-size:20px;color:${somaInit >= STATE.profile.metaRedacao ? "var(--green)" : somaInit < 3 ? "var(--rose)" : "var(--amber)"};margin-left:6px">${somaInit.toFixed(2).replace(".", ",")} / 10,00</strong>
         </div>
         <button class="btn btn-primary" onclick="saveRedacao()">Salvar redação no histórico</button>
       </div>
@@ -2489,6 +2571,7 @@ function saveRedacao() {
   STATE.redacoes.unshift({ id: "red_" + Date.now(), data: new Date().toISOString(), genero, tema, linhas, notas, total, texto });
   STATE.sequenciaAtividades++;
   saveState();
+  clearRedacaoDraft();
   showToast(`Redação salva com nota ${total.toFixed(2)}/10.`, "ok");
   renderApp();
 }
@@ -3567,6 +3650,36 @@ function closeConfirmModal(run = false) {
   if (run && typeof CONFIRM_CB === "function") CONFIRM_CB();
   CONFIRM_CB = null;
 }
+
+/* Fecha modais e menu lateral recolhível com Esc ou clique fora */
+document.addEventListener("keydown", function (ev) {
+  if (ev.key !== "Escape") return;
+  const cf = document.getElementById("confirmModal");
+  if (cf && cf.classList.contains("open")) {
+    ev.preventDefault();
+    closeConfirmModal(false);
+    return;
+  }
+  const pm = document.getElementById("phaseModal");
+  if (pm && pm.classList.contains("open")) {
+    ev.preventDefault();
+    pm.classList.remove("open");
+    return;
+  }
+  const sb = document.getElementById("sidebar");
+  if (sb && sb.classList.contains("open")) {
+    ev.preventDefault();
+    sb.classList.remove("open");
+  }
+});
+
+document.addEventListener("click", function (ev) {
+  const sb = document.getElementById("sidebar");
+  if (!sb || !sb.classList.contains("open")) return;
+  if (!sb.contains(ev.target) && !ev.target.closest(".mobile-menu-btn")) {
+    sb.classList.remove("open");
+  }
+});
 
 /* ---------- Init (Navegação 100% livre — sem modal bloqueante) ---------- */
 window.MEDTRACK = {

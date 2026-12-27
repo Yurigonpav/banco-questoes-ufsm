@@ -1,0 +1,177 @@
+/* ==========================================================================
+   tablet.css
+   Ajustes focados em uso em tablets (iPad, Galaxy Tab, etc.).
+   Mantém computador (pointer: fine) e celular (< 700px / < 600px) intactos.
+   ========================================================================== */
+
+/* Foco visível ao navegar com teclado físico (sem alterar layout) */
+:where(button, a, input, select, textarea, summary, [role="button"], [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--accent, var(--destaque, #2563eb)) !important;
+  outline-offset: 2px !important;
+}
+
+/* ==========================================================================
+   REGRAS EXCLUSIVAS PARA TABLETS
+   ========================================================================== */
+@media (min-width: 700px) and (min-height: 600px) and (any-pointer: coarse) {
+
+  /* ---------- 1. Alvos de toque confortáveis (>= 44px) ---------- */
+  .botao-primario,
+  .botao-secundario,
+  .botao-pequeno,
+  .botao-texto,
+  .botao-colapsar,
+  .aba-principal,
+  .subaba-perfil,
+  .btn-tema-toggle,
+  .btn,
+  .btn-sm,
+  .link-botao,
+  .fq-botao,
+  .mobile-menu-btn,
+  .modal-fechar,
+  .alternativa-btn {
+    min-height: 44px !important;
+  }
+
+  .fq-botao--icone,
+  .mobile-menu-btn,
+  .modal-fechar,
+  .mapa-btn,
+  .btn-tema-toggle {
+    min-width: 44px !important;
+  }
+
+  /* Botão de eliminar alternativa (X) com área de toque >= 44px */
+  .fq-botao-eliminar {
+    width: 44px !important;
+    height: 44px !important;
+    right: 8px !important;
+  }
+
+  .alternativa-btn.fq-alternativa,
+  .alternativa-btn:has(.fq-botao-eliminar) {
+    padding-right: 60px !important;
+  }
+
+  /* Bolinhas de cor: 34px visuais com área de toque expandida para >= 44px */
+  .fq-cor {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .fq-cor::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
+
+  /* Barra de ferramentas com mais respiro para toque e caneta */
+  .fq-barra {
+    gap: 8px 10px !important;
+    padding: 10px 12px !important;
+  }
+
+  /* ---------- 2. Campos com fonte >= 16px (escrita à mão / Scribble / sem auto-zoom) ---------- */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea,
+  .input,
+  .select,
+  .textarea,
+  .campo-select-sm {
+    font-size: max(16px, 1rem) !important;
+    min-height: 44px !important;
+  }
+
+  /* Sliders mais fáceis de arrastar com dedo ou caneta */
+  input[type="range"],
+  .range-slider {
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb,
+  .range-slider::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+  }
+
+  input[type="range"]::-moz-range-thumb,
+  .range-slider::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* ---------- 3. Tablet deitado (paisagem): questão à esquerda, alternativas à direita ---------- */
+@media (min-width: 700px) and (min-height: 600px) and (any-pointer: coarse) and (orientation: landscape) {
+  .questao-corpo-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .questao-coluna-enunciado {
+    min-width: 0;
+  }
+
+  .questao-coluna-resposta {
+    min-width: 0;
+    position: sticky;
+    top: 76px;
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .questao-coluna-resposta .bloco-alternativas {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: none !important;
+  }
+
+  .questao-coluna-resposta .cartao-resposta-topo {
+    margin-bottom: 10px;
+  }
+}
+
+/* ---------- 4. Tablet em pé (retrato): 1 coluna + menu lateral do MedTrack recolhível ---------- */
+@media (min-width: 700px) and (min-height: 600px) and (any-pointer: coarse) and (orientation: portrait) {
+  .questao-corpo-grid {
+    display: block;
+  }
+
+  .questao-coluna-resposta {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* MedTrack: menu lateral recolhível também em tablets em pé (> 820px, ex.: iPad Air/Pro) */
+  .app-shell .sidebar {
+    position: fixed !important;
+    left: -280px !important;
+    top: 64px;
+    height: calc(100vh - 64px);
+    z-index: 60;
+    transition: left 0.2s ease;
+  }
+
+  .app-shell .sidebar.open {
+    left: 0 !important;
+    box-shadow: 20px 0 50px rgba(0, 0, 0, 0.55);
+  }
+
+  .app-shell .mobile-menu-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .app-shell .g-3,
+  .app-shell .g-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
