@@ -2489,7 +2489,7 @@
     el.catalogoSimuladosAnos.innerHTML = `
       <div class="resumo-simulados-disponiveis">
         <span class="pill accent">Total disponível: ${totalIndiv + totalInteg} simulados oficiais (${totalIndiv} provas individuais + ${totalInteg} vestibulares integrados · ${anosTexto})</span>
-        <span class="texto-suave texto-pequeno">Inclui edições históricas em Provas Seletivas (2013: PS1 38q + PS2 52q + PS3 53q, sem dados de classificados), o Vestibular Extraordinário 2023 (P1 56q + P2 30q + Redação) e os Vestibulares 2024–2026 (3 provas × 40q + Redação), todos com gabarito oficial verificado.</span>
+        <span class="texto-suave texto-pequeno">Inclui edições históricas em Provas Seletivas (2012 e 2013: PS1 38q + PS2 52q + PS3 53q, sem dados de classificados), o Vestibular Extraordinário 2023 (P1 56q + P2 30q + Redação) e os Vestibulares 2024–2026 (3 provas × 40q + Redação), todos com gabarito oficial verificado.</span>
       </div>
       ${blocos}
     `;

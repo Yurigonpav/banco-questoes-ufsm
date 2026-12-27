@@ -1499,7 +1499,7 @@ const DATA_ALVO_VESTIBULAR =
       nome: "Banco UFSM Completo",
       dica: "Resolva todas as questões válidas do banco do vestibular (anuladas não contam; inclui Inglês e Espanhol)",
       pct: (s) => pctMeta(s.respondidas, s.totalBanco),
-      progresso: (s) => `${Math.min(s.respondidas, s.totalBanco || s.respondidas)} / ${s.totalBanco || 632} questões`,
+      progresso: (s) => `${Math.min(s.respondidas, s.totalBanco || s.respondidas)} / ${s.totalBanco || 789} questões`,
       ok: (s) => s.totalBanco > 0 && s.respondidas >= s.totalBanco
     },
     {
