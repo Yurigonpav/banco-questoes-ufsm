@@ -96,14 +96,15 @@
     },
 
     filtros: {
-      ano: "2026",
-      prova: "1",
-      idioma: "todos",
-      statusProva: "todas",
-      materia: "",
+      materia: "todas",
       assunto: "todos",
-      anoConteudo: "todos",
-      statusConteudo: "todas",
+      subassunto: "todos",
+      ano: "todos",
+      prova: "todas",
+      status: "todas",
+      idioma: "todos",
+      busca: "",
+      anuladas: "incluir",
     },
   };
 
@@ -127,7 +128,6 @@
 
     // Abas principais
     abaProva: document.getElementById("aba-prova"),
-    abaConteudo: document.getElementById("aba-conteudo"),
     abaSimulados: document.getElementById("aba-simulados"),
     abaCaderno: document.getElementById("aba-caderno"),
     abaPerfil: document.getElementById("aba-perfil"),
@@ -179,18 +179,22 @@
     painelHistoricoSimulados: document.getElementById("painel-historico-simulados"),
     painelPerfilAnaliseAprovacao: document.getElementById("painel-perfil-analise-aprovacao"),
 
-    // Filtros
+    // Filtros unificados (Prática)
     painelFiltros: document.getElementById("painel-filtros"),
-    filtrosProva: document.getElementById("filtros-prova"),
-    filtrosConteudo: document.getElementById("filtros-conteudo"),
-    filtroAno: document.getElementById("filtro-ano"),
-    filtroProva: document.getElementById("filtro-prova"),
-    filtroIdioma: document.getElementById("filtro-idioma"),
-    filtroStatusProva: document.getElementById("filtro-status-prova"),
     filtroMateria: document.getElementById("filtro-materia"),
     filtroAssunto: document.getElementById("filtro-assunto"),
-    filtroAnoConteudo: document.getElementById("filtro-ano-conteudo"),
-    filtroStatusConteudo: document.getElementById("filtro-status-conteudo"),
+    filtroSubassunto: document.getElementById("filtro-subassunto"),
+    filtroAno: document.getElementById("filtro-ano"),
+    filtroProva: document.getElementById("filtro-prova"),
+    filtroStatus: document.getElementById("filtro-status"),
+    filtroIdioma: document.getElementById("filtro-idioma"),
+    filtroBusca: document.getElementById("filtro-busca"),
+    filtroAnuladas: document.getElementById("filtro-anuladas"),
+    btnToggleFiltrosAvancados: document.getElementById("btn-toggle-filtros-avancados"),
+    conteudoFiltrosAvancados: document.getElementById("conteudo-filtros-avancados"),
+    badgeFiltrosAvancados: document.getElementById("badge-filtros-avancados"),
+    btnBuscarQuestoes: document.getElementById("btn-buscar-questoes"),
+    btnLimparFiltros: document.getElementById("btn-limpar-filtros"),
 
     contadorFiltradas: document.getElementById("contador-filtradas"),
     detalheProgressoFiltro: document.getElementById("detalhe-progresso-filtro"),
@@ -353,7 +357,13 @@
 
   function formatarEtiquetaMapa(questao, indice) {
     const numeroFormatado = String(questao.numero).padStart(2, "0");
-    if (estado.simulado.ativo || (estado.modo === "prova" && !estado.revisaoCaderno.ativa)) {
+    const emProvaEspecifica =
+      estado.modo === "prova" &&
+      !estado.revisaoCaderno.ativa &&
+      !estado.desafio.ativo &&
+      estado.filtros.ano !== "todos" &&
+      estado.filtros.prova !== "todas";
+    if (estado.simulado.ativo || emProvaEspecifica) {
       if (questao.idioma === "espanhol") return `${numeroFormatado}E`;
       if (questao.idioma === "inglês") return `${numeroFormatado}I`;
       return numeroFormatado;
@@ -469,11 +479,26 @@
 
     const filtrosSalvos = lerJSONStorage(CHAVE_FILTROS, null);
     if (filtrosSalvos) {
-      if (["prova", "conteudo", "simulados", "caderno", "perfil"].includes(filtrosSalvos.modo)) {
+      if (filtrosSalvos.modo === "conteudo") {
+        estado.modo = "prova";
+      } else if (["prova", "simulados", "caderno", "perfil"].includes(filtrosSalvos.modo)) {
         estado.modo = filtrosSalvos.modo;
       }
       if (filtrosSalvos.filtros && typeof filtrosSalvos.filtros === "object") {
-        Object.assign(estado.filtros, filtrosSalvos.filtros);
+        const f = filtrosSalvos.filtros;
+        if (typeof f.materia === "string" && f.materia !== "") estado.filtros.materia = f.materia;
+        if (typeof f.assunto === "string" && f.assunto !== "") estado.filtros.assunto = f.assunto;
+        if (typeof f.subassunto === "string" && f.subassunto !== "") estado.filtros.subassunto = f.subassunto;
+        if (typeof f.ano === "string" && f.ano !== "") estado.filtros.ano = f.ano;
+        if (typeof f.prova === "string" && f.prova !== "") estado.filtros.prova = f.prova;
+        if (typeof f.status === "string" && f.status !== "") {
+          estado.filtros.status = f.status;
+        } else if (typeof f.statusProva === "string" && f.statusProva !== "") {
+          estado.filtros.status = f.statusProva;
+        }
+        if (typeof f.idioma === "string" && f.idioma !== "") estado.filtros.idioma = f.idioma;
+        if (typeof f.busca === "string") estado.filtros.busca = f.busca;
+        if (typeof f.anuladas === "string" && f.anuladas !== "") estado.filtros.anuladas = f.anuladas;
       }
     }
 
@@ -732,6 +757,7 @@
           materia: cls ? cls.materia : q.materia,
           assunto: cls ? cls.assunto : "Geral",
           subassunto: cls ? cls.subassunto : "",
+          tags_secundarias: cls && Array.isArray(cls.tags_secundarias) ? cls.tags_secundarias : [],
           confianca_classificacao: cls ? cls.confianca : "baixa",
           precisa_revisao: Boolean(q.precisa_revisao),
           revisar_classificacao: cls ? Boolean(cls.revisar_classificacao) : true,
@@ -767,27 +793,47 @@
   }
 
   /* ------------------------------------------------------------------------
-     Preenchimento de filtros
+     Preenchimento de filtros unificados (Prática)
      ------------------------------------------------------------------------ */
 
+  function normalizarTextoBusca(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
   function atualizarOpcoesProvaDoAno() {
+    if (!el.filtroProva) return;
     const anoSel = estado.filtros.ano;
-    const provasDoAno = [
+    const provasDisponiveis = [
       ...new Set(
         estado.bancoQuestoes
-          .filter((q) => String(q.ano) === String(anoSel))
+          .filter((q) => anoSel === "todos" || String(q.ano) === String(anoSel))
           .map((q) => String(q.prova))
       ),
     ].sort((a, b) => Number(a) - Number(b));
 
     el.filtroProva.innerHTML = "";
-    provasDoAno.forEach((prova) => {
+    const optTodas = document.createElement("option");
+    optTodas.value = "todas";
+    optTodas.textContent = "Todas as provas";
+    el.filtroProva.appendChild(optTodas);
+
+    provasDisponiveis.forEach((prova) => {
       const opt = document.createElement("option");
       opt.value = prova;
-      if (String(anoSel) === "2023") {
+      if (anoSel === "todos") {
+        opt.textContent = `Prova ${prova} (P${prova} / PS${prova})`;
+      } else if (String(anoSel) === "2023") {
         opt.textContent = prova === "1" ? "Prova 1 (Manhã · 56q)" : "Prova 2 (Tarde · 30q + Redação)";
       } else if (String(anoSel) === "2013" || String(anoSel) === "2012") {
-        const rotulosPS = { "1": "Prova Seletiva 1 (PS1 · 38q)", "2": "Prova Seletiva 2 (PS2 · 52q)", "3": "Prova Seletiva 3 (PS3 · 53q)" };
+        const rotulosPS = {
+          "1": "Prova Seletiva 1 (PS1 · 38q)",
+          "2": "Prova Seletiva 2 (PS2 · 52q)",
+          "3": "Prova Seletiva 3 (PS3 · 53q)",
+        };
         opt.textContent = rotulosPS[prova] || `Prova Seletiva ${prova} (PS${prova})`;
       } else {
         opt.textContent = `Prova ${prova} (P${prova})`;
@@ -795,8 +841,8 @@
       el.filtroProva.appendChild(opt);
     });
 
-    if (!provasDoAno.includes(estado.filtros.prova)) {
-      estado.filtros.prova = provasDoAno[0] || "";
+    if (estado.filtros.prova !== "todas" && !provasDisponiveis.includes(estado.filtros.prova)) {
+      estado.filtros.prova = "todas";
     }
     el.filtroProva.value = estado.filtros.prova;
   }
@@ -806,33 +852,21 @@
       (a, b) => Number(b) - Number(a)
     );
 
-    el.filtroAno.innerHTML = "";
+    const rotuloTodosAnos =
+      anos.length > 0 ? `Todos os anos (${anos[anos.length - 1]}–${anos[0]})` : "Todos os anos";
+    el.filtroAno.innerHTML = `<option value="todos">${rotuloTodosAnos}</option>`;
     anos.forEach((ano) => {
       const opt = document.createElement("option");
       opt.value = ano;
       opt.textContent = ano === "2023" ? "2023 (Extraordinário)" : ano;
       el.filtroAno.appendChild(opt);
     });
-    if (!anos.includes(estado.filtros.ano)) estado.filtros.ano = anos[0] || "";
+    if (estado.filtros.ano !== "todos" && !anos.includes(estado.filtros.ano)) {
+      estado.filtros.ano = "todos";
+    }
     el.filtroAno.value = estado.filtros.ano;
 
-    const rotuloTodosAnos = anos.length > 0 ? `Todos os anos (${anos[anos.length - 1]}–${anos[0]})` : "Todos os anos";
-    el.filtroAnoConteudo.innerHTML = `<option value="todos">${rotuloTodosAnos}</option>`;
-    anos.forEach((ano) => {
-      const opt = document.createElement("option");
-      opt.value = ano;
-      opt.textContent = ano === "2023" ? "2023 (Extraordinário)" : ano;
-      el.filtroAnoConteudo.appendChild(opt);
-    });
-    el.filtroAnoConteudo.value = anos.includes(estado.filtros.anoConteudo)
-      ? estado.filtros.anoConteudo
-      : "todos";
-
     atualizarOpcoesProvaDoAno();
-
-    el.filtroIdioma.value = estado.filtros.idioma;
-    el.filtroStatusProva.value = estado.filtros.statusProva;
-    el.filtroStatusConteudo.value = estado.filtros.statusConteudo;
 
     const contagemMaterias = new Map();
     estado.bancoQuestoes.forEach((q) => {
@@ -840,25 +874,37 @@
     });
     const materias = [...contagemMaterias.keys()].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
-    el.filtroMateria.innerHTML = "";
+    el.filtroMateria.innerHTML = `<option value="todas">Todas as disciplinas (${estado.bancoQuestoes.length})</option>`;
     materias.forEach((materia) => {
       const opt = document.createElement("option");
       opt.value = materia;
       opt.textContent = `${materia} (${contagemMaterias.get(materia)})`;
       el.filtroMateria.appendChild(opt);
     });
-    if (!materias.includes(estado.filtros.materia)) estado.filtros.materia = materias[0] || "";
+    if (estado.filtros.materia !== "todas" && !materias.includes(estado.filtros.materia)) {
+      estado.filtros.materia = "todas";
+    }
     el.filtroMateria.value = estado.filtros.materia;
 
     popularFiltroAssuntos();
+
+    if (el.filtroStatus) el.filtroStatus.value = estado.filtros.status || "todas";
+    if (el.filtroIdioma) el.filtroIdioma.value = estado.filtros.idioma || "todos";
+    if (el.filtroBusca) el.filtroBusca.value = estado.filtros.busca || "";
+    if (el.filtroAnuladas) el.filtroAnuladas.value = estado.filtros.anuladas || "incluir";
+    atualizarBadgeFiltrosAvancados();
   }
 
   function popularFiltroAssuntos() {
-    const materiaSelecionada = estado.filtros.materia;
-    const questoesDaMateria = estado.bancoQuestoes.filter((q) => q.materia === materiaSelecionada);
+    if (!el.filtroAssunto) return;
+    const materiaSel = estado.filtros.materia;
+    const base =
+      materiaSel === "todas"
+        ? estado.bancoQuestoes
+        : estado.bancoQuestoes.filter((q) => q.materia === materiaSel);
 
     const contagemAssuntos = new Map();
-    questoesDaMateria.forEach((q) => {
+    base.forEach((q) => {
       contagemAssuntos.set(q.assunto, (contagemAssuntos.get(q.assunto) || 0) + 1);
     });
 
@@ -867,7 +913,7 @@
 
     const optTodos = document.createElement("option");
     optTodos.value = "todos";
-    optTodos.textContent = `Todos os assuntos (${questoesDaMateria.length})`;
+    optTodos.textContent = `Todos os conteúdos (${base.length})`;
     el.filtroAssunto.appendChild(optTodos);
 
     assuntos.forEach((assunto) => {
@@ -881,6 +927,108 @@
       estado.filtros.assunto = "todos";
     }
     el.filtroAssunto.value = estado.filtros.assunto;
+
+    popularFiltroSubassuntos();
+  }
+
+  function popularFiltroSubassuntos() {
+    if (!el.filtroSubassunto) return;
+    const assuntoSel = estado.filtros.assunto;
+
+    if (assuntoSel === "todos") {
+      estado.filtros.subassunto = "todos";
+      el.filtroSubassunto.innerHTML = `<option value="todos">Escolha um conteúdo</option>`;
+      el.filtroSubassunto.value = "todos";
+      el.filtroSubassunto.disabled = true;
+      return;
+    }
+
+    const materiaSel = estado.filtros.materia;
+    const base = estado.bancoQuestoes.filter(
+      (q) =>
+        (materiaSel === "todas" || q.materia === materiaSel) &&
+        q.assunto === assuntoSel &&
+        q.subassunto &&
+        q.subassunto.trim() !== ""
+    );
+
+    const contagemSubs = new Map();
+    base.forEach((q) => {
+      const sub = q.subassunto.trim();
+      contagemSubs.set(sub, (contagemSubs.get(sub) || 0) + 1);
+    });
+
+    const subs = [...contagemSubs.keys()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    el.filtroSubassunto.innerHTML = "";
+
+    if (subs.length === 0) {
+      estado.filtros.subassunto = "todos";
+      el.filtroSubassunto.innerHTML = `<option value="todos">Sem tópicos específicos</option>`;
+      el.filtroSubassunto.value = "todos";
+      el.filtroSubassunto.disabled = true;
+      return;
+    }
+
+    el.filtroSubassunto.disabled = false;
+    const optTodos = document.createElement("option");
+    optTodos.value = "todos";
+    optTodos.textContent = `Todos os tópicos (${subs.length})`;
+    el.filtroSubassunto.appendChild(optTodos);
+
+    subs.forEach((sub) => {
+      const opt = document.createElement("option");
+      opt.value = sub;
+      const qtd = contagemSubs.get(sub);
+      opt.textContent = qtd > 1 ? `${sub} (${qtd})` : sub;
+      el.filtroSubassunto.appendChild(opt);
+    });
+
+    if (estado.filtros.subassunto !== "todos" && !subs.includes(estado.filtros.subassunto)) {
+      estado.filtros.subassunto = "todos";
+    }
+    el.filtroSubassunto.value = estado.filtros.subassunto;
+  }
+
+  function atualizarBadgeFiltrosAvancados() {
+    if (!el.badgeFiltrosAvancados) return;
+    let ativos = 0;
+    if (estado.filtros.idioma && estado.filtros.idioma !== "todos") ativos += 1;
+    if (estado.filtros.busca && estado.filtros.busca.trim() !== "") ativos += 1;
+    if (estado.filtros.anuladas && estado.filtros.anuladas !== "incluir") ativos += 1;
+
+    el.badgeFiltrosAvancados.textContent = ativos === 1 ? "1 ativo" : `${ativos} ativos`;
+    el.badgeFiltrosAvancados.classList.toggle("oculto", ativos === 0);
+  }
+
+  function definirFiltrosPratica(patch = {}) {
+    const padrao = {
+      materia: "todas",
+      assunto: "todos",
+      subassunto: "todos",
+      ano: "todos",
+      prova: "todas",
+      status: "todas",
+      idioma: "todos",
+      busca: "",
+      anuladas: "incluir",
+    };
+    Object.assign(estado.filtros, padrao, patch);
+
+    if (el.filtroAno) el.filtroAno.value = estado.filtros.ano;
+    atualizarOpcoesProvaDoAno();
+    if (el.filtroProva) el.filtroProva.value = estado.filtros.prova;
+
+    if (el.filtroMateria) el.filtroMateria.value = estado.filtros.materia;
+    popularFiltroAssuntos();
+    if (el.filtroAssunto) el.filtroAssunto.value = estado.filtros.assunto;
+    popularFiltroSubassuntos();
+    if (el.filtroSubassunto) el.filtroSubassunto.value = estado.filtros.subassunto;
+
+    if (el.filtroStatus) el.filtroStatus.value = estado.filtros.status;
+    if (el.filtroIdioma) el.filtroIdioma.value = estado.filtros.idioma;
+    if (el.filtroBusca) el.filtroBusca.value = estado.filtros.busca;
+    if (el.filtroAnuladas) el.filtroAnuladas.value = estado.filtros.anuladas;
+    atualizarBadgeFiltrosAvancados();
   }
 
   /* ------------------------------------------------------------------------
@@ -958,7 +1106,8 @@
      ------------------------------------------------------------------------ */
 
   function alternarModo(novoModo, opcoes = {}) {
-    if (!["prova", "conteudo", "simulados", "caderno", "perfil"].includes(novoModo)) return;
+    if (novoModo === "conteudo") novoModo = "prova";
+    if (!["prova", "simulados", "caderno", "perfil"].includes(novoModo)) return;
 
     // Se houver simulado ativo, pedir confirmação antes de sair
     if (estado.simulado.ativo && !opcoes.forcar) {
@@ -998,10 +1147,9 @@
     estado.modo = novoModo;
     salvarFiltros();
 
-    // Atualizar estado visual das 5 abas
+    // Atualizar estado visual das abas principais
     const mapaAbas = {
       prova: el.abaProva,
-      conteudo: el.abaConteudo,
       simulados: el.abaSimulados,
       caderno: el.abaCaderno,
       perfil: el.abaPerfil,
@@ -1015,7 +1163,6 @@
 
     const emEstudo =
       novoModo === "prova" ||
-      novoModo === "conteudo" ||
       estado.revisaoCaderno.ativa ||
       estado.desafio.ativo;
     el.secaoEstudo.classList.toggle("oculto", !emEstudo);
@@ -1052,14 +1199,6 @@
     el.painelFiltros.classList.remove("oculto");
 
     if (novoModo === "prova") {
-      el.filtrosProva.classList.remove("oculto");
-      el.filtrosConteudo.classList.add("oculto");
-      el.btnIniciarSimulado.classList.remove("oculto");
-      aplicarFiltros(opcoes.manterIdAtual || null);
-    } else if (novoModo === "conteudo") {
-      el.filtrosProva.classList.add("oculto");
-      el.filtrosConteudo.classList.remove("oculto");
-      el.btnIniciarSimulado.classList.add("oculto");
       aplicarFiltros(opcoes.manterIdAtual || null);
     } else if (novoModo === "simulados") {
       renderizarCatalogoSimulados();
@@ -1298,39 +1437,46 @@
     return true;
   }
 
-  function obterQuestoesDaProvaAtual(ignorarStatus = false) {
-    return estado.bancoQuestoes.filter((q) => {
-      if (String(q.ano) !== estado.filtros.ano) return false;
-      if (String(q.prova) !== estado.filtros.prova) return false;
-      if (estado.filtros.idioma !== "todos" && q.idioma && q.idioma !== estado.filtros.idioma) {
-        return false;
-      }
-      if (ignorarStatus) return true;
-      return atendeFiltroStatus(q, estado.filtros.statusProva);
-    });
-  }
-
   function aplicarFiltros(manterIdAtual = null) {
-    let lista = [];
-    if (estado.modo === "prova") {
-      lista = obterQuestoesDaProvaAtual(false);
-    } else {
-      lista = estado.bancoQuestoes.filter((q) => {
-        if (q.materia !== estado.filtros.materia) return false;
-        if (estado.filtros.assunto !== "todos" && q.assunto !== estado.filtros.assunto) {
-          return false;
-        }
-        if (
-          estado.filtros.anoConteudo !== "todos" &&
-          String(q.ano) !== estado.filtros.anoConteudo
-        ) {
-          return false;
-        }
-        return atendeFiltroStatus(q, estado.filtros.statusConteudo);
-      });
-    }
+    const f = estado.filtros;
+    const termo = normalizarTextoBusca(f.busca);
+
+    const lista = estado.bancoQuestoes.filter((q) => {
+      if (f.materia !== "todas" && q.materia !== f.materia) return false;
+      if (f.assunto !== "todos" && q.assunto !== f.assunto) return false;
+      if (f.subassunto !== "todos" && (q.subassunto || "").trim() !== f.subassunto) return false;
+      if (f.ano !== "todos" && String(q.ano) !== String(f.ano)) return false;
+      if (f.prova !== "todas" && String(q.prova) !== String(f.prova)) return false;
+      if (f.idioma !== "todos" && q.idioma && q.idioma !== f.idioma) return false;
+
+      if (f.anuladas === "ocultar" && ehAnulada(q)) return false;
+      if (f.anuladas === "apenas" && !ehAnulada(q)) return false;
+
+      if (termo) {
+        const alvo = normalizarTextoBusca(
+          [
+            q.enunciado,
+            q.materia,
+            q.assunto,
+            q.subassunto,
+            ...(q.tags_secundarias || []),
+            q.id,
+          ].join(" ")
+        );
+        if (!alvo.includes(termo)) return false;
+      }
+
+      return atendeFiltroStatus(q, f.status);
+    });
 
     estado.questoesFiltradas = lista;
+
+    if (el.btnIniciarSimulado) {
+      const podeIniciarSimulado = f.ano !== "todos" && f.prova !== "todas";
+      el.btnIniciarSimulado.classList.toggle("oculto", !podeIniciarSimulado);
+    }
+
+    atualizarBadgeFiltrosAvancados();
 
     if (manterIdAtual) {
       const novoIndice = lista.findIndex((q) => q.id === manterIdAtual);
@@ -3475,13 +3621,10 @@
         }
 
         btn.addEventListener("click", () => {
-          estado.filtros.ano = String(q.ano);
-          estado.filtros.prova = String(q.prova);
-          estado.filtros.statusProva = "todas";
-          el.filtroAno.value = estado.filtros.ano;
-          atualizarOpcoesProvaDoAno();
-          el.filtroProva.value = estado.filtros.prova;
-          el.filtroStatusProva.value = "todas";
+          definirFiltrosPratica({
+            ano: String(q.ano),
+            prova: String(q.prova),
+          });
           alternarModo("prova", { forcar: true, manterIdAtual: q.id });
         });
 
@@ -5971,18 +6114,12 @@
       `;
 
       linha.querySelector("button").addEventListener("click", () => {
-        estado.filtros.materia = item.materia;
-        estado.filtros.assunto = item.assunto;
-        estado.filtros.anoConteudo = "todos";
-        estado.filtros.statusConteudo = "erros";
-
-        el.filtroMateria.value = item.materia;
-        popularFiltroAssuntos();
-        el.filtroAssunto.value = item.assunto;
-        el.filtroAnoConteudo.value = "todos";
-        el.filtroStatusConteudo.value = "erros";
-
-        alternarModo("conteudo", { forcar: true });
+        definirFiltrosPratica({
+          materia: item.materia,
+          assunto: item.assunto,
+          status: "erros",
+        });
+        alternarModo("prova", { forcar: true });
       });
 
       el.listaConteudosCorrigir.appendChild(linha);
@@ -6078,13 +6215,10 @@
       });
 
       card.querySelector(".btn-abrir-prova-meta").addEventListener("click", () => {
-        estado.filtros.ano = String(ano);
-        estado.filtros.prova = String(prova);
-        estado.filtros.statusProva = "todas";
-        el.filtroAno.value = estado.filtros.ano;
-        atualizarOpcoesProvaDoAno();
-        el.filtroProva.value = estado.filtros.prova;
-        el.filtroStatusProva.value = "todas";
+        definirFiltrosPratica({
+          ano: String(ano),
+          prova: String(prova),
+        });
         alternarModo("prova", { forcar: true });
       });
 
@@ -6101,7 +6235,7 @@
     if (todosItens.length === 0) {
       el.listaSimuladosPerfil.innerHTML = `
         <p class="texto-suave texto-pequeno">
-          Nenhum simulado finalizado ainda. Acesse "Simulados" ou "Estudar por prova" para iniciar um Ciclo de Vestibular ou prova oficial.
+          Nenhum simulado finalizado ainda. Acesse "Simulados" ou "Prática" para iniciar um Ciclo de Vestibular ou prova oficial.
         </p>
       `;
       return;
@@ -6336,7 +6470,6 @@
 
     // Abas principais e atalho do cabeçalho
     el.abaProva.addEventListener("click", () => alternarModo("prova"));
-    el.abaConteudo.addEventListener("click", () => alternarModo("conteudo"));
     if (el.abaSimulados) el.abaSimulados.addEventListener("click", () => alternarModo("simulados"));
     el.abaCaderno.addEventListener("click", () => alternarModo("caderno"));
     el.abaPerfil.addEventListener("click", () => alternarModo("perfil"));
@@ -6454,57 +6587,103 @@
       });
     }
 
-    // Filtros Modo 1: Por prova
-    el.filtroAno.addEventListener("change", () => {
-      estado.filtros.ano = el.filtroAno.value;
-      atualizarOpcoesProvaDoAno();
-      aplicarFiltros();
-    });
-    el.filtroProva.addEventListener("change", () => {
-      estado.filtros.prova = el.filtroProva.value;
-      aplicarFiltros();
-    });
-    el.filtroIdioma.addEventListener("change", () => {
-      estado.filtros.idioma = el.filtroIdioma.value;
-      aplicarFiltros();
-    });
-    el.filtroStatusProva.addEventListener("change", () => {
-      estado.filtros.statusProva = el.filtroStatusProva.value;
-      aplicarFiltros();
-    });
+    // Filtros unificados da seção Prática
+    if (el.filtroMateria) {
+      el.filtroMateria.addEventListener("change", () => {
+        estado.filtros.materia = el.filtroMateria.value;
+        estado.filtros.assunto = "todos";
+        estado.filtros.subassunto = "todos";
+        popularFiltroAssuntos();
+        aplicarFiltros();
+      });
+    }
+    if (el.filtroAssunto) {
+      el.filtroAssunto.addEventListener("change", () => {
+        estado.filtros.assunto = el.filtroAssunto.value;
+        estado.filtros.subassunto = "todos";
+        popularFiltroSubassuntos();
+        aplicarFiltros();
+      });
+    }
+    if (el.filtroSubassunto) {
+      el.filtroSubassunto.addEventListener("change", () => {
+        estado.filtros.subassunto = el.filtroSubassunto.value;
+        aplicarFiltros();
+      });
+    }
+    if (el.filtroAno) {
+      el.filtroAno.addEventListener("change", () => {
+        estado.filtros.ano = el.filtroAno.value;
+        atualizarOpcoesProvaDoAno();
+        aplicarFiltros();
+      });
+    }
+    if (el.filtroProva) {
+      el.filtroProva.addEventListener("change", () => {
+        estado.filtros.prova = el.filtroProva.value;
+        aplicarFiltros();
+      });
+    }
+    if (el.filtroStatus) {
+      el.filtroStatus.addEventListener("change", () => {
+        estado.filtros.status = el.filtroStatus.value;
+        aplicarFiltros();
+      });
+    }
+    if (el.filtroIdioma) {
+      el.filtroIdioma.addEventListener("change", () => {
+        estado.filtros.idioma = el.filtroIdioma.value;
+        aplicarFiltros();
+      });
+    }
+    if (el.filtroAnuladas) {
+      el.filtroAnuladas.addEventListener("change", () => {
+        estado.filtros.anuladas = el.filtroAnuladas.value;
+        aplicarFiltros();
+      });
+    }
+    if (el.filtroBusca) {
+      let timerBusca = null;
+      el.filtroBusca.addEventListener("input", () => {
+        estado.filtros.busca = el.filtroBusca.value;
+        clearTimeout(timerBusca);
+        timerBusca = setTimeout(() => aplicarFiltros(), 180);
+      });
+      el.filtroBusca.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          clearTimeout(timerBusca);
+          estado.filtros.busca = el.filtroBusca.value;
+          aplicarFiltros();
+        }
+      });
+    }
 
-    // Filtros Modo 2: Por conteúdo
-    el.filtroMateria.addEventListener("change", () => {
-      estado.filtros.materia = el.filtroMateria.value;
-      estado.filtros.assunto = "todos";
-      popularFiltroAssuntos();
-      aplicarFiltros();
-    });
-    el.filtroAssunto.addEventListener("change", () => {
-      estado.filtros.assunto = el.filtroAssunto.value;
-      aplicarFiltros();
-    });
-    el.filtroAnoConteudo.addEventListener("change", () => {
-      estado.filtros.anoConteudo = el.filtroAnoConteudo.value;
-      aplicarFiltros();
-    });
-    el.filtroStatusConteudo.addEventListener("change", () => {
-      estado.filtros.statusConteudo = el.filtroStatusConteudo.value;
-      aplicarFiltros();
-    });
+    if (el.btnToggleFiltrosAvancados && el.conteudoFiltrosAvancados) {
+      el.btnToggleFiltrosAvancados.addEventListener("click", () => {
+        const abriu = !el.conteudoFiltrosAvancados.classList.toggle("oculto");
+        el.btnToggleFiltrosAvancados.setAttribute("aria-expanded", String(abriu));
+      });
+    }
+
+    if (el.btnBuscarQuestoes) {
+      el.btnBuscarQuestoes.addEventListener("click", () => {
+        aplicarFiltros();
+        const destino =
+          estado.questoesFiltradas.length > 0 ? el.painelMapa || el.cartaoQuestao : el.estadoVazio;
+        if (destino) destino.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+
+    if (el.btnLimparFiltros) {
+      el.btnLimparFiltros.addEventListener("click", () => {
+        definirFiltrosPratica();
+        aplicarFiltros();
+      });
+    }
 
     el.btnResetarStatus.addEventListener("click", () => {
-      if (estado.modo === "prova") {
-        estado.filtros.statusProva = "todas";
-        el.filtroStatusProva.value = "todas";
-      } else {
-        estado.filtros.statusConteudo = "todas";
-        estado.filtros.anoConteudo = "todos";
-        estado.filtros.assunto = "todos";
-        el.filtroStatusConteudo.value = "todas";
-        el.filtroAnoConteudo.value = "todos";
-        el.filtroAssunto.value = "todos";
-      }
+      definirFiltrosPratica();
       aplicarFiltros();
     });
 
@@ -6829,31 +7008,15 @@
 
   function estudarMateria(materia) {
     if (!materia) return;
-    estado.filtros.materia = materia;
-    estado.filtros.assunto = "todos";
-    estado.filtros.anoConteudo = "todos";
-    estado.filtros.statusConteudo = "todas";
-    if (el.filtroMateria) el.filtroMateria.value = materia;
-    popularFiltroAssuntos();
-    if (el.filtroAssunto) el.filtroAssunto.value = "todos";
-    if (el.filtroAnoConteudo) el.filtroAnoConteudo.value = "todos";
-    if (el.filtroStatusConteudo) el.filtroStatusConteudo.value = "todas";
-    alternarModo("conteudo", { forcar: true });
+    definirFiltrosPratica({ materia });
+    alternarModo("prova", { forcar: true });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function estudarAssunto(materia, assunto) {
     if (!materia) return;
-    estado.filtros.materia = materia;
-    estado.filtros.anoConteudo = "todos";
-    estado.filtros.statusConteudo = "todas";
-    if (el.filtroMateria) el.filtroMateria.value = materia;
-    popularFiltroAssuntos();
-    estado.filtros.assunto = assunto || "todos";
-    if (el.filtroAssunto) el.filtroAssunto.value = estado.filtros.assunto;
-    if (el.filtroAnoConteudo) el.filtroAnoConteudo.value = "todos";
-    if (el.filtroStatusConteudo) el.filtroStatusConteudo.value = "todas";
-    alternarModo("conteudo", { forcar: true });
+    definirFiltrosPratica({ materia, assunto: assunto || "todos" });
+    alternarModo("prova", { forcar: true });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 

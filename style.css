@@ -709,6 +709,7 @@ body {
 }
 
 .campo-filtro select,
+.campo-filtro input[type="search"],
 input[type="text"],
 input[type="number"] {
   width: 100%;
@@ -719,18 +720,142 @@ input[type="number"] {
   background-color: var(--cor-superficie);
   border: 1px solid var(--cor-borda-forte);
   border-radius: var(--raio-pequeno);
+  transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 
 .campo-filtro select {
   cursor: pointer;
 }
 
+.campo-filtro select:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  background-color: var(--cor-fundo);
+}
+
 .campo-filtro select:focus,
+.campo-filtro input[type="search"]:focus,
 input[type="text"]:focus,
 input[type="number"]:focus {
   outline: 2px solid var(--cor-primaria);
   outline-offset: 1px;
   border-color: var(--cor-primaria);
+}
+
+/* Painel unificado da seção Prática */
+.painel-pratica {
+  gap: 18px;
+}
+
+.pratica-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pratica-titulo {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto);
+}
+
+.pratica-subtitulo {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--cor-texto-secundario);
+}
+
+.grade-filtros-pratica {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+/* Acordeão de Filtros avançados */
+.filtros-avancados-bloco {
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-medio, 10px);
+  background-color: var(--cor-superficie);
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.filtros-avancados-bloco:hover {
+  border-color: var(--cor-primaria);
+}
+
+.filtros-avancados-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  color: var(--cor-texto);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.filtros-avancados-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.filtros-avancados-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.filtros-avancados-desc {
+  font-size: 0.8rem;
+  color: var(--cor-texto-secundario);
+}
+
+.filtros-avancados-badge {
+  font-size: 0.72rem;
+  padding: 1px 7px;
+  background: var(--cor-primaria);
+  color: #fff;
+}
+
+.filtros-avancados-chevron {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--cor-texto-secundario);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.18s ease;
+}
+
+.filtros-avancados-toggle[aria-expanded="true"] .filtros-avancados-chevron {
+  transform: rotate(180deg);
+}
+
+.filtros-avancados-conteudo {
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--cor-borda);
+  padding-top: 14px;
+}
+
+/* Botões principais da barra de filtros */
+.pratica-acoes-filtro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .barra-resumo-filtro {
@@ -2093,7 +2218,8 @@ input[type="number"]:focus {
    -------------------------------------------------------------------------- */
 
 @media (max-width: 920px) {
-  .grade-filtros {
+  .grade-filtros,
+  .grade-filtros-pratica {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -2121,10 +2247,17 @@ input[type="number"]:focus {
 
   .subabas-perfil,
   .grade-filtros,
+  .grade-filtros-pratica,
   .grade-metas,
   .grade-missoes,
   .grade-metricas-caderno {
     grid-template-columns: 1fr;
+  }
+
+  .pratica-acoes-filtro {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
 
   .grade-metricas-resultado {

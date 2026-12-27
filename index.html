@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261226d">
+  <link rel="stylesheet" href="style.css?v=20261227a">
   <link rel="stylesheet" href="ufsm_theme.css?v=20261214c">
   <link rel="stylesheet" href="responsivo_mobile.css?v=20261226b">
   <link rel="stylesheet" href="ranking_supabase.css?v=20261224b">
@@ -56,17 +56,7 @@
           aria-selected="true"
           data-modo="prova"
         >
-          <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="aba-rotulo-completo">Estudar por prova</span><span class="aba-rotulo-curto">Prova</span>
-        </button>
-        <button
-          type="button"
-          class="aba-principal"
-          id="aba-conteudo"
-          role="tab"
-          aria-selected="false"
-          data-modo="conteudo"
-        >
-          <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span class="aba-rotulo-completo">Estudar por conteúdo</span><span class="aba-rotulo-curto">Conteúdo</span>
+          <svg class="aba-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="aba-rotulo-completo">Prática</span><span class="aba-rotulo-curto">Prática</span>
         </button>
         <button
           type="button"
@@ -277,86 +267,54 @@
       </section>
 
       <!-- ================================================================
-           SEÇÃO DE ESTUDO (MODO 1: POR PROVA | MODO 2: POR CONTEÚDO)
+           SEÇÃO DE PRÁTICA (FILTROS UNIFICADOS DE PROVA E CONTEÚDO)
            ================================================================ -->
       <div id="secao-estudo">
         <!-- Barra de Desafio de Domínio / Desafio Temático ativo -->
         <section id="barra-desafio-ativo" class="cartao barra-desafio-ativo oculto" aria-label="Desafio em andamento"></section>
 
-        <!-- Faixa compacta de Missões e Desafios durante o estudo (recolhida por padrão) -->
-        <section class="cartao faixa-missoes-estudo" id="faixa-missoes-estudo" data-recolhivel="Missões de hoje" aria-label="Missões e desafios ativos">
-          <div class="faixa-missoes-topo">
-            <div class="flex-linha">
-              <span class="pill violet">Jornada de hoje</span>
-              <span class="texto-suave texto-pequeno" id="resumo-missoes-topo">Complete missões adaptativas e desafios de domínio</span>
-            </div>
-            <div class="flex-linha">
-              <button type="button" class="botao-texto" id="btn-abrir-central-missoes">Central de desafios →</button>
-              <button type="button" class="botao-texto" id="btn-toggle-missoes-estudo">Ver missões</button>
-            </div>
+        <section class="cartao painel-filtros painel-pratica" id="painel-filtros" data-recolhivel="Filtros de prática" aria-label="Filtros de prática">
+          <div class="pratica-cabecalho">
+            <h2 class="pratica-titulo">O que você quer praticar?</h2>
+            <p class="pratica-subtitulo">Combine os filtros abaixo para montar sua sessão de estudo.</p>
           </div>
-          <div id="gaveta-missoes-estudo" class="gaveta-missoes-estudo oculto">
-            <div class="abas-rapidas-missoes" role="tablist">
-              <button type="button" class="aba-rapida-missao ativa" data-gaveta-missao="diarias">Diárias (Hoje)</button>
-              <button type="button" class="aba-rapida-missao" data-gaveta-missao="semanais">Semanais</button>
-              <button type="button" class="aba-rapida-missao" data-gaveta-missao="tematicos">Desafios Temáticos &amp; Domínio</button>
-            </div>
-            <div id="grade-missoes-estudo" class="grade-missoes"></div>
-            <div id="grade-semanais-estudo" class="grade-missoes oculto"></div>
-            <div id="grade-tematicos-estudo" class="oculto"></div>
-          </div>
-        </section>
 
-        <section class="cartao painel-filtros" id="painel-filtros" data-recolhivel="Filtros" aria-label="Filtros de estudo">
-          <!-- Filtros do Modo 1: Por prova -->
-          <div id="filtros-prova" class="grade-filtros">
+          <!-- Filtros principais em grade de 3 colunas -->
+          <div id="filtros-pratica" class="grade-filtros grade-filtros-pratica">
+            <div class="campo-filtro">
+              <label for="filtro-materia">Disciplina</label>
+              <select id="filtro-materia">
+                <option value="todas">Todas as disciplinas</option>
+              </select>
+            </div>
+            <div class="campo-filtro">
+              <label for="filtro-assunto">Conteúdo</label>
+              <select id="filtro-assunto">
+                <option value="todos">Todos os conteúdos</option>
+              </select>
+            </div>
+            <div class="campo-filtro">
+              <label for="filtro-subassunto">Tópico específico</label>
+              <select id="filtro-subassunto" disabled>
+                <option value="todos">Escolha um conteúdo</option>
+              </select>
+            </div>
             <div class="campo-filtro">
               <label for="filtro-ano">Ano</label>
-              <select id="filtro-ano"></select>
-            </div>
-            <div class="campo-filtro">
-              <label for="filtro-prova">Prova</label>
-              <select id="filtro-prova"></select>
-            </div>
-            <div class="campo-filtro">
-              <label for="filtro-idioma">Língua Estrangeira</label>
-              <select id="filtro-idioma">
-                <option value="todos">Inglês e Espanhol</option>
-                <option value="inglês">Apenas Inglês</option>
-                <option value="espanhol">Apenas Espanhol</option>
-              </select>
-            </div>
-            <div class="campo-filtro">
-              <label for="filtro-status-prova">Situação</label>
-              <select id="filtro-status-prova">
-                <option value="todas">Todas</option>
-                <option value="nao_respondidas">Não respondidas</option>
-                <option value="acertos">Acertos</option>
-                <option value="erros">Erros</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Filtros do Modo 2: Por conteúdo -->
-          <div id="filtros-conteudo" class="grade-filtros oculto">
-            <div class="campo-filtro">
-              <label for="filtro-materia">Matéria</label>
-              <select id="filtro-materia"></select>
-            </div>
-            <div class="campo-filtro">
-              <label for="filtro-assunto">Assunto</label>
-              <select id="filtro-assunto"></select>
-            </div>
-            <div class="campo-filtro">
-              <label for="filtro-ano-conteudo">Ano</label>
-              <select id="filtro-ano-conteudo">
+              <select id="filtro-ano">
                 <option value="todos">Todos os anos</option>
               </select>
             </div>
             <div class="campo-filtro">
-              <label for="filtro-status-conteudo">Situação</label>
-              <select id="filtro-status-conteudo">
-                <option value="todas">Todas</option>
+              <label for="filtro-prova">Prova</label>
+              <select id="filtro-prova">
+                <option value="todas">Todas as provas</option>
+              </select>
+            </div>
+            <div class="campo-filtro">
+              <label for="filtro-status">Situação</label>
+              <select id="filtro-status">
+                <option value="todas">Todas as situações</option>
                 <option value="nao_respondidas">Não respondidas</option>
                 <option value="acertos">Acertos</option>
                 <option value="erros">Erros</option>
@@ -364,14 +322,76 @@
             </div>
           </div>
 
-          <!-- Barra de resumo + botão Iniciar Simulado -->
+          <!-- Acordeão de Filtros avançados -->
+          <div class="filtros-avancados-bloco" id="filtros-avancados-bloco">
+            <button
+              type="button"
+              class="filtros-avancados-toggle"
+              id="btn-toggle-filtros-avancados"
+              aria-expanded="false"
+              aria-controls="conteudo-filtros-avancados"
+            >
+              <div class="filtros-avancados-texto">
+                <span class="filtros-avancados-titulo">
+                  Filtros avançados
+                  <span class="pill filtros-avancados-badge oculto" id="badge-filtros-avancados">0</span>
+                </span>
+                <span class="filtros-avancados-desc">Língua estrangeira, palavra-chave e questões anuladas</span>
+              </div>
+              <svg class="filtros-avancados-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+
+            <div class="filtros-avancados-conteudo oculto" id="conteudo-filtros-avancados">
+              <div class="grade-filtros grade-filtros-pratica">
+                <div class="campo-filtro">
+                  <label for="filtro-idioma">Língua Estrangeira</label>
+                  <select id="filtro-idioma">
+                    <option value="todos">Inglês e Espanhol</option>
+                    <option value="inglês">Apenas Inglês</option>
+                    <option value="espanhol">Apenas Espanhol</option>
+                  </select>
+                </div>
+                <div class="campo-filtro">
+                  <label for="filtro-busca">Palavra-chave ou tag</label>
+                  <input
+                    type="search"
+                    id="filtro-busca"
+                    placeholder="Ex.: genética, função, Vargas..."
+                    autocomplete="off"
+                  >
+                </div>
+                <div class="campo-filtro">
+                  <label for="filtro-anuladas">Questões anuladas</label>
+                  <select id="filtro-anuladas">
+                    <option value="incluir">Incluir anuladas</option>
+                    <option value="ocultar">Ocultar anuladas</option>
+                    <option value="apenas">Apenas anuladas</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ações principais do filtro -->
+          <div class="pratica-acoes-filtro">
+            <button type="button" class="botao-primario" id="btn-buscar-questoes">
+              Buscar questões
+            </button>
+            <button type="button" class="botao-secundario" id="btn-limpar-filtros">
+              Limpar filtros
+            </button>
+          </div>
+
+          <!-- Barra de resumo + ações contextuais -->
           <div class="barra-resumo-filtro">
             <div class="resumo-filtro-texto">
               <strong id="contador-filtradas">0 questões</strong>
               <span id="detalhe-progresso-filtro" class="texto-suave"></span>
             </div>
             <div class="acoes-progresso">
-              <button type="button" class="botao-primario botao-pequeno" id="btn-iniciar-simulado">
+              <button type="button" class="botao-primario botao-pequeno oculto" id="btn-iniciar-simulado">
                 Iniciar simulado
               </button>
               <button type="button" class="botao-secundario botao-pequeno" id="btn-analisar-bloco">
@@ -1008,9 +1028,9 @@
   <script src="classificacao_data.js"></script>
   <script src="redacoes_oficiais_data.js"></script>
   <script src="ferramentas_questao.js?v=5"></script>
-  <script src="app.js?v=20261226b"></script>
+  <script src="app.js?v=20261227a"></script>
   <script src="tema_aparencia.js?v=20261214c"></script>
-  <script src="gamificacao.js?v=20261224a"></script>
+  <script src="gamificacao.js?v=20261227a"></script>
   <script src="responsivo_mobile.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config_supabase.js?v=20261211b"></script>

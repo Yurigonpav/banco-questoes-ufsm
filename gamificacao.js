@@ -1866,71 +1866,16 @@ const DATA_ALVO_VESTIBULAR =
 
   function renderizarMissoes() {
     const htmlDiarias = missoes.itens.map((m) => htmlCardMissao(m, true)).join("");
-    ["grade-missoes-estudo", "grade-missoes-perfil"].forEach((id) => {
-      const e = $(id);
-      if (e) {
-        e.innerHTML = htmlDiarias;
-        conectarBotoesAcaoMissao(e);
-      }
-    });
-
-    const elSemEstudo = $("grade-semanais-estudo");
-    if (elSemEstudo) {
-      elSemEstudo.innerHTML = semanais.itens.map((sm) => htmlCardMissao(sm, false)).join("");
-    }
-
-    const elTemEstudo = $("grade-tematicos-estudo");
-    if (elTemEstudo) {
-      elTemEstudo.innerHTML = renderizarResumoTematicosCompacto();
-      conectarBotoesDesafios(elTemEstudo);
+    const elPerfil = $("grade-missoes-perfil");
+    if (elPerfil) {
+      elPerfil.innerHTML = htmlDiarias;
+      conectarBotoesAcaoMissao(elPerfil);
     }
 
     const feitasDia = missoes.itens.filter((m) => m.concluida).length;
-    const feitasSem = semanais.itens.filter((m) => m.concluida).length;
-    const r = $("resumo-missoes-topo");
-    if (r) {
-      r.textContent = `Hoje: ${feitasDia}/${missoes.itens.length} concluídas · Semana: ${feitasSem}/${semanais.itens.length}`;
-    }
     const d = $("perfil-data-missoes");
     if (d) d.textContent = `Hoje · ${feitasDia}/${missoes.itens.length}`;
     atualizarIcones();
-  }
-
-  function renderizarResumoTematicosCompacto() {
-    const diag = diagnosticarEstudante();
-    const materiaSugerida = diag.materiaMaisFraca
-      ? diag.materiaMaisFraca.nome
-      : (diag.materiaEmEvolucao ? diag.materiaEmEvolucao.nome : "Biologia");
-
-    return `
-      <div class="gaveta-dominio-destaque">
-        <div>
-          <strong>Prova de Domínio Recomendada: ${materiaSugerida}</strong>
-          <p class="texto-suave texto-pequeno">Responda 5 questões sem consulta imediata e acerte ao menos 4 (80%) para conquistar o Selo de Domínio Verificado (+90 XP).</p>
-        </div>
-        <button type="button" class="botao-primario botao-pequeno btn-iniciar-dominio-mat" data-materia="${materiaSugerida}">
-          Iniciar Prova de Domínio (5q)
-        </button>
-      </div>
-      <div class="grade-tematicos-compacta mt-12">
-        ${DESAFIOS_TEMATICOS.slice(0, 4).map((t) => {
-          const p = calcularProgressoTematico(t);
-          const alvo = t.etapas[Math.min(p.etapaAtual, 2)];
-          return `
-            <div class="card-tematico-mini">
-              <div>
-                <span class="missao-categoria-tag">${t.area} · Etapa ${p.etapaAtual}/3</span>
-                <strong>${t.titulo}</strong>
-                <span class="texto-suave texto-pequeno">${p.acertos} acertos (próx. marco: ${alvo})</span>
-              </div>
-              <button type="button" class="botao-secundario botao-pequeno btn-iniciar-tematico" data-tema="${t.id}">
-                Praticar
-              </button>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    `;
   }
 
   function conectarBotoesDesafios(container) {
@@ -2402,37 +2347,6 @@ const DATA_ALVO_VESTIBULAR =
     });
   }
 
-  /* ---------- Gaveta de Missões e Desafios na Tela de Estudo ---------- */
-  function registrarToggleMissoesEstudo() {
-    const btn = $("btn-toggle-missoes-estudo");
-    const gaveta = $("gaveta-missoes-estudo");
-    const btnCentral = $("btn-abrir-central-missoes");
-    if (btnCentral) {
-      btnCentral.addEventListener("click", abrirCentralDesafiosNoPerfil);
-    }
-    if (!btn || !gaveta) return;
-    btn.textContent = gaveta.classList.contains("oculto") ? "Ver missões" : "Ocultar";
-    btn.addEventListener("click", () => {
-      const oculto = gaveta.classList.toggle("oculto");
-      btn.textContent = oculto ? "Ver missões" : "Ocultar";
-      if (!oculto) renderizarMissoes();
-    });
-
-    const abasGaveta = document.querySelectorAll(".aba-rapida-missao");
-    abasGaveta.forEach((ab) => {
-      ab.addEventListener("click", () => {
-        const alvo = ab.dataset.gavetaMissao;
-        abasGaveta.forEach((x) => x.classList.toggle("ativa", x === ab));
-        const gDia = $("grade-missoes-estudo");
-        const gSem = $("grade-semanais-estudo");
-        const gTem = $("grade-tematicos-estudo");
-        if (gDia) gDia.classList.toggle("oculto", alvo !== "diarias");
-        if (gSem) gSem.classList.toggle("oculto", alvo !== "semanais");
-        if (gTem) gTem.classList.toggle("oculto", alvo !== "tematicos");
-      });
-    });
-  }
-
   let objetivoExpandido = false;
 
   /* ---------- Sincronização Unificada com UFSMCore ---------- */
@@ -2817,7 +2731,6 @@ const DATA_ALVO_VESTIBULAR =
     renderizarConquistas();
     renderizarBarraObjetivoUnificado();
     registrarSubabasPerfil();
-    registrarToggleMissoesEstudo();
     atualizarIcones();
 
     const espera = setInterval(() => {
