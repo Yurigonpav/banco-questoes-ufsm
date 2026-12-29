@@ -3535,9 +3535,9 @@ h1, h2, h3, h4, .titulo-cartao, .marca h1, .missao-titulo, .trilha-materia-titul
   margin-top: 14px;
   padding: 16px 18px;
   border-radius: var(--raio-pequeno, 10px);
-  border: 1px solid var(--cor-borda);
-  background-color: var(--cor-superficie);
-  color: var(--cor-texto);
+  border: 1px solid var(--border, var(--cor-borda));
+  background-color: var(--surface-soft, var(--cor-superficie));
+  color: var(--text-0, var(--cor-texto));
   font-size: 0.93rem;
   line-height: 1.55;
   display: flex;
@@ -3552,7 +3552,7 @@ h1, h2, h3, h4, .titulo-cartao, .marca h1, .missao-titulo, .trilha-materia-titul
   gap: 10px;
   flex-wrap: wrap;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--cor-borda);
+  border-bottom: 1px solid var(--border, var(--cor-borda));
 }
 
 .explicacao-gab-pill {
@@ -3562,9 +3562,9 @@ h1, h2, h3, h4, .titulo-cartao, .marca h1, .missao-titulo, .trilha-materia-titul
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 600;
-  background-color: var(--cor-fundo);
-  border: 1px solid var(--cor-borda);
-  color: var(--cor-texto);
+  background-color: var(--bg-app, var(--cor-fundo));
+  border: 1px solid var(--border, var(--cor-borda));
+  color: var(--text-0, var(--cor-texto));
 }
 
 .explicacao-acoes-topo {
@@ -3579,7 +3579,7 @@ h1, h2, h3, h4, .titulo-cartao, .marca h1, .missao-titulo, .trilha-materia-titul
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--cor-texto-suave);
+  color: var(--text-2, var(--cor-texto-suave));
 }
 
 .explicacao-bloco p {
