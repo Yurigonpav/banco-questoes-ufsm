@@ -261,8 +261,9 @@
 
         <div class="resultado-secao">
           <h3>Gabarito detalhado</h3>
-          <p class="texto-suave texto-pequeno">Clique em qualquer questão abaixo para revisá-la no modo estudo.</p>
+          <p class="texto-suave texto-pequeno">Clique em qualquer questão abaixo para revisá-la no modo estudo ou em "Explicação" para consultar a resolução aqui mesmo.</p>
           <div id="res-gabarito-lista" class="grade-gabarito-simulado"></div>
+          <div id="res-explicacao-detalhe" class="res-explicacao-detalhe oculto" aria-live="polite"></div>
         </div>
       </section>
 
@@ -526,6 +527,7 @@
               </button>
             </div>
             <div id="feedback-resposta" class="feedback oculto" role="status" aria-live="polite"></div>
+            <div id="explicacao-questao" class="explicacao-questao oculto" aria-live="polite"></div>
           </section>
 
           <!-- Rodapé da questão -->
@@ -1013,6 +1015,7 @@
   <script src="ufsm_core.js?v=20261224a"></script>
   <script src="questoes_data.js"></script>
   <script src="classificacao_data.js"></script>
+  <script src="explicacoes_data.js"></script>
   <script src="redacoes_oficiais_data.js"></script>
   <script src="ferramentas_questao.js?v=5"></script>
   <script src="app.js?v=20261227b"></script>

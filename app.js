@@ -164,6 +164,7 @@
     resTempo: document.getElementById("res-tempo"),
     resPorMateria: document.getElementById("res-por-materia"),
     resGabaritoLista: document.getElementById("res-gabarito-lista"),
+    resExplicacaoDetalhe: document.getElementById("res-explicacao-detalhe"),
     resAnaliseAprovacaoContainer: document.getElementById("res-analise-aprovacao-container"),
     resTempoContainer: document.getElementById("res-tempo-container"),
     resDiagnosticoConteudosContainer: document.getElementById("res-diagnostico-conteudos-container"),
@@ -243,6 +244,7 @@
     btnResponder: document.getElementById("btn-responder"),
     btnRefazer: document.getElementById("btn-refazer"),
     feedbackResposta: document.getElementById("feedback-resposta"),
+    explicacaoQuestao: document.getElementById("explicacao-questao"),
     btnAnterior: document.getElementById("btn-anterior"),
     btnEnviarRevisao: document.getElementById("btn-enviar-revisao"),
     blocoEnviarRevisao: document.getElementById("bloco-enviar-revisao"),
@@ -1863,6 +1865,93 @@
     });
   }
 
+  function escaparHtmlExplicacao(texto) {
+    return String(texto == null ? "" : texto)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function obterExplicacaoVerificada(questaoId) {
+    if (!questaoId || !window.UFSM_EXPLICACOES_DATA) return null;
+    const exp = window.UFSM_EXPLICACOES_DATA[questaoId];
+    if (!exp || exp.status !== "verificada") return null;
+    if (!exp.ideiaChave && !Array.isArray(exp.passos)) return null;
+    return exp;
+  }
+
+  function construirHtmlExplicacao(questao, exp, opcoes = {}) {
+    const passos = Array.isArray(exp.passos) ? exp.passos : [];
+    const erradasObj = exp.alternativasErradas && typeof exp.alternativasErradas === "object"
+      ? exp.alternativasErradas
+      : {};
+    const letrasErradas = Object.keys(erradasObj).sort();
+
+    const passosHtml = passos.length
+      ? `<ul class="explicacao-lista">${passos.map((p) => `<li>${escaparHtmlExplicacao(p)}</li>`).join("")}</ul>`
+      : "";
+
+    const erradasHtml = letrasErradas.length
+      ? `<ul class="explicacao-erradas">${letrasErradas
+          .map(
+            (letra) =>
+              `<li><strong>${escaparHtmlExplicacao(letra.toUpperCase())})</strong> ${escaparHtmlExplicacao(erradasObj[letra])}</li>`
+          )
+          .join("")}</ul>`
+      : "";
+
+    const cabecalhoHtml = opcoes.emResultadoSimulado
+      ? `<div class="explicacao-cabecalho">
+          <div>
+            <strong>Explicação · ${escaparHtmlExplicacao(formatarNumeroQuestao(questao))}</strong>
+            <span class="explicacao-gab-pill">Gabarito: ${escaparHtmlExplicacao(String(questao.gabarito || "").toUpperCase())}</span>
+          </div>
+          <div class="explicacao-acoes-topo">
+            <button type="button" class="botao-secundario botao-pequeno" data-acao-exp="abrir-pratica">Abrir questão</button>
+            <button type="button" class="botao-texto botao-pequeno" data-acao-exp="fechar">Fechar</button>
+          </div>
+        </div>`
+      : `<div class="explicacao-cabecalho">
+          <strong>Explicação da questão</strong>
+        </div>`;
+
+    return `
+      ${cabecalhoHtml}
+      ${exp.ideiaChave ? `<div class="explicacao-bloco"><h4>Ideia-chave</h4><p>${escaparHtmlExplicacao(exp.ideiaChave)}</p></div>` : ""}
+      ${passosHtml ? `<div class="explicacao-bloco"><h4>Resolução</h4>${passosHtml}</div>` : ""}
+      ${erradasHtml ? `<div class="explicacao-bloco"><h4>Alternativas incorretas</h4>${erradasHtml}</div>` : ""}
+    `;
+  }
+
+  function atualizarExplicacaoQuestao(questao, podeExibir) {
+    if (!el.explicacaoQuestao) return;
+    if (
+      !podeExibir ||
+      !questao ||
+      ehAnulada(questao) ||
+      estado.simulado.ativo ||
+      emProvaDominioFechada()
+    ) {
+      el.explicacaoQuestao.classList.add("oculto");
+      el.explicacaoQuestao.innerHTML = "";
+      return;
+    }
+
+    const exp = obterExplicacaoVerificada(questao.id);
+    if (!exp) {
+      el.explicacaoQuestao.classList.add("oculto");
+      el.explicacaoQuestao.innerHTML = "";
+      return;
+    }
+
+    el.explicacaoQuestao.innerHTML = construirHtmlExplicacao(questao, exp, {
+      emResultadoSimulado: false,
+    });
+    el.explicacaoQuestao.classList.remove("oculto");
+  }
+
   function atualizarBotoesResposta(questao, registroSalvo, mensagemExtraRevisao = "") {
     const anulada = ehAnulada(questao);
 
@@ -1870,12 +1959,14 @@
       el.btnResponder.classList.add("oculto");
       el.btnRefazer.classList.add("oculto");
       el.feedbackResposta.classList.add("oculto");
+      atualizarExplicacaoQuestao(questao, false);
       return;
     }
 
     if (emProvaDominioFechada()) {
       el.btnResponder.classList.add("oculto");
       el.btnRefazer.classList.add("oculto");
+      atualizarExplicacaoQuestao(questao, false);
       const d = estado.desafio;
       const marcadas = d.questoes.filter((q) => Boolean(d.respostas[q.id])).length;
       el.feedbackResposta.classList.remove("oculto", "acerto", "erro");
@@ -1921,11 +2012,13 @@
           </div>
         `;
       }
+      atualizarExplicacaoQuestao(questao, true);
     } else {
       el.btnResponder.classList.remove("oculto");
       el.btnResponder.disabled = !estado.alternativaSelecionada;
       el.btnRefazer.classList.add("oculto");
       el.feedbackResposta.classList.add("oculto");
+      atualizarExplicacaoQuestao(questao, false);
     }
   }
 
@@ -3591,17 +3684,23 @@
 
     // 4. Grade clicável do gabarito detalhado
     el.resGabaritoLista.innerHTML = "";
+    if (el.resExplicacaoDetalhe) {
+      el.resExplicacaoDetalhe.classList.add("oculto");
+      el.resExplicacaoDetalhe.innerHTML = "";
+    }
     if (questoesSimulado.length > 0) {
       const respMap = sim.respostas || null;
       questoesSimulado.forEach((q) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "item-gabarito-simulado";
+        const card = document.createElement("div");
+        card.className = "item-gabarito-simulado";
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
 
         const num = formatarNumeroQuestao(q);
-        if (ehAnulada(q)) {
-          btn.classList.add("anulada");
-          btn.innerHTML = `<strong>${num}</strong><span>Anulada</span>`;
+        const anulada = ehAnulada(q);
+        if (anulada) {
+          card.classList.add("anulada");
+          card.innerHTML = `<strong>${num}</strong><span>Anulada</span>`;
         } else {
           const marcada = respMap
             ? respMap[q.id]
@@ -3610,25 +3709,59 @@
               : null;
           const gab = String(q.gabarito || "").toUpperCase();
           if (!marcada) {
-            btn.innerHTML = `<strong>${num}</strong><span>Em branco (Gab: ${gab})</span>`;
+            card.innerHTML = `<strong>${num}</strong><span>Em branco (Gab: ${gab})</span>`;
           } else if (marcada.toUpperCase() === gab) {
-            btn.classList.add("acerto");
-            btn.innerHTML = `<strong>${num}</strong><span>✓ ${marcada.toUpperCase()}</span>`;
+            card.classList.add("acerto");
+            card.innerHTML = `<strong>${num}</strong><span>✓ ${marcada.toUpperCase()}</span>`;
           } else {
-            btn.classList.add("erro");
-            btn.innerHTML = `<strong>${num}</strong><span>✗ ${marcada.toUpperCase()} (Gab: ${gab})</span>`;
+            card.classList.add("erro");
+            card.innerHTML = `<strong>${num}</strong><span>✗ ${marcada.toUpperCase()} (Gab: ${gab})</span>`;
           }
         }
 
-        btn.addEventListener("click", () => {
+        const abrirNoModoPratica = () => {
           definirFiltrosPratica({
             ano: String(q.ano),
             prova: String(q.prova),
           });
           alternarModo("prova", { forcar: true, manterIdAtual: q.id });
+        };
+
+        card.addEventListener("click", abrirNoModoPratica);
+        card.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            abrirNoModoPratica();
+          }
         });
 
-        el.resGabaritoLista.appendChild(btn);
+        const exp = !anulada ? obterExplicacaoVerificada(q.id) : null;
+        if (exp && el.resExplicacaoDetalhe) {
+          const btnExp = document.createElement("button");
+          btnExp.type = "button";
+          btnExp.className = "btn-explicacao-simulado";
+          btnExp.textContent = "Explicação";
+          btnExp.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            el.resExplicacaoDetalhe.innerHTML = construirHtmlExplicacao(q, exp, {
+              emResultadoSimulado: true,
+            });
+            el.resExplicacaoDetalhe.classList.remove("oculto");
+            const btnAbrir = el.resExplicacaoDetalhe.querySelector('[data-acao-exp="abrir-pratica"]');
+            if (btnAbrir) btnAbrir.addEventListener("click", abrirNoModoPratica);
+            const btnFechar = el.resExplicacaoDetalhe.querySelector('[data-acao-exp="fechar"]');
+            if (btnFechar) {
+              btnFechar.addEventListener("click", () => {
+                el.resExplicacaoDetalhe.classList.add("oculto");
+                el.resExplicacaoDetalhe.innerHTML = "";
+              });
+            }
+            el.resExplicacaoDetalhe.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          });
+          card.appendChild(btnExp);
+        }
+
+        el.resGabaritoLista.appendChild(card);
       });
     }
 
