@@ -3645,3 +3645,43 @@ h1, h2, h3, h4, .titulo-cartao, .marca h1, .missao-titulo, .trilha-materia-titul
   border-left-color: var(--cor-anulada, #64748B);
   background-color: var(--cor-anulada-fundo, rgba(148, 163, 184, 0.12));
 }
+
+/* Renderização matemática KaTeX nas explicações (desktop, tablet e celular) */
+.explicacao-questao .katex,
+.res-explicacao-detalhe .katex {
+  font-size: 1.04em;
+  color: inherit;
+}
+
+.explicacao-questao .math-display-wrap,
+.res-explicacao-detalhe .math-display-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 2px;
+  margin: 4px 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.explicacao-questao .math-display-wrap .katex-display,
+.res-explicacao-detalhe .math-display-wrap .katex-display {
+  margin: 0;
+}
+
+.explicacao-questao .math-fallback,
+.res-explicacao-detalhe .math-fallback {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background-color: rgba(127, 127, 127, 0.12);
+}
+
+@media (max-width: 640px) {
+  .explicacao-questao .katex,
+  .res-explicacao-detalhe .katex {
+    font-size: 0.98em;
+  }
+}

@@ -2,6 +2,12 @@
 // Chave: ID original da questão (conforme questoes_data.js)
 // Status possíveis: "verificada" | "anulada" | "precisaRevisao"
 // Campo opcional "aviso": ressalva visível ao estudante (ex.: ambiguidade, nuance interpretativa ou anulação oficial)
+//
+// CONVENÇÃO DE FÓRMULAS MATEMÁTICAS (LaTeX / KaTeX):
+// - Inline: $...$  |  Destacadas (bloco): $$...$$
+// - Expoentes: $5^{t+1}$  |  Índices: $a_{1}$  |  Multiplicação: \cdot
+// - Frações: \frac{312\,500}{4}  |  Raízes: \sqrt{x}  |  Porcentagens em LaTeX: 25\%
+// - Moedas em texto (R$ 1 000,00 / US$ 50 000) permanecem fora de $...$
 window.UFSM_EXPLICACOES_DATA = {
   "2024_p1_q01": {
     "status": "verificada",
@@ -71,19 +77,19 @@ window.UFSM_EXPLICACOES_DATA = {
   },
   "2024_p1_q05": {
     "status": "verificada",
-    "ideiaChave": "Substitui-se f(t) = 312 502 na equação exponencial f(t) = 4 · 5^(t+1) + 2 e igualam-se as potências de base 5 para determinar t.",
+    "ideiaChave": "Substitui-se $f(t) = 312\\,502$ na equação exponencial $f(t) = 4 \\cdot 5^{t+1} + 2$ e igualam-se as potências de base $5$ para determinar $t$.",
     "passos": [
-      "Escreva a equação com f(t) = 312 502: 4 · 5^(t+1) + 2 = 312 502.",
-      "Subtraia 2 de ambos os lados: 4 · 5^(t+1) = 312 500.",
-      "Divida ambos os lados por 4: 5^(t+1) = 312 500 / 4 = 78 125.",
-      "Fatore 78 125 em potências de 5: 5^5 = 3 125, 5^6 = 15 625 e 5^7 = 78 125.",
-      "Iguale os expoentes: t + 1 = 7, donde t = 6 anos (alternativa B)."
+      "Escreva a equação com $f(t) = 312\\,502$: $$4 \\cdot 5^{t+1} + 2 = 312\\,502$$",
+      "Subtraia $2$ de ambos os lados: $4 \\cdot 5^{t+1} = 312\\,500$.",
+      "Divida ambos os lados por $4$: $$5^{t+1} = \\frac{312\\,500}{4} = 78\\,125$$",
+      "Fatore $78\\,125$ em potências de $5$: $5^{5} = 3\\,125$, $5^{6} = 15\\,625$ e $5^{7} = 78\\,125$.",
+      "Iguale os expoentes: $t + 1 = 7$, donde $t = 6$ anos (alternativa B)."
     ],
     "alternativasErradas": {
-      "A": "5 resultaria em f(5) = 4 · 5^6 + 2 = 4 · 15 625 + 2 = 62 502 indivíduos.",
-      "C": "7 corresponde ao valor do expoente (t + 1 = 7), esquecendo de subtrair 1 para encontrar t.",
-      "D": "8 resultaria em f(8) = 4 · 5^9 + 2 = 7 812 502 indivíduos, muito acima do valor pedido.",
-      "E": "9 resultaria em f(9) = 4 · 5^10 + 2 = 39 062 502 indivíduos."
+      "A": "$5$ resultaria em $f(5) = 4 \\cdot 5^{6} + 2 = 4 \\cdot 15\\,625 + 2 = 62\\,502$ indivíduos.",
+      "C": "$7$ corresponde ao valor do expoente ($t + 1 = 7$), esquecendo de subtrair $1$ para encontrar $t$.",
+      "D": "$8$ resultaria em $f(8) = 4 \\cdot 5^{9} + 2 = 7\\,812\\,502$ indivíduos, muito acima do valor pedido.",
+      "E": "$9$ resultaria em $f(9) = 4 \\cdot 5^{10} + 2 = 39\\,062\\,502$ indivíduos."
     }
   },
   "2024_p1_q06": {
@@ -2632,17 +2638,17 @@ window.UFSM_EXPLICACOES_DATA = {
   },
   "2025_p1_q37": {
     "status": "verificada",
-    "ideiaChave": "Linearização de função exponencial por meio do logaritmo natural: y = ln(a·e^(−bt)) = ln(a) − b·t gera uma função afim (reta) decrescente.",
+    "ideiaChave": "Linearização de função exponencial por meio do logaritmo natural: $y = \\ln(a \\cdot e^{-bt}) = \\ln(a) - b \\cdot t$ gera uma função afim (reta) decrescente.",
     "passos": [
-      "Aplicando logaritmo natural em C = a·e^(−bt): y = ln(C) = ln(a·e^(−bt)).",
-      "Pelas propriedades dos logaritmos: y = ln(a) + ln(e^(−bt)) = ln(a) − b·t.",
-      "Como a e b são constantes positivas, −b < 0; logo, y(t) = −b·t + ln(a) tem gráfico em linha reta decrescente (alternativa C)."
+      "Aplicando logaritmo natural em $C = a \\cdot e^{-bt}$: $$y = \\ln(C) = \\ln(a \\cdot e^{-bt})$$",
+      "Pelas propriedades dos logaritmos: $$y = \\ln(a) + \\ln(e^{-bt}) = \\ln(a) - b \\cdot t$$",
+      "Como $a$ e $b$ são constantes positivas, $-b < 0$; logo, $y(t) = -b \\cdot t + \\ln(a)$ tem gráfico em linha reta decrescente (alternativa C)."
     ],
     "alternativasErradas": {
-      "A": "Representa a curva exponencial decrescente de C em função de t, e não de y = ln(C).",
+      "A": "Representa a curva exponencial decrescente de $C$ em função de $t$, e não de $y = \\ln(C)$.",
       "B": "Mostra uma curva com concavidade para baixo, incompatível com uma função afim linear.",
       "D": "Representa uma curva exponencial crescente.",
-      "E": "Representa uma reta crescente, o que exigiria coeficiente angular positivo (+b em vez de −b)."
+      "E": "Representa uma reta crescente, o que exigiria coeficiente angular positivo ($+b$ em vez de $-b$)."
     }
   },
   "2025_p1_q38_espanhol": {
@@ -4254,7 +4260,7 @@ window.UFSM_EXPLICACOES_DATA = {
     "passos": [
       "1ª afirmativa (V): Pela 1ª Lei de Kepler (Lei das Órbitas), os planetas descrevem órbitas elípticas em torno do Sol, ocupando este um dos focos da elipse.",
       "2ª afirmativa (F): Pela 2ª Lei de Kepler (Lei das Áreas), o raio vetor varre áreas iguais em tempos iguais; por isso, no periélio (mais próximo do Sol), a velocidade do planeta é MAIOR (e não menor) do que no afélio.",
-      "3ª afirmativa (F): Pela 3ª Lei de Kepler (Lei dos Períodos), T² = k · R³, logo o período de translação é proporcional a R^(3/2), não aumentando linearmente com a distância média (além de o enunciado falar em 'rotação' em vez de translação).",
+      "3ª afirmativa (F): Pela 3ª Lei de Kepler (Lei dos Períodos), $T^{2} = k \\cdot R^{3}$, logo o período de translação é proporcional a $R^{3/2}$, não aumentando linearmente com a distância média (além de o enunciado falar em 'rotação' em vez de translação).",
       "A sequência correta é V – F – F, alternativa E."
     ],
     "alternativasErradas": {
@@ -4445,20 +4451,20 @@ window.UFSM_EXPLICACOES_DATA = {
   },
   "2026_p1_q22": {
     "status": "verificada",
-    "ideiaChave": "Resolver a equação exponencial de decaimento Q(T) = 0,25·q₀ igualando bases para encontrar a idade T = 1400 anos.",
+    "ideiaChave": "Resolver a equação exponencial de decaimento $Q(T) = 0{,}25 \\cdot q_{0}$ igualando bases para encontrar a idade $T = 1\\,400$ anos.",
     "passos": [
-      "A fórmula dada é Q(t) = q₀ · (1/2)^(t² / (98 · 10⁴)).",
-      "Como resta 25% da quantidade inicial, temos Q(T) = 0,25 · q₀ = (1/4) · q₀ = (1/2)² · q₀.",
-      "Igualando os expoentes da base 1/2: T² / (98 · 10⁴) = 2 ⇒ T² = 196 · 10⁴.",
-      "Como T ≥ 0: T = √(196 · 10⁴) = 14 · 10² = 1 400 anos.",
-      "Avaliando as afirmativas para T = 1 400: I (V, pois 1400 é racional e menor que 2000); II (V, inteiro maior que 1000); III (V, inteiro menor que 1500); IV (F, pois 1400 é inteiro).",
+      "A fórmula dada é: $$Q(t) = q_{0} \\cdot \\left(\\frac{1}{2}\\right)^{\\frac{t^{2}}{98 \\cdot 10^{4}}}$$",
+      "Como resta $25\\%$ da quantidade inicial, temos $Q(T) = 0{,}25 \\cdot q_{0} = \\frac{1}{4} \\cdot q_{0} = \\left(\\frac{1}{2}\\right)^{2} \\cdot q_{0}$.",
+      "Igualando os expoentes da base $\\frac{1}{2}$: $$\\frac{T^{2}}{98 \\cdot 10^{4}} = 2 \\implies T^{2} = 196 \\cdot 10^{4}$$",
+      "Como $T \\ge 0$: $T = \\sqrt{196 \\cdot 10^{4}} = 14 \\cdot 10^{2} = 1\\,400$ anos.",
+      "Avaliando as afirmativas para $T = 1\\,400$: I (V, pois $1\\,400$ é racional e menor que $2\\,000$); II (V, inteiro maior que $1\\,000$); III (V, inteiro menor que $1\\,500$); IV (F, pois $1\\,400$ é inteiro).",
       "Estão corretas I, II e III, alternativa D."
     ],
     "alternativasErradas": {
-      "A": "Omite I e II, que também são verdadeiras para T = 1 400.",
-      "B": "Inclui IV (falsa, pois 1 400 é inteiro) e omite II e III.",
-      "C": "Contraditória, pois II afirma que T é inteiro e IV afirma que T não é inteiro.",
-      "E": "Inclui IV, que contradiz o fato de T = 1 400 ser um número inteiro."
+      "A": "Omite I e II, que também são verdadeiras para $T = 1\\,400$.",
+      "B": "Inclui IV (falsa, pois $1\\,400$ é inteiro) e omite II e III.",
+      "C": "Contraditória, pois II afirma que $T$ é inteiro e IV afirma que $T$ não é inteiro.",
+      "E": "Inclui IV, que contradiz o fato de $T = 1\\,400$ ser um número inteiro."
     }
   },
   "2026_p1_q23": {
@@ -5309,18 +5315,18 @@ window.UFSM_EXPLICACOES_DATA = {
   },
   "2026_p2_q33": {
     "status": "verificada",
-    "ideiaChave": "Aplicar a fórmula da soma e do termo geral de uma Progressão Geométrica (PG) de razão q = 2.",
+    "ideiaChave": "Aplicar a fórmula da soma e do termo geral de uma Progressão Geométrica (PG) de razão $q = 2$.",
     "passos": [
-      "As compras mensais formam uma PG de razão q = 2, com n = 10 termos e soma S10 = 20.460.",
-      "Usando a fórmula da soma da PG: S10 = a1 · (2^10 − 1) / (2 − 1) ⇒ 20.460 = a1 · (1.024 − 1) ⇒ 1.023 · a1 = 20.460 ⇒ a1 = 20.",
-      "Calculamos o 10º termo: a10 = a1 · 2^9 = 20 · 512 = 10.240.",
-      "A diferença entre o 10º mês e o 1º mês é: a10 − a1 = 10.240 − 20 = 10.220 (alternativa A)."
+      "As compras mensais formam uma PG de razão $q = 2$, com $n = 10$ termos e soma $S_{10} = 20\\,460$.",
+      "Usando a fórmula da soma da PG: $$S_{10} = a_{1} \\cdot \\frac{2^{10} - 1}{2 - 1} \\implies 20\\,460 = a_{1} \\cdot (1\\,024 - 1) \\implies 1\\,023 \\cdot a_{1} = 20\\,460 \\implies a_{1} = 20$$",
+      "Calculamos o 10º termo: $a_{10} = a_{1} \\cdot 2^{9} = 20 \\cdot 512 = 10\\,240$.",
+      "A diferença entre o 10º mês e o 1º mês é: $a_{10} - a_{1} = 10\\,240 - 20 = 10\\,220$ (alternativa A)."
     ],
     "alternativasErradas": {
-      "B": "Resulta de erro no cálculo de a1 ou de 2^9.",
+      "B": "Resulta de erro no cálculo de $a_{1}$ ou de $2^{9}$.",
       "C": "Resulta de erro aritmético na determinação dos termos da PG.",
-      "D": "Superestima o valor do 10º termo (que é 10.240).",
-      "E": "Aproxima-se erroneamente da soma total (20.460) em vez de calcular a10 − a1."
+      "D": "Superestima o valor do 10º termo (que é $10\\,240$).",
+      "E": "Aproxima-se erroneamente da soma total ($20\\,460$) em vez de calcular $a_{10} - a_{1}$."
     }
   },
   "2026_p2_q34": {
@@ -5765,16 +5771,16 @@ window.UFSM_EXPLICACOES_DATA = {
   },
   "2026_p3_q18": {
     "status": "verificada",
-    "ideiaChave": "No daltonismo (herança recessiva ligada ao cromossomo X), o cruzamento entre mulher daltônica (X^d X^d) e homem normal (X^D Y) gera 100% de filhos homens daltônicos (X^d Y) e 100% de filhas mulheres não daltônicas portadoras (X^D X^d).",
+    "ideiaChave": "No daltonismo (herança recessiva ligada ao cromossomo X), o cruzamento entre mulher daltônica ($X^{d}X^{d}$) e homem normal ($X^{D}Y$) gera $100\\%$ de filhos homens daltônicos ($X^{d}Y$) e $100\\%$ de filhas mulheres não daltônicas portadoras ($X^{D}X^{d}$).",
     "passos": [
-      "1ª afirmativa (V): Todo filho do sexo masculino recebe o cromossomo Y do pai e um cromossomo X da mãe; como a mãe é X^d X^d, 100% dos filhos homens serão X^d Y (daltônicos).",
-      "2ª afirmativa (F): O gene do daltonismo está localizado no cromossomo sexual X (alossomo), e não nos cromossomos autossômicos.",
-      "3ª afirmativa (V): Toda filha mulher recebe o cromossomo X^D (alelo dominante normal) do pai e X^d da mãe, sendo X^D X^d (portadora, sem manifestar o daltonismo).",
+      "1ª afirmativa (V): Todo filho do sexo masculino recebe o cromossomo $Y$ do pai e um cromossomo $X$ da mãe; como a mãe é $X^{d}X^{d}$, $100\\%$ dos filhos homens serão $X^{d}Y$ (daltônicos).",
+      "2ª afirmativa (F): O gene do daltonismo está localizado no cromossomo sexual $X$ (alossomo), e não nos cromossomos autossômicos.",
+      "3ª afirmativa (V): Toda filha mulher recebe o cromossomo $X^{D}$ (alelo dominante normal) do pai e $X^{d}$ da mãe, sendo $X^{D}X^{d}$ (portadora, sem manifestar o daltonismo).",
       "A sequência correta é V – F – V, alternativa D."
     ],
     "alternativasErradas": {
       "A": "Considera verdadeira a segunda afirmativa, confundindo cromossomos sexuais com autossômicos.",
-      "B": "Considera falsa a primeira afirmativa, embora todos os filhos homens herdem obrigatoriamente X^d da mãe daltônica.",
+      "B": "Considera falsa a primeira afirmativa, embora todos os filhos homens herdem obrigatoriamente $X^{d}$ da mãe daltônica.",
       "C": "Inverte a segunda e a terceira afirmativas.",
       "E": "Inverte todas as afirmativas."
     }
@@ -5861,18 +5867,18 @@ window.UFSM_EXPLICACOES_DATA = {
   },
   "2026_p3_q24": {
     "status": "verificada",
-    "ideiaChave": "A cada meia-vida de 6 horas, a massa radioativamente ativa reduz-se à metade; em 18 horas transcorrem 3 meias-vidas, dividindo a massa inicial por 2³ = 8.",
+    "ideiaChave": "A cada meia-vida de $6$ horas, a massa radioativamente ativa reduz-se à metade; em $18$ horas transcorrem $3$ meias-vidas, dividindo a massa inicial por $2^{3} = 8$.",
     "passos": [
-      "Número de meias-vidas decorridas: n = 18 h / 6 h = 3.",
-      "Massa restante: m = m0 / 2^n = 24 / 2³ = 24 / 8 = 3 microgramas.",
-      "Verificação passo a passo: 24 µg → (6 h) 12 µg → (12 h) 6 µg → (18 h) 3 µg.",
+      "Número de meias-vidas decorridas: $n = \\frac{18\\text{ h}}{6\\text{ h}} = 3$.",
+      "Massa restante: $$m = \\frac{m_{0}}{2^{n}} = \\frac{24}{2^{3}} = \\frac{24}{8} = 3\\text{ microgramas}$$",
+      "Verificação passo a passo: $24\\,\\mu\\text{g} \\xrightarrow{6\\text{ h}} 12\\,\\mu\\text{g} \\xrightarrow{6\\text{ h}} 6\\,\\mu\\text{g} \\xrightarrow{6\\text{ h}} 3\\,\\mu\\text{g}$.",
       "Logo, a alternativa correta é B."
     ],
     "alternativasErradas": {
-      "A": "Corresponderia a mais de 4 meias-vidas (ou erro de divisão).",
-      "C": "Corresponde à massa restante após apenas 2 meias-vidas (12 horas).",
-      "D": "Corresponde à massa restante após apenas 1 meia-vida (6 horas).",
-      "E": "Corresponde a subtrair 6 de 24 (decaimento linear incorreto) em vez de aplicar o decaimento exponencial."
+      "A": "Corresponderia a mais de $4$ meias-vidas (ou erro de divisão).",
+      "C": "Corresponde à massa restante após apenas $2$ meias-vidas ($12$ horas).",
+      "D": "Corresponde à massa restante após apenas $1$ meia-vida ($6$ horas).",
+      "E": "Corresponde a subtrair $6$ de $24$ (decaimento linear incorreto) em vez de aplicar o decaimento exponencial."
     }
   },
   "2026_p3_q25": {

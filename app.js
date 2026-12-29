@@ -1886,6 +1886,16 @@
     return exp;
   }
 
+  function renderizarConteudoExplicacao(texto) {
+    if (
+      window.UFSMMatematica &&
+      typeof window.UFSMMatematica.renderizarTextoComMatematica === "function"
+    ) {
+      return window.UFSMMatematica.renderizarTextoComMatematica(texto);
+    }
+    return escaparHtmlExplicacao(texto).replace(/\n/g, "<br>");
+  }
+
   function construirHtmlExplicacao(questao, exp, opcoes = {}) {
     const ehStatusAnulada = exp.status === "anulada" || ehAnulada(questao);
 
@@ -1911,7 +1921,7 @@
       return `
         ${cabecalhoAnulada}
         <div class="explicacao-aviso explicacao-aviso-anulada" role="note">
-          <strong>Aviso:</strong> ${escaparHtmlExplicacao(textoAviso)}
+          <strong>Aviso:</strong> ${renderizarConteudoExplicacao(textoAviso)}
         </div>
       `;
     }
@@ -1923,21 +1933,21 @@
     const letrasErradas = Object.keys(erradasObj).sort();
 
     const passosHtml = passos.length
-      ? `<ul class="explicacao-lista">${passos.map((p) => `<li>${escaparHtmlExplicacao(p)}</li>`).join("")}</ul>`
+      ? `<ul class="explicacao-lista">${passos.map((p) => `<li>${renderizarConteudoExplicacao(p)}</li>`).join("")}</ul>`
       : "";
 
     const erradasHtml = letrasErradas.length
       ? `<ul class="explicacao-erradas">${letrasErradas
           .map(
             (letra) =>
-              `<li><strong>${escaparHtmlExplicacao(letra.toUpperCase())})</strong> ${escaparHtmlExplicacao(erradasObj[letra])}</li>`
+              `<li><strong>${escaparHtmlExplicacao(letra.toUpperCase())})</strong> ${renderizarConteudoExplicacao(erradasObj[letra])}</li>`
           )
           .join("")}</ul>`
       : "";
 
     const avisoHtml = exp.aviso
       ? `<div class="explicacao-aviso" role="note">
-          <strong>Nota de atenção:</strong> ${escaparHtmlExplicacao(exp.aviso)}
+          <strong>Nota de atenção:</strong> ${renderizarConteudoExplicacao(exp.aviso)}
         </div>`
       : "";
 
@@ -1958,7 +1968,7 @@
 
     return `
       ${cabecalhoHtml}
-      ${exp.ideiaChave ? `<div class="explicacao-bloco"><h4>Ideia-chave</h4><p>${escaparHtmlExplicacao(exp.ideiaChave)}</p></div>` : ""}
+      ${exp.ideiaChave ? `<div class="explicacao-bloco"><h4>Ideia-chave</h4><p>${renderizarConteudoExplicacao(exp.ideiaChave)}</p></div>` : ""}
       ${passosHtml ? `<div class="explicacao-bloco"><h4>Resolução</h4>${passosHtml}</div>` : ""}
       ${erradasHtml ? `<div class="explicacao-bloco"><h4>Alternativas incorretas</h4>${erradasHtml}</div>` : ""}
       ${avisoHtml}
