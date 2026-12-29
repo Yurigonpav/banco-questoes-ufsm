@@ -3685,3 +3685,55 @@ h1, h2, h3, h4, .titulo-cartao, .marca h1, .missao-titulo, .trilha-materia-titul
     font-size: 0.98em;
   }
 }
+
+/* Lista filtrada de erros de um simulado específico */
+.banner-erros-simulado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border-left: 4px solid var(--primary, var(--cor-primaria));
+}
+
+.banner-erros-simulado-info h3 {
+  margin: 0 0 4px 0;
+  font-size: 1.05rem;
+}
+
+.banner-erros-simulado-info p {
+  margin: 0;
+}
+
+.banner-erros-simulado-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-erro-simulado-item {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.card-erro-topo-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.etiqueta-erro-gab {
+  background-color: var(--cor-erro-fundo, rgba(220, 38, 38, 0.1));
+  border-color: var(--cor-erro-borda, rgba(220, 38, 38, 0.35));
+  color: var(--cor-erro, #B91C1C);
+  font-weight: 600;
+}
+
+.card-erro-exp-box {
+  margin-top: 12px;
+}
