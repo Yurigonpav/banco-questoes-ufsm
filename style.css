@@ -3737,3 +3737,185 @@ h1, h2, h3, h4, .titulo-cartao, .marca h1, .missao-titulo, .trilha-materia-titul
 .card-erro-exp-box {
   margin-top: 12px;
 }
+
+/* ==========================================================================
+   Gráficos didáticos SVG (Régua ampliada + Comparativo por edição) e Autocomplete
+   ========================================================================== */
+:root {
+  --graf-cartao: var(--surface, #FFFFFF);
+  --graf-tinta: var(--text-0, #1E293B);
+  --graf-suave: var(--text-2, #64748B);
+  --graf-linha: var(--border, #CBD5E1);
+  --graf-acima: #1F6B45;
+  --graf-abaixo: #B43B2B;
+  --graf-corte: #9A6312;
+}
+
+[data-theme="dark"] {
+  --graf-cartao: var(--surface, #1E293B);
+  --graf-tinta: var(--text-0, #F1F5F9);
+  --graf-suave: var(--text-2, #94A3B8);
+  --graf-linha: var(--border, #334155);
+  --graf-acima: #34D399;
+  --graf-abaixo: #F87171;
+  --graf-corte: #F59E0B;
+}
+
+[data-theme="sepia"] {
+  --graf-cartao: var(--surface, #EAE1D0);
+  --graf-tinta: #2B2118;
+  --graf-suave: #6B5D4B;
+  --graf-linha: #C9B99F;
+  --graf-acima: #1F6B45;
+  --graf-abaixo: #A33B2B;
+  --graf-corte: #8A5A0F;
+}
+
+.graf-card-limpo {
+  background: var(--graf-cartao);
+  border: 1px solid var(--graf-linha);
+  border-radius: 12px;
+  padding: 20px 22px;
+}
+
+.graf-titulo-resumo {
+  margin: 0 0 4px 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--graf-tinta);
+}
+
+.graf-subtitulo {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--graf-suave);
+}
+
+.graf-svg-regua,
+.graf-svg-comparativo {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  font-family: inherit;
+  overflow: visible;
+}
+
+.graf-visao-geral {
+  height: 6px;
+  background: var(--graf-linha);
+  border-radius: 3px;
+  position: relative;
+  margin: 14px 0 6px;
+}
+
+.graf-visao-geral span {
+  position: absolute;
+  top: -3px;
+  height: 12px;
+  border: 2px solid var(--graf-tinta);
+  border-radius: 4px;
+  background: transparent;
+}
+
+.graf-legenda-janela {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--graf-suave);
+}
+
+/* Autocomplete inteligente de cursos e campi */
+.ufsm-autocomplete-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.ufsm-autocomplete-wrap input {
+  width: 100%;
+  padding-right: 34px;
+}
+
+.ufsm-ac-limpar {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--graf-suave);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ufsm-ac-limpar:hover {
+  background: rgba(127, 127, 127, 0.16);
+  color: var(--graf-tinta);
+}
+
+.ufsm-ac-lista {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 270px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hi, var(--graf-linha));
+  background: var(--surface, #FFFFFF);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+}
+
+.ufsm-ac-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.ufsm-ac-item:hover,
+.ufsm-ac-item.ativo {
+  background-color: var(--primary-soft, rgba(37, 99, 235, 0.1));
+}
+
+.ufsm-ac-item.atual .ufsm-ac-titulo::after {
+  content: " ✓";
+  color: var(--graf-acima);
+  font-weight: 700;
+}
+
+.ufsm-ac-titulo {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-0, var(--graf-tinta));
+}
+
+.ufsm-ac-sub {
+  font-size: 0.78rem;
+  color: var(--text-2, var(--graf-suave));
+}
+
+.ufsm-ac-vazio {
+  padding: 12px 10px;
+  font-size: 0.86rem;
+  color: var(--graf-suave);
+  text-align: center;
+}
+
+@media (max-width: 620px) {
+  .graf-card-limpo {
+    padding: 14px 12px;
+  }
+}

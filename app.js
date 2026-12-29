@@ -4228,6 +4228,470 @@
       .replace(/>/g, "&gt;");
   }
 
+  function normalizarBuscaCurso(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function decomporNomeCurso(nomeCompleto) {
+    const partes = String(nomeCompleto || "").split(" - ").map((s) => s.trim()).filter(Boolean);
+    const titulo = partes[0] || nomeCompleto;
+    let campus = "Campus Santa Maria";
+    const extras = [];
+    for (let i = 1; i < partes.length; i++) {
+      if (/^campus\b/i.test(partes[i])) {
+        campus = partes[i];
+      } else {
+        extras.push(partes[i]);
+      }
+    }
+    const subtitulo = extras.length > 0 ? `${campus} · ${extras.join(" · ")}` : campus;
+    return {
+      valor: nomeCompleto,
+      titulo,
+      subtitulo,
+      busca: normalizarBuscaCurso(`${nomeCompleto} ${campus}`),
+    };
+  }
+
+  function montarAutocompleteCursos({ input, listaEl, btnLimpar, cursos, valorAtual, onSelecionar }) {
+    if (!input || !listaEl) return;
+    const catalogo = (cursos || []).map(decomporNomeCurso);
+    let filtrados = catalogo;
+    let indiceAtivo = -1;
+    let aberto = false;
+
+    const fechar = () => {
+      aberto = false;
+      indiceAtivo = -1;
+      listaEl.classList.add("oculto");
+      input.setAttribute("aria-expanded", "false");
+    };
+
+    const selecionar = (valor) => {
+      input.value = valor;
+      fechar();
+      if (typeof onSelecionar === "function") onSelecionar(valor);
+    };
+
+    const renderizarLista = (termoBruto) => {
+      const termos = normalizarBuscaCurso(termoBruto).split(/\s+/).filter(Boolean);
+      if (termos.length === 0) {
+        filtrados = catalogo;
+      } else {
+        const comScore = [];
+        for (const item of catalogo) {
+          if (termos.every((t) => item.busca.includes(t))) {
+            const titNorm = normalizarBuscaCurso(item.titulo);
+            const score = titNorm.startsWith(termos[0]) ? 0 : titNorm.includes(termos[0]) ? 1 : 2;
+            comScore.push({ item, score });
+          }
+        }
+        comScore.sort((a, b) => a.score - b.score || a.item.valor.localeCompare(b.item.valor, "pt-BR"));
+        filtrados = comScore.map((x) => x.item);
+      }
+
+      const exibidos = filtrados.slice(0, 40);
+      indiceAtivo = exibidos.length > 0 ? 0 : -1;
+
+      if (exibidos.length === 0) {
+        listaEl.innerHTML = `<li class="ufsm-ac-vazio">Nenhum curso ou campus encontrado.</li>`;
+      } else {
+        listaEl.innerHTML = exibidos
+          .map(
+            (item, idx) => `
+            <li
+              class="ufsm-ac-item${idx === indiceAtivo ? " ativo" : ""}${item.valor === valorAtual ? " atual" : ""}"
+              role="option"
+              data-idx="${idx}"
+              data-valor="${escaparAttr(item.valor)}"
+            >
+              <span class="ufsm-ac-titulo">${escaparHtmlExplicacao(item.titulo)}</span>
+              <span class="ufsm-ac-sub">${escaparHtmlExplicacao(item.subtitulo)}</span>
+            </li>
+          `
+          )
+          .join("");
+      }
+
+      aberto = true;
+      listaEl.classList.remove("oculto");
+      input.setAttribute("aria-expanded", "true");
+    };
+
+    const atualizarDestaque = () => {
+      const itens = listaEl.querySelectorAll(".ufsm-ac-item");
+      itens.forEach((li, i) => {
+        const ativo = i === indiceAtivo;
+        li.classList.toggle("ativo", ativo);
+        if (ativo) li.scrollIntoView({ block: "nearest" });
+      });
+    };
+
+    input.addEventListener("focus", () => {
+      input.select();
+      renderizarLista("");
+    });
+
+    input.addEventListener("input", () => {
+      renderizarLista(input.value);
+    });
+
+    input.addEventListener("keydown", (ev) => {
+      if (!aberto && (ev.key === "ArrowDown" || ev.key === "ArrowUp")) {
+        renderizarLista(input.value);
+        return;
+      }
+      const itens = listaEl.querySelectorAll(".ufsm-ac-item");
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        if (itens.length > 0) {
+          indiceAtivo = (indiceAtivo + 1) % itens.length;
+          atualizarDestaque();
+        }
+      } else if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        if (itens.length > 0) {
+          indiceAtivo = (indiceAtivo - 1 + itens.length) % itens.length;
+          atualizarDestaque();
+        }
+      } else if (ev.key === "Enter") {
+        if (aberto && indiceAtivo >= 0 && itens[indiceAtivo]) {
+          ev.preventDefault();
+          selecionar(itens[indiceAtivo].dataset.valor);
+        }
+      } else if (ev.key === "Escape") {
+        input.value = valorAtual;
+        fechar();
+        input.blur();
+      }
+    });
+
+    listaEl.addEventListener("mousedown", (ev) => {
+      const li = ev.target.closest(".ufsm-ac-item");
+      if (!li) return;
+      ev.preventDefault();
+      selecionar(li.dataset.valor);
+    });
+
+    input.addEventListener("blur", () => {
+      setTimeout(() => {
+        if (document.activeElement !== input) {
+          const val = input.value.trim();
+          const exato = catalogo.find((c) => c.valor === val);
+          if (!exato) {
+            input.value = valorAtual;
+          }
+          fechar();
+        }
+      }, 120);
+    });
+
+    if (btnLimpar) {
+      btnLimpar.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        input.value = "";
+        input.focus();
+        renderizarLista("");
+      });
+    }
+  }
+
+  function inicializarGraficosHistoricosSVG({ prefixo, hist, metaAlvo130 }) {
+    if (!hist) return;
+    const vg = hist.visaoGeral || {};
+    const temNota = !hist.pularRedacao && hist.notaFinal130 !== null;
+    const isAnoUnico = hist.anoReferencia !== "todos";
+    const escalaMax = vg.escalaRefResumo || 130;
+    const anosComCorte = (hist.porAno || []).filter((item) => item.disponivel);
+    if (anosComCorte.length === 0) return;
+
+    const formatar1 = (valor) =>
+      Number(valor).toLocaleString("pt-BR", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+
+    const corDaDiferenca = (dif) => (dif >= 0 ? "var(--graf-acima)" : "var(--graf-abaixo)");
+
+    const calcularJanela = (valores) => {
+      const validos = valores.filter((v) => typeof v === "number" && !isNaN(v));
+      if (validos.length === 0) return { inicio: 0, fim: escalaMax };
+      let inicio = Math.max(0, Math.floor((Math.min(...validos) - 5) / 5) * 5);
+      let fim = Math.min(escalaMax, Math.ceil((Math.max(...validos) + 5) / 5) * 5);
+      if (fim - inicio < 10) {
+        inicio = Math.max(0, inicio - 5);
+        fim = Math.min(escalaMax, fim + 5);
+      }
+      return { inicio, fim };
+    };
+
+    const posNaJanela = (valor, janela) =>
+      (valor - janela.inicio) / Math.max(1, janela.fim - janela.inicio);
+
+    const separarRotulos = (posA, posB, larguraRotulo, larguraTotal) => {
+      const distanciaMinima = larguraRotulo + 8;
+      let [esquerda, direita] = [posA, posB].sort((a, b) => a - b);
+      const sobra = distanciaMinima - (direita - esquerda);
+      if (sobra > 0) {
+        esquerda -= sobra / 2;
+        direita += sobra / 2;
+      }
+      const limite = larguraRotulo / 2;
+      esquerda = Math.min(Math.max(esquerda, limite), Math.max(limite, larguraTotal - limite - distanciaMinima));
+      direita = Math.max(Math.min(direita, larguraTotal - limite), esquerda + distanciaMinima);
+      return posA <= posB ? [esquerda, direita] : [direita, esquerda];
+    };
+
+    const criarRotuloSVG = (x, y, texto, cor, larguraPill = 108) => {
+      const meia = larguraPill / 2;
+      return `<rect x="${(x - meia).toFixed(1)}" y="${y}" width="${larguraPill}" height="30" rx="6" fill="${cor}"/>
+              <text x="${x.toFixed(1)}" y="${y + 20}" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="600">${texto}</text>`;
+    };
+
+    const edicoes = anosComCorte.map((item) => {
+      const corteEscala = isAnoUnico
+        ? Number(item.notaUltimo)
+        : Number(((item.cortePct / 100) * escalaMax).toFixed(1));
+      return {
+        ano: item.ano,
+        corte: corteEscala,
+        escalaDiferente: Boolean(item.escalaDiferente && !isAnoUnico),
+      };
+    });
+
+    const minhaNota = temNota ? Number(vg.notaAlunoResumoRef) : null;
+    const corteRef = isAnoUnico
+      ? edicoes[0].corte
+      : Number((vg.mediaCortePtsRef ?? edicoes[edicoes.length - 1].corte).toFixed(1));
+    const rotuloCorteRef = isAnoUnico ? `corte de ${edicoes[0].ano}` : "média de corte";
+    const metaEscala =
+      typeof metaAlvo130 === "number" && !isNaN(metaAlvo130)
+        ? Number(((metaAlvo130 / 130) * escalaMax).toFixed(1))
+        : null;
+
+    // 1. Cabeçalho resumo da régua
+    const elTituloRegua = document.getElementById(`${prefixo}-regua-titulo`);
+    const elMetaRegua = document.getElementById(`${prefixo}-regua-meta`);
+    if (elTituloRegua) {
+      if (minhaNota !== null) {
+        const dif = minhaNota - corteRef;
+        elTituloRegua.textContent = `Você está ${formatar1(Math.abs(dif))} pts ${dif >= 0 ? "acima" : "abaixo"} ${isAnoUnico ? "do" : "da"} ${rotuloCorteRef}`;
+      } else {
+        elTituloRegua.textContent = `${isAnoUnico ? `Corte de ${edicoes[0].ano}` : "Média de corte"}: ${formatar1(corteRef)} pts`;
+      }
+    }
+    if (elMetaRegua) {
+      if (minhaNota !== null && metaEscala !== null) {
+        const falta = metaEscala - minhaNota;
+        elMetaRegua.textContent =
+          falta > 0
+            ? `Faltam ${formatar1(falta)} pts para a sua meta (${formatar1(metaEscala)} pts).`
+            : `Você já alcançou a sua meta (${formatar1(metaEscala)} pts).`;
+      } else if (minhaNota === null) {
+        elMetaRegua.textContent = "Informe sua nota de redação acima para comparar sua pontuação final com o corte.";
+      } else {
+        elMetaRegua.textContent = `Escala de 0 a ${escalaMax} pts (${hist.modalidadeCurto}).`;
+      }
+    }
+
+    // 2. Desenho da Régua Ampliada (SVG)
+    const svgRegua = document.getElementById(`${prefixo}-svg-regua`);
+    const desenharRegua = () => {
+      if (!svgRegua) return;
+      const largura = Math.max(280, Math.floor(svgRegua.clientWidth || svgRegua.parentElement?.clientWidth || 640));
+      const vals = [corteRef];
+      if (minhaNota !== null) vals.push(minhaNota);
+      if (metaEscala !== null) vals.push(metaEscala);
+
+      const janela = calcularJanela(vals);
+      const calcX = (v) => posNaJanela(v, janela) * largura;
+      const xCorte = calcX(corteRef);
+      const pillW = largura < 420 ? 96 : 112;
+
+      let rotuloCorteX = Math.min(Math.max(xCorte, pillW / 2), largura - pillW / 2);
+      let rotuloMetaX = null;
+      let xMeta = null;
+
+      if (metaEscala !== null) {
+        xMeta = calcX(metaEscala);
+        const [rC, rM] = separarRotulos(xCorte, xMeta, pillW, largura);
+        rotuloCorteX = rC;
+        rotuloMetaX = rM;
+      }
+
+      let blocoVoce = "";
+      if (minhaNota !== null) {
+        const xVoce = calcX(minhaNota);
+        const xRotVoce = Math.min(Math.max(xVoce, pillW / 2), largura - pillW / 2);
+        const corV = corDaDiferenca(minhaNota - corteRef);
+        blocoVoce = `
+          <line x1="${xVoce.toFixed(1)}" y1="30" x2="${xVoce.toFixed(1)}" y2="66" stroke="${corV}" stroke-width="3"/>
+          <circle cx="${xVoce.toFixed(1)}" cy="66" r="10.5" fill="${corV}" stroke="var(--graf-cartao)" stroke-width="3"/>
+          ${criarRotuloSVG(xRotVoce, 0, `Você ${formatar1(minhaNota)}`, corV, pillW)}
+        `;
+      }
+
+      const blocoMeta =
+        metaEscala !== null && xMeta !== null && rotuloMetaX !== null
+          ? `
+            <path d="M${xMeta.toFixed(1)} 46V88L${rotuloMetaX.toFixed(1)} 116" fill="none" stroke="var(--graf-tinta)" stroke-width="2" stroke-dasharray="5 4"/>
+            ${criarRotuloSVG(rotuloMetaX, 116, `Meta ${formatar1(metaEscala)}`, "var(--graf-tinta)", pillW)}
+          `
+          : "";
+
+      svgRegua.setAttribute("viewBox", `0 0 ${largura} 156`);
+      svgRegua.innerHTML = `
+        <rect x="0" y="52" width="${Math.max(0, xCorte).toFixed(1)}" height="28" rx="4" fill="var(--graf-abaixo)" opacity=".2"/>
+        <rect x="${Math.max(0, xCorte).toFixed(1)}" y="52" width="${Math.max(0, largura - xCorte).toFixed(1)}" height="28" rx="4" fill="var(--graf-acima)" opacity=".24"/>
+        <path d="M${xCorte.toFixed(1)} 46V88L${rotuloCorteX.toFixed(1)} 116" fill="none" stroke="var(--graf-corte)" stroke-width="3"/>
+        ${blocoMeta}
+        ${blocoVoce}
+        ${criarRotuloSVG(rotuloCorteX, 116, `${isAnoUnico ? "Corte" : "Média"} ${formatar1(corteRef)}`, "var(--graf-corte)", pillW)}
+        <text x="0" y="101" font-size="12" fill="var(--graf-suave)">${janela.inicio} pts</text>
+        <text x="${largura}" y="101" font-size="12" fill="var(--graf-suave)" text-anchor="end">${janela.fim} pts</text>
+      `;
+
+      svgRegua.setAttribute(
+        "aria-label",
+        `${minhaNota !== null ? `Sua nota ${formatar1(minhaNota)}, ` : ""}${rotuloCorteRef} ${formatar1(corteRef)}${metaEscala !== null ? `, meta ${formatar1(metaEscala)}` : ""}`
+      );
+
+      const elJanela = document.getElementById(`${prefixo}-regua-janela`);
+      if (elJanela) {
+        elJanela.style.left = `${(janela.inicio / escalaMax) * 100}%`;
+        elJanela.style.width = `${((janela.fim - janela.inicio) / escalaMax) * 100}%`;
+      }
+      const elLegenda = document.getElementById(`${prefixo}-regua-legenda`);
+      if (elLegenda) {
+        elLegenda.textContent = `A régua amplia o trecho de ${janela.inicio} a ${janela.fim} pts, dentro da escala de 0 a ${escalaMax} pontos.`;
+      }
+    };
+
+    // 3. Desenho do Comparativo por Edição (SVG)
+    const svgComp = document.getElementById(`${prefixo}-svg-comparativo`);
+    const desenharComparativo = () => {
+      if (!svgComp) return;
+      const largura = Math.max(280, Math.floor(svgComp.clientWidth || svgComp.parentElement?.clientWidth || 640));
+      const area = {
+        esquerda: 36,
+        direita: temNota ? largura - 72 : largura - 24,
+        topo: 20,
+        base: 200,
+      };
+      const vals = edicoes.map((e) => e.corte);
+      if (minhaNota !== null) vals.push(minhaNota);
+      const janela = calcularJanela(vals);
+      const calcY = (v) => area.base - posNaJanela(v, janela) * (area.base - area.topo);
+
+      const passo = (area.direita - area.esquerda) / edicoes.length;
+      const pontos = edicoes.map((ed, idx) => ({
+        ...ed,
+        x: area.esquerda + passo * (idx + 0.5),
+        y: calcY(ed.corte),
+        diferenca: minhaNota !== null ? minhaNota - ed.corte : null,
+      }));
+
+      const spanJanela = janela.fim - janela.inicio;
+      const passoGrade = spanJanela > 70 ? 20 : spanJanela > 35 ? 10 : 5;
+      let grade = "";
+      for (let v = janela.inicio; v <= janela.fim; v += passoGrade) {
+        const yG = calcY(v);
+        grade += `<path d="M${area.esquerda} ${yG.toFixed(1)}H${area.direita}" stroke="var(--graf-linha)" stroke-width="1"/>
+          <text x="0" y="${(yG + 4).toFixed(1)}" fill="var(--graf-suave)">${v}</text>`;
+      }
+
+      const clipAcimaId = `${prefixo}-acima-da-nota`;
+      const clipAbaixoId = `${prefixo}-abaixo-da-nota`;
+      let blocoAreasELinhaNota = "";
+      let blocoBadgeNota = "";
+
+      if (minhaNota !== null) {
+        const yNota = calcY(minhaNota);
+        const linhaDoCorte = pontos.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+        if (pontos.length >= 2) {
+          const areaEntre = `${linhaDoCorte} ${pontos[pontos.length - 1].x.toFixed(1)},${yNota.toFixed(1)} ${pontos[0].x.toFixed(1)},${yNota.toFixed(1)}`;
+          blocoAreasELinhaNota = `
+            <defs>
+              <clipPath id="${clipAcimaId}"><rect width="${largura}" height="${Math.max(0, yNota).toFixed(1)}"/></clipPath>
+              <clipPath id="${clipAbaixoId}"><rect y="${Math.max(0, yNota).toFixed(1)}" width="${largura}" height="${Math.max(0, 264 - yNota).toFixed(1)}"/></clipPath>
+            </defs>
+            <polygon points="${areaEntre}" fill="var(--graf-abaixo)" opacity=".22" clip-path="url(#${clipAcimaId})"/>
+            <polygon points="${areaEntre}" fill="var(--graf-acima)" opacity=".25" clip-path="url(#${clipAbaixoId})"/>
+            <path d="M${area.esquerda} ${yNota.toFixed(1)}H${area.direita + 6}" stroke="var(--graf-tinta)" stroke-width="3"/>
+          `;
+        } else {
+          const p0 = pontos[0];
+          const corSeg = corDaDiferenca(p0.diferenca);
+          blocoAreasELinhaNota = `
+            <line x1="${p0.x.toFixed(1)}" y1="${yNota.toFixed(1)}" x2="${p0.x.toFixed(1)}" y2="${p0.y.toFixed(1)}" stroke="${corSeg}" stroke-width="6" stroke-linecap="round" opacity=".45"/>
+            <path d="M${area.esquerda} ${yNota.toFixed(1)}H${area.direita + 6}" stroke="var(--graf-tinta)" stroke-width="3"/>
+          `;
+        }
+
+        const yBadge = Math.min(Math.max(yNota, 22), area.base - 18);
+        blocoBadgeNota = `
+          <rect x="${area.direita + 6}" y="${(yBadge - 19).toFixed(1)}" width="64" height="38" rx="6" fill="var(--graf-tinta)"/>
+          <text x="${area.direita + 38}" y="${(yBadge - 3).toFixed(1)}" text-anchor="middle" fill="#fff" font-weight="600">Você<tspan x="${area.direita + 38}" dy="15">${formatar1(minhaNota)}</tspan></text>
+        `;
+      }
+
+      const linhaCortePolyline =
+        pontos.length >= 2
+          ? `<polyline points="${pontos.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" fill="none" stroke="var(--graf-corte)" stroke-width="3"/>`
+          : "";
+
+      const marcadores = pontos
+        .map(({ ano, corte, escalaDiferente, x, y, diferenca }) => {
+          const yTextoCorte =
+            diferenca === null ? y - 12 : diferenca >= 0 ? Math.min(area.base - 4, y + 21) : Math.max(area.topo + 12, y - 12);
+          const diffHtml =
+            diferenca !== null
+              ? `<text x="${x.toFixed(1)}" y="240" font-weight="600" fill="${corDaDiferenca(diferenca)}">${diferenca >= 0 ? "+" : "−"}${formatar1(Math.abs(diferenca))}</text>`
+              : "";
+          return `
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="var(--graf-corte)" stroke="var(--graf-cartao)" stroke-width="2"/>
+            <text x="${x.toFixed(1)}" y="${yTextoCorte.toFixed(1)}" text-anchor="middle" font-weight="600" fill="var(--graf-corte)"
+              stroke="var(--graf-cartao)" stroke-width="4" paint-order="stroke">${formatar1(corte)}</text>
+            <g text-anchor="middle">
+              <text x="${x.toFixed(1)}" y="222" font-weight="700" fill="var(--graf-tinta)">${ano}${escalaDiferente ? "*" : ""}</text>
+              ${diffHtml}
+              ${escalaDiferente ? `<text x="${x.toFixed(1)}" y="256" font-size="10.5" fill="var(--graf-suave)">esc. 100→130</text>` : ""}
+            </g>
+          `;
+        })
+        .join("");
+
+      svgComp.setAttribute("viewBox", `0 0 ${largura} 264`);
+      svgComp.innerHTML = `
+        <g font-size="12">
+          ${grade}
+          ${blocoAreasELinhaNota}
+          ${linhaCortePolyline}
+          ${marcadores}
+          ${blocoBadgeNota}
+        </g>
+      `;
+
+      svgComp.setAttribute(
+        "aria-label",
+        `${minhaNota !== null ? `Sua nota: ${formatar1(minhaNota)}. ` : ""}Cortes: ${edicoes.map((e) => `${e.ano}, ${formatar1(e.corte)}`).join("; ")}`
+      );
+    };
+
+    desenharRegua();
+    desenharComparativo();
+
+    if (typeof ResizeObserver !== "undefined") {
+      if (svgRegua) new ResizeObserver(desenharRegua).observe(svgRegua);
+      if (svgComp) new ResizeObserver(desenharComparativo).observe(svgComp);
+    }
+  }
+
   function gerarSecaoHistoricaHTML(hist, est, fmt, opts = {}) {
     if (!hist) return "";
     const vg = hist.visaoGeral || {};
@@ -4337,12 +4801,12 @@
       `;
     }
 
-    // Régua comparativa multi-ano na mesma escala da nota exibida
+    // Régua ampliada + Comparativo por edição (SVG interativo inspirado no modelo didático)
+    const prefixoGraf = opts.prefixo || "hist";
     const escalaRegua = vg.escalaRefResumo || 130;
     const notaAlunoRegua = temNota
-      ? vg.notaAlunoResumoRef
-      : Number((((est.escoreObjetivo120 || 0) / 130) * escalaRegua).toFixed(2));
-    const pctPosRegua = (v) => Math.max(0, Math.min(100, (Number(v || 0) / escalaRegua) * 100));
+      ? Number(vg.notaAlunoResumoRef)
+      : null;
     const anosComCorte = hist.porAno.filter((item) => item.disponivel);
     const metaNaEscalaRegua = metaAlvo130 !== null
       ? Number(((metaAlvo130 / 130) * escalaRegua).toFixed(1))
@@ -4350,157 +4814,40 @@
 
     const htmlReguaMultiAno = anosComCorte.length > 0
       ? `
-        <div class="regua-concorrencia-card mt-12">
-          <div class="regua-topo">
-            <strong>
-              ${
-                isAnoUnico && hist.porAno[0]
-                  ? `Posição na Régua de ${hist.porAno[0].ano}${hist.porAno[0].escalaDiferente ? "*" : ""} — ${hist.modalidadeCurto} (Escala 0 a ${escalaRegua} pts)`
-                  : `Posição na Régua Histórica 2023–2026 — ${hist.modalidadeCurto} (Escala unificada 0 a ${escalaRegua} pts)`
-              }
-            </strong>
-            <span class="texto-suave texto-pequeno">
-              ${temNota ? `Sua nota: <strong>${fmt(notaAlunoRegua, 1)} / ${escalaRegua} pts</strong>` : `Objetiva parcial: <strong>${fmt(notaAlunoRegua, 1)} / ${escalaRegua} pts</strong>`}
-            </span>
-          </div>
-          <div class="regua-trilha-outer">
-            <div class="regua-trilha">
-              ${anosComCorte
-                .map((item) => {
-                  const valorCorteEscala = isAnoUnico
-                    ? item.notaUltimo
-                    : Number(((item.cortePct / 100) * escalaRegua).toFixed(1));
-                  const leftPct = pctPosRegua(valorCorteEscala).toFixed(1);
-                  return `<div class="regua-marcador-corte marcador-ano" style="left:${leftPct}%" title="Corte ${item.ano}: ${fmt(item.notaUltimo, 1)}/${item.escalaMaxima} pts (${fmt(item.cortePct, 1)}%)"><span>${item.ano}${item.escalaDiferente ? "*" : ""}: ${fmt(valorCorteEscala, 1)}</span></div>`;
-                })
-                .join("")}
-              ${
-                metaNaEscalaRegua !== null
-                  ? `<div class="regua-marcador-corte marcador-meta" style="left:${pctPosRegua(metaNaEscalaRegua).toFixed(1)}%" title="Sua Meta: ${fmt(metaNaEscalaRegua, 1)}/${escalaRegua} pts"><span>Meta ${fmt(metaNaEscalaRegua, 1)}</span></div>`
-                  : ""
-              }
-              <div class="regua-pino-estudante" style="left:${pctPosRegua(notaAlunoRegua).toFixed(1)}%" title="Você: ${fmt(notaAlunoRegua, 1)}/${escalaRegua} pts">
-                <span class="pino-bolinha"></span>
-                <span class="pino-rotulo">Você (${fmt(notaAlunoRegua, 1)})</span>
-              </div>
-            </div>
-            <div class="regua-escala-base">
-              <span>0 pts</span>
-              <span>${fmt(Math.round(escalaRegua * 0.25), 0)} pts</span>
-              <span>${fmt(Math.round(escalaRegua * 0.5), 0)} pts</span>
-              <span>${fmt(Math.round(escalaRegua * 0.75), 0)} pts</span>
-              <span>${escalaRegua} pts</span>
-            </div>
-          </div>
+        <div class="graf-card-limpo mt-12">
+          <h4 class="graf-titulo-resumo" id="${prefixoGraf}-regua-titulo"></h4>
+          <p class="graf-subtitulo" id="${prefixoGraf}-regua-meta"></p>
+          <svg id="${prefixoGraf}-svg-regua" class="graf-svg-regua" height="156" role="img"></svg>
+          <div class="graf-visao-geral"><span id="${prefixoGraf}-regua-janela"></span></div>
+          <small class="graf-legenda-janela" id="${prefixoGraf}-regua-legenda"></small>
         </div>
       `
       : "";
 
-    const htmlBarras = `
-      <div class="hist-grafico-card">
-        <div class="hist-grafico-topo">
-          <div>
-            <h4 class="subtitulo-analise">Comparativo por Edição — ${temNota ? "Sua Nota × Nota de Corte" : "Notas de Corte Históricas"}</h4>
-            <p class="texto-suave texto-pequeno">
-              ${
-                temNota && !isAnoUnico
-                  ? "Barras proporcionais ao % da nota máxima de cada edição (valores nativos exibidos sobre as barras)."
-                  : isAnoUnico && hist.porAno[0]
-                    ? `Comparação na escala oficial de ${hist.porAno[0].ano} (0 a ${hist.porAno[0].escalaMaxima} pts).`
-                    : "Informe a nota da sua redação acima para visualizar sua barra comparativa em cada edição."
-              }
-            </p>
-          </div>
-          <div class="hist-grafico-legenda">
-            ${temNota ? `<span><i class="hist-leg-dot aluno"></i>Sua nota</span><span><i class="hist-leg-dot passou"></i>Acima do corte</span>` : ""}
-            <span><i class="hist-leg-dot corte"></i>Último classificado (corte)</span>
-          </div>
+    const htmlBarras = anosComCorte.length > 0
+      ? `
+        <div class="graf-card-limpo mt-12">
+          <h4 class="graf-titulo-resumo">${temNota ? "Sua nota contra o corte de cada edição" : "Evolução da nota de corte por edição"}</h4>
+          <p class="graf-subtitulo">
+            ${
+              temNota
+                ? "Linha escura é a sua nota e linha âmbar é o corte. Área verde indica folga, área vermelha indica quanto faltava."
+                : "Informe a nota da sua redação acima para comparar sua nota final com o corte de cada edição."
+            }
+          </p>
+          <svg id="${prefixoGraf}-svg-comparativo" class="graf-svg-comparativo" height="264" role="img"></svg>
+          ${
+            hist.notaEscala2023 && !isAnoUnico
+              ? `<small class="graf-legenda-janela">*2023 teve escala oficial de 0 a 100 pts e é exibido na escala unificada de 0 a ${escalaRegua} pts para comparação direta.</small>`
+              : ""
+          }
         </div>
-        <div class="hist-barras-anos">
-          ${hist.porAno
-            .map((item) => {
-              const rotAno = item.escalaDiferente ? `${item.ano}*` : String(item.ano);
-              if (!item.disponivel) {
-                return `
-                  <div class="hist-ano-col">
-                    <div class="hist-ano-col-topo">
-                      <strong>${rotAno}</strong>
-                      <span class="pill">Indisponível</span>
-                    </div>
-                    <p class="texto-suave texto-pequeno" style="margin:auto 0;text-align:center;padding:18px 4px">
-                      Sem classificados registrados nesta cota nos documentos de ${item.ano}.
-                    </p>
-                    <div class="hist-barra-sub" style="text-align:center">Escala 0–${item.escalaMaxima} pts</div>
-                  </div>
-                `;
-              }
-              const altCorte = Math.max(8, Math.min(100, Math.round(item.cortePct)));
-              const altAluno = temNota && item.pctAluno !== null
-                ? Math.max(8, Math.min(100, Math.round(item.pctAluno)))
-                : 0;
-              const clsAluno = hist.eliminadoRedacao
-                ? "eliminado"
-                : item.passou
-                  ? "passou"
-                  : "";
-              const seloAno = temNota
-                ? hist.eliminadoRedacao
-                  ? `<span class="pill rose">Eliminado</span>`
-                  : item.faixa
-                    ? `<span class="pill ${item.faixa.tom}">${item.faixa.rotulo}</span>`
-                    : ""
-                : `<span class="pill">${item.vagas} vaga(s)</span>`;
-
-              const textoDiffCol = temNota
-                ? item.diffEscala < 0 && item.acertosEquiv120 > 0
-                  ? `${fmtSinal(item.diffEscala, 1, " pts")} (+${item.acertosEquiv120} ac./120)`
-                  : fmtSinal(item.diffEscala, 1, " pts")
-                : `1º: ${fmt(item.notaPrimeiro, 1)}`;
-
-              return `
-                <div class="hist-ano-col">
-                  <div class="hist-ano-col-topo">
-                    <strong>${rotAno}${item.escalaDiferente ? ` <small class="texto-suave">(esc. 100)</small>` : ""}</strong>
-                    ${seloAno}
-                  </div>
-                  <div class="hist-barras-par">
-                    ${
-                      temNota
-                        ? `
-                      <div class="hist-barra-wrap" title="Sua nota em ${item.ano}: ${fmt(item.notaAlunoNaEscala, 1)} / ${item.escalaMaxima} pts (${fmt(item.pctAluno, 1)}%)">
-                        <span class="hist-barra-val">${fmt(item.notaAlunoNaEscala, 1)}</span>
-                        <div class="hist-barra-trilha">
-                          <div class="hist-barra-fill aluno ${clsAluno}" style="height:${altAluno}%"></div>
-                        </div>
-                        <span class="hist-barra-sub">Você (${fmt(item.pctAluno, 0)}%)</span>
-                      </div>
-                    `
-                        : ""
-                    }
-                    <div class="hist-barra-wrap" title="Corte em ${item.ano}: ${fmt(item.notaUltimo, 1)} / ${item.escalaMaxima} pts (${fmt(item.cortePct, 1)}%)">
-                      <span class="hist-barra-val">${fmt(item.notaUltimo, 1)}</span>
-                      <div class="hist-barra-trilha">
-                        <div class="hist-barra-fill corte" style="height:${altCorte}%"></div>
-                      </div>
-                      <span class="hist-barra-sub">Corte (${fmt(item.cortePct, 0)}%)</span>
-                    </div>
-                  </div>
-                  <div class="hist-barra-sub" style="display:flex;justify-content:space-between;gap:6px">
-                    <span>Esc. 0–${item.escalaMaxima}</span>
-                    <span>${textoDiffCol}</span>
-                  </div>
-                </div>
-              `;
-            })
-            .join("")}
+      `
+      : `
+        <div class="aviso-estimativa-box mt-10">
+          Sem dados de nota de corte disponíveis para os filtros selecionados.
         </div>
-        ${
-          hist.notaEscala2023
-            ? `<p class="texto-suave texto-pequeno mt-10">${hist.notaEscala2023}</p>`
-            : ""
-        }
-      </div>
-    `;
+      `;
 
     const htmlTabela = `
       <div class="hist-tabela-wrap">
@@ -4847,8 +5194,16 @@
     const escoreObjExib = est.escoreObjetivoEscala ?? est.escoreObjetivo120 ?? 0;
     const escoreFinalExib = est.escoreFinalEscala ?? est.escoreFinal130 ?? null;
 
-    const cursoSelecionado = (modoPosSimulado && simAtual.cursoAnalise) ? simAtual.cursoAnalise : st.curso;
-    const modSelecionada = (modoPosSimulado && simAtual.modalidadeAnalise) ? simAtual.modalidadeAnalise : st.modalidade;
+    const cursoSelecionado = (modoPosSimulado && simAtual.cursoAnalise)
+      ? simAtual.cursoAnalise
+      : (!modoPosSimulado && configSimuladorPerfil.cursoTeste)
+        ? configSimuladorPerfil.cursoTeste
+        : st.curso;
+    const modSelecionada = (modoPosSimulado && simAtual.modalidadeAnalise)
+      ? simAtual.modalidadeAnalise
+      : (!modoPosSimulado && configSimuladorPerfil.modalidadeTeste)
+        ? configSimuladorPerfil.modalidadeTeste
+        : st.modalidade;
     const histMetaAnos = window.UFSMCore.getHistoricoCatalog
       ? (window.UFSMCore.getHistoricoCatalog().metadata?.anos || [])
       : [];
@@ -5401,7 +5756,9 @@
               <span class="pill">Campus ${analise.campus} · ${analise.turno}</span>
               ${
                 difereDoPerfil
-                  ? `<button type="button" class="botao-texto" id="${prefixo}-btn-sinc-perfil" style="font-size:0.78rem">Salvar curso/cota no perfil →</button>`
+                  ? `<span class="pill amber">Testando outro curso/cota</span>
+                     <button type="button" class="botao-texto" id="${prefixo}-btn-voltar-curso-perfil" style="font-size:0.78rem">Voltar ao meu curso</button>
+                     <button type="button" class="botao-texto" id="${prefixo}-btn-sinc-perfil" style="font-size:0.78rem">Salvar no perfil →</button>`
                   : ""
               }
             </div>
@@ -5419,9 +5776,23 @@
               ${anosSelectOpts.map((a) => `<option value="${a.v}" ${String(anoReferenciaSelecionado) === a.v ? "selected" : ""}>${a.l}</option>`).join("")}
             </select>
           </div>
-          <div class="ufsm-goal-field">
+          <div class="ufsm-goal-field ufsm-autocomplete-field">
             <label for="${prefixo}-curso-input">Curso e Campus (${cursos.length} opções)</label>
-            <input id="${prefixo}-curso-input" list="ufsm-cursos-datalist" value="${escaparAttr(hist.curso)}" placeholder="Buscar curso...">
+            <div class="ufsm-autocomplete-wrap" id="${prefixo}-curso-autocomplete">
+              <input
+                id="${prefixo}-curso-input"
+                type="text"
+                autocomplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="${prefixo}-curso-sugestoes"
+                value="${escaparAttr(hist.curso)}"
+                placeholder="Digite o curso ou campus (ex.: Medicina, Direito, Palmeira)..."
+              >
+              <button type="button" class="ufsm-ac-limpar" id="${prefixo}-curso-limpar" title="Limpar e buscar outro curso" aria-label="Limpar busca de curso">×</button>
+              <ul class="ufsm-ac-lista oculto" id="${prefixo}-curso-sugestoes" role="listbox"></ul>
+            </div>
           </div>
           <div class="ufsm-goal-field">
             <label for="${prefixo}-mod-select">Modalidade / Cota</label>
@@ -5444,7 +5815,7 @@
           }
         </div>
 
-        ${gerarSecaoHistoricaHTML(hist, est, fmt, { metaAlvo130 })}
+        ${gerarSecaoHistoricaHTML(hist, est, fmt, { metaAlvo130, prefixo })}
 
         ${htmlEvolucao}
 
@@ -5612,20 +5983,22 @@
 
     const inpCurso = document.getElementById(`${prefixo}-curso-input`);
     if (inpCurso) {
-      inpCurso.addEventListener("change", () => {
-        const val = inpCurso.value.trim();
-        if (!window.UFSMCore.listCourses().includes(val)) {
-          inpCurso.value = hist.curso;
-          return;
-        }
-        if (modoPosSimulado && simAtual) {
-          simAtual.cursoAnalise = val;
-          salvarSimulados();
-          renderizarPainelAnaliseIngresso(container, opcoes);
-        } else {
-          window.UFSMCore.saveUnifiedState({ curso: val });
-          sincronizarAposMudancaObjetivo();
-        }
+      montarAutocompleteCursos({
+        input: inpCurso,
+        listaEl: document.getElementById(`${prefixo}-curso-sugestoes`),
+        btnLimpar: document.getElementById(`${prefixo}-curso-limpar`),
+        cursos,
+        valorAtual: hist.curso,
+        onSelecionar: (cursoEscolhido) => {
+          if (modoPosSimulado && simAtual) {
+            simAtual.cursoAnalise = cursoEscolhido;
+            salvarSimulados();
+            renderizarPainelAnaliseIngresso(container, opcoes);
+          } else {
+            configSimuladorPerfil.cursoTeste = cursoEscolhido;
+            renderizarPainelAnaliseIngresso(container, opcoes);
+          }
+        },
       });
     }
 
@@ -5637,15 +6010,34 @@
           salvarSimulados();
           renderizarPainelAnaliseIngresso(container, opcoes);
         } else {
-          window.UFSMCore.saveUnifiedState({ modalidade: selMod.value });
-          sincronizarAposMudancaObjetivo();
+          configSimuladorPerfil.modalidadeTeste = selMod.value;
+          renderizarPainelAnaliseIngresso(container, opcoes);
         }
       });
     }
 
+    const btnVoltarCursoPerfil = document.getElementById(`${prefixo}-btn-voltar-curso-perfil`);
+    if (btnVoltarCursoPerfil) {
+      btnVoltarCursoPerfil.addEventListener("click", () => {
+        if (modoPosSimulado && simAtual) {
+          simAtual.cursoAnalise = st.curso;
+          simAtual.modalidadeAnalise = st.modalidade;
+          salvarSimulados();
+        } else {
+          configSimuladorPerfil.cursoTeste = null;
+          configSimuladorPerfil.modalidadeTeste = null;
+        }
+        renderizarPainelAnaliseIngresso(container, opcoes);
+      });
+    }
+
     const btnSincPerfil = document.getElementById(`${prefixo}-btn-sinc-perfil`);
-    if (btnSincPerfil && modoPosSimulado && simAtual) {
+    if (btnSincPerfil) {
       btnSincPerfil.addEventListener("click", () => {
+        if (!modoPosSimulado) {
+          configSimuladorPerfil.cursoTeste = null;
+          configSimuladorPerfil.modalidadeTeste = null;
+        }
         window.UFSMCore.saveUnifiedState({
           curso: hist.curso,
           modalidade: hist.modalidade,
@@ -5653,6 +6045,13 @@
         sincronizarAposMudancaObjetivo();
       });
     }
+
+    // Inicializar gráficos SVG responsivos (Régua ampliada + Comparativo por edição)
+    inicializarGraficosHistoricosSVG({
+      prefixo,
+      hist,
+      metaAlvo130,
+    });
 
     const rngRed = document.getElementById(`${prefixo}-red-range`);
     if (rngRed) {
