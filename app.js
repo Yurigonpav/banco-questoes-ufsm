@@ -1877,12 +1877,45 @@
   function obterExplicacaoVerificada(questaoId) {
     if (!questaoId || !window.UFSM_EXPLICACOES_DATA) return null;
     const exp = window.UFSM_EXPLICACOES_DATA[questaoId];
-    if (!exp || exp.status !== "verificada") return null;
+    if (!exp) return null;
+    if (exp.status === "anulada") {
+      return exp.aviso ? exp : null;
+    }
+    if (exp.status !== "verificada") return null;
     if (!exp.ideiaChave && !Array.isArray(exp.passos)) return null;
     return exp;
   }
 
   function construirHtmlExplicacao(questao, exp, opcoes = {}) {
+    const ehStatusAnulada = exp.status === "anulada" || ehAnulada(questao);
+
+    if (ehStatusAnulada) {
+      const textoAviso =
+        exp.aviso ||
+        "Esta questão foi oficialmente anulada pela UFSM. Por isso, não há alternativa correta definida.";
+      const cabecalhoAnulada = opcoes.emResultadoSimulado
+        ? `<div class="explicacao-cabecalho">
+            <div>
+              <strong>Aviso oficial · ${escaparHtmlExplicacao(formatarNumeroQuestao(questao))}</strong>
+              <span class="explicacao-gab-pill">Anulada pela UFSM</span>
+            </div>
+            <div class="explicacao-acoes-topo">
+              <button type="button" class="botao-secundario botao-pequeno" data-acao-exp="abrir-pratica">Abrir questão</button>
+              <button type="button" class="botao-texto botao-pequeno" data-acao-exp="fechar">Fechar</button>
+            </div>
+          </div>`
+        : `<div class="explicacao-cabecalho">
+            <strong>Questão anulada pela UFSM</strong>
+          </div>`;
+
+      return `
+        ${cabecalhoAnulada}
+        <div class="explicacao-aviso explicacao-aviso-anulada" role="note">
+          <strong>Aviso:</strong> ${escaparHtmlExplicacao(textoAviso)}
+        </div>
+      `;
+    }
+
     const passos = Array.isArray(exp.passos) ? exp.passos : [];
     const erradasObj = exp.alternativasErradas && typeof exp.alternativasErradas === "object"
       ? exp.alternativasErradas
@@ -1900,6 +1933,12 @@
               `<li><strong>${escaparHtmlExplicacao(letra.toUpperCase())})</strong> ${escaparHtmlExplicacao(erradasObj[letra])}</li>`
           )
           .join("")}</ul>`
+      : "";
+
+    const avisoHtml = exp.aviso
+      ? `<div class="explicacao-aviso" role="note">
+          <strong>Nota de atenção:</strong> ${escaparHtmlExplicacao(exp.aviso)}
+        </div>`
       : "";
 
     const cabecalhoHtml = opcoes.emResultadoSimulado
@@ -1922,6 +1961,7 @@
       ${exp.ideiaChave ? `<div class="explicacao-bloco"><h4>Ideia-chave</h4><p>${escaparHtmlExplicacao(exp.ideiaChave)}</p></div>` : ""}
       ${passosHtml ? `<div class="explicacao-bloco"><h4>Resolução</h4>${passosHtml}</div>` : ""}
       ${erradasHtml ? `<div class="explicacao-bloco"><h4>Alternativas incorretas</h4>${erradasHtml}</div>` : ""}
+      ${avisoHtml}
     `;
   }
 
@@ -1930,7 +1970,6 @@
     if (
       !podeExibir ||
       !questao ||
-      ehAnulada(questao) ||
       estado.simulado.ativo ||
       emProvaDominioFechada()
     ) {
@@ -1955,11 +1994,19 @@
   function atualizarBotoesResposta(questao, registroSalvo, mensagemExtraRevisao = "") {
     const anulada = ehAnulada(questao);
 
-    if (anulada || estado.simulado.ativo) {
+    if (estado.simulado.ativo) {
       el.btnResponder.classList.add("oculto");
       el.btnRefazer.classList.add("oculto");
       el.feedbackResposta.classList.add("oculto");
       atualizarExplicacaoQuestao(questao, false);
+      return;
+    }
+
+    if (anulada) {
+      el.btnResponder.classList.add("oculto");
+      el.btnRefazer.classList.add("oculto");
+      el.feedbackResposta.classList.add("oculto");
+      atualizarExplicacaoQuestao(questao, !emProvaDominioFechada());
       return;
     }
 
@@ -3735,12 +3782,12 @@
           }
         });
 
-        const exp = !anulada ? obterExplicacaoVerificada(q.id) : null;
+        const exp = obterExplicacaoVerificada(q.id);
         if (exp && el.resExplicacaoDetalhe) {
           const btnExp = document.createElement("button");
           btnExp.type = "button";
           btnExp.className = "btn-explicacao-simulado";
-          btnExp.textContent = "Explicação";
+          btnExp.textContent = anulada ? "Aviso" : "Explicação";
           btnExp.addEventListener("click", (ev) => {
             ev.stopPropagation();
             el.resExplicacaoDetalhe.innerHTML = construirHtmlExplicacao(q, exp, {

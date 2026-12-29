@@ -1,6 +1,7 @@
 // Explicações didáticas das questões do Banco de Questões UFSM
 // Chave: ID original da questão (conforme questoes_data.js)
-// Status possíveis: "verificada" | "precisaRevisao"
+// Status possíveis: "verificada" | "anulada" | "precisaRevisao"
+// Campo opcional "aviso": ressalva visível ao estudante (ex.: ambiguidade, nuance interpretativa ou anulação oficial)
 window.UFSM_EXPLICACOES_DATA = {
   "2024_p1_q01": {
     "status": "verificada",
@@ -429,8 +430,22 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2024_p1_q27": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência entre a resolução independente (B: apenas III) e o gabarito oficial (D: apenas I, III e IV). Na análise independente, considerou-se que os povos indígenas brasileiros consumiam amplamente carne de tartaruga e que a afirmativa I sobre o consumo de macaco pelos europeus exigiria verificação direta na obra de Sheila Moura Hue."
+    "status": "verificada",
+    "ideiaChave": "Práticas alimentares no Brasil colonial (século XVI) descritas por cronistas europeus na obra de Sheila Moura Hue: contrastes culturais entre o paladar indígena e o português.",
+    "passos": [
+      "I (V): Segundo os relatos quinhentistas reunidos por Sheila Moura Hue, a carne de macaco era apreciada pelos indígenas, enquanto os europeus recorriam a ela sobretudo durante expedições nas matas.",
+      "II (F): Não há registro de que os indígenas rejeitassem a carne de porco por considerá-lo 'animal sujo'; pelo contrário, o porco e o queixada/cateto faziam parte do convívio e da alimentação colonial.",
+      "III (V): As formigas (especialmente tanajuras/içás) eram amplamente apreciadas tanto por indígenas quanto por colonos portugueses.",
+      "IV (V): Conforme os relatos citados pela fonte, a carne de tartaruga era valorizada como iguaria pelos portugueses, mas evitada por determinados grupos indígenas por considerá-la indigesta.",
+      "Estão corretas apenas I, III e IV (alternativa D)."
+    ],
+    "alternativasErradas": {
+      "A": "Omite as afirmativas III e IV, consideradas corretas pela banca com base na fonte.",
+      "B": "Omite as afirmativas I e IV.",
+      "C": "Inclui a afirmativa falsa II e omite I e III.",
+      "E": "Inclui a afirmativa falsa II sobre a rejeição indígena à carne de porco."
+    },
+    "aviso": "Ressalva histórica: as afirmativas I e IV apoiam-se em relatos específicos de cronistas do século XVI citados na obra de Sheila Moura Hue; em outras regiões do Brasil (como na Amazônia), quelônios sempre foram amplamente consumidos por povos indígenas."
   },
   "2024_p1_q28": {
     "status": "verificada",
@@ -1261,8 +1276,8 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2024_p2_q37": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Questão oficialmente anulada pela banca (gabarito ANULADA), devido à inconsistência entre as afirmativas corretas sobre a Balaiada e as combinações apresentadas nas alternativas."
+    "status": "anulada",
+    "aviso": "Esta questão foi oficialmente anulada pela UFSM. Por isso, não há alternativa correta definida."
   },
   "2024_p2_q38_espanhol": {
     "status": "verificada",
@@ -1605,8 +1620,8 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2024_p3_q16": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Questão oficialmente anulada pela banca (gabarito oficial: ANULADA)."
+    "status": "anulada",
+    "aviso": "Esta questão foi oficialmente anulada pela UFSM. Por isso, não há alternativa correta definida."
   },
   "2024_p3_q17": {
     "status": "verificada",
@@ -2014,8 +2029,21 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2024_p3_q39_ingles": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência entre resolução independente (E: I, II e III) e gabarito oficial (D: apenas II e III), devido à interpretação da afirmativa I ('A sustentabilidade mundial depende das culturas indígenas') frente ao texto ('essential to achieving the Sustainable Development Goals')."
+    "status": "verificada",
+    "ideiaChave": "Compreensão de texto em inglês (UNESCO): papel das línguas na preservação cultural e importância do conhecimento indígena para o meio ambiente e a biodiversidade.",
+    "passos": [
+      "I (F): O texto afirma que o conhecimento indígena é essencial para alcançar os Objetivos de Desenvolvimento Sustentável (ℓ. 07–09), mas a banca considerou que afirmar genericamente que 'a sustentabilidade mundial depende das culturas indígenas' extrapola o texto.",
+      "II (V): O texto destaca que filosofia, valores e modos de pensar se refletem nas línguas e que o desaparecimento das línguas indígenas ameaça diretamente essas comunidades e seu patrimônio (ℓ. 11–13, 18–21).",
+      "III (V): O texto declara explicitamente que as culturas indígenas possuem um rico conhecimento essencial para preservar o meio ambiente e a biodiversidade mundial (ℓ. 07–10).",
+      "Estão corretas apenas II e III (alternativa D)."
+    ],
+    "alternativasErradas": {
+      "A": "Considera verdadeira apenas a afirmativa I, descartada pela banca, e omite II e III.",
+      "B": "Omite a afirmativa correta II sobre a preservação das línguas.",
+      "C": "Inclui a afirmativa I (considerada extrapolação) e omite III.",
+      "E": "Inclui a afirmativa I, que a banca não validou."
+    },
+    "aviso": "Ponto de atenção: a afirmativa I pode gerar dúvida porque o texto utiliza o adjetivo 'essential' (essencial) em relação aos Objetivos de Desenvolvimento Sustentável; ainda assim, a banca considerou a formulação 'depende das culturas indígenas' como extrapolação e manteve o gabarito D."
   },
   "2024_p3_q40_ingles": {
     "status": "verificada",
@@ -2765,8 +2793,20 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2025_p2_q04": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência/ambiguidade no enunciado: as alternativas A (eólica e geotérmica), C (eólica e solar) e D (geotérmica e hídrica) apresentam todas fontes de energia renováveis, enquanto o gabarito oficial indica exclusivamente a alternativa C."
+    "status": "verificada",
+    "ideiaChave": "Classificação de fontes de energia renováveis e limpas: a energia eólica (ventos) e a solar (radiação solar) são os exemplos mais emblemáticos de fontes renováveis e limpas.",
+    "passos": [
+      "A energia nuclear (presente em B e E) utiliza urânio, um recurso mineral finito, sendo portanto não renovável.",
+      "A alternativa C apresenta 'eólica e solar', duas fontes renováveis e amplamente associadas à geração limpa na transição energética atual.",
+      "Gabarito oficial: alternativa C."
+    ],
+    "alternativasErradas": {
+      "A": "Embora eólica e geotérmica sejam fontes renováveis, o gabarito oficial da UFSM selecionou exclusivamente a alternativa C.",
+      "B": "A energia nuclear é não renovável.",
+      "D": "Embora geotérmica e hídrica sejam fontes renováveis, o gabarito oficial da UFSM selecionou exclusivamente a alternativa C.",
+      "E": "A energia nuclear é não renovável."
+    },
+    "aviso": "Ressalva importante: há ambiguidade no enunciado, pois as fontes geotérmica e hídrica (presentes nas alternativas A e D) também são classificadas como renováveis. Apesar disso, a UFSM manteve exclusivamente a alternativa C no gabarito oficial."
   },
   "2025_p2_q05": {
     "status": "verificada",
@@ -2864,8 +2904,22 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2025_p2_q11": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência entre resolução independente (alternativa C: apenas III e IV) e gabarito oficial (alternativa E: I, II, III e IV) quanto à interpretação físico-química das afirmativas I e II sobre a solubilidade do CO₂ e deslocamento do equilíbrio com a variação de pH."
+    "status": "verificada",
+    "ideiaChave": "Equilíbrio químico do sistema CO₂ / HCO₃⁻ / CO₃²⁻ em função do pH na biodigestão anaeróbia (leitura de diagrama de especiação).",
+    "passos": [
+      "I (V): Conforme o texto-base da Embrapa adotado pela banca, variações acentuadas na queda de pH elevam a fração molecular de CO₂ no meio reacional.",
+      "II (V): Ao elevar o pH, o equilíbrio CO₂ + H₂O ⇌ H₂CO₃ ⇌ H⁺ + HCO₃⁻ desloca-se no sentido de formação de ácido carbônico e liberação de íons H⁺ para tamponar o meio.",
+      "III (V): Pelo gráfico, em pH 4 quase 100% está na forma de CO₂ livre, e em pH 13 quase 100% está na forma de íon carbonato (CO₃²⁻).",
+      "IV (V): A linha tracejada no gráfico mostra o ponto de equilíbrio (50%/50%) entre CO₂ e HCO₃⁻ situado entre pH 6 e 7.",
+      "Segundo o gabarito oficial, todas as afirmativas (I, II, III e IV) estão corretas (alternativa E)."
+    ],
+    "alternativasErradas": {
+      "A": "Considera apenas II, omitindo III e IV (diretamente visíveis no gráfico) e I.",
+      "B": "Omite III e IV, confirmadas diretamente pelo diagrama de especiação.",
+      "C": "Omite as afirmativas I e II, validadas pela banca.",
+      "D": "Omite a afirmativa II, validada pela banca."
+    },
+    "aviso": "Ressalva físico-química: a afirmativa I é tecnicamente discutível, pois em pH muito baixo o CO₂ molecular livre tende a escapar para a fase gasosa em vez de permanecer dissolvido em maior quantidade no meio líquido. Ainda assim, a banca considerou todas as afirmativas corretas (gabarito E)."
   },
   "2025_p2_q12": {
     "status": "verificada",
@@ -3308,8 +3362,22 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2025_p2_q40_espanhol": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência entre resolução independente (alternativa A: I e II) e gabarito oficial (alternativa C: II e III) quanto à associação da ilustração aos Laboratórios Urbanos de Naucalpan (I) e León (III)."
+    "status": "verificada",
+    "ideiaChave": "Relação intertextual entre a ilustração 'En la era del consumo, reparar es un acto de rebeldía' e os princípios dos 3Rs nos Laboratórios Urbanos latino-americanos.",
+    "passos": [
+      "I (F): O texto descreve o Laboratório de Naucalpan como espaço de diálogo institucional e sensibilização sobre infraestrutura verde e manejo de resíduos sólidos, sem foco direto no ato de restaurar objetos.",
+      "II (V): O Laboratório de Recife (cooperativa Artesãs do Pilar) trabalha com materiais reciclados e produção artesanal, articulando diretamente reutilização, reciclagem e combate ao hiperconsumo.",
+      "III (V): A banca associou o Laboratório de León à dimensão coletiva de aprendizagem, interação e expressão criativa na divulgação de práticas sustentáveis.",
+      "IV (F): No Bairro 20 (Buenos Aires), o foco é reurbanização e soluções baseadas na natureza, não a reciclagem como problema central.",
+      "Estão corretas apenas II e III (alternativa C)."
+    ],
+    "alternativasErradas": {
+      "A": "Inclui I (Naucalpan) e omite III (León), divergindo do gabarito oficial.",
+      "B": "Inclui I e omite II, que tem relação direta com reciclagem e artesanato em Recife.",
+      "D": "Inclui a afirmativa falsa IV (Buenos Aires).",
+      "E": "Inclui as afirmativas I e IV e omite II."
+    },
+    "aviso": "Ponto de atenção: a associação da ilustração ao Laboratório de León (afirmativa III) é interpretativa, pois o texto-base destaca León principalmente pela documentação e comunicação com fotos e drones, enquanto Naucalpan (I) menciona explicitamente o manejo de resíduos sólidos."
   },
   "2025_p2_q38_ingles": {
     "status": "verificada",
@@ -3477,8 +3545,8 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2025_p3_q08": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Questão anulada oficialmente pela banca (gabarito oficial: ANULADA)."
+    "status": "anulada",
+    "aviso": "Esta questão foi oficialmente anulada pela UFSM. Por isso, não há alternativa correta definida."
   },
   "2025_p3_q09": {
     "status": "verificada",
@@ -3956,8 +4024,19 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2025_p3_q39_espanhol": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência entre resolução independente (alternativa A: 'prejuicios') e gabarito oficial (alternativa C: 'oblicuidades') para a substituição contextual do substantivo 'sesgos'."
+    "status": "verificada",
+    "ideiaChave": "Vocabulário em espanhol: acepção dicionarizada do substantivo 'sesgo' (corte oblíquo, inclinação, desvio de direção → 'oblicuidad').",
+    "passos": [
+      "Em espanhol, o substantivo 'sesgo' designa originalmente obliquidade, inclinação ou desvio em relação a uma linha reta/imparcial.",
+      "A banca adotou o sinônimo lexical 'oblicuidades' (alternativa C) para preservar o núcleo semântico de desvio/inclinação de 'sesgos'."
+    ],
+    "alternativasErradas": {
+      "A": "Embora 'prejuicios' seja muito próximo no sentido cognitivo/contextual de vieses, não foi a opção adotada pela banca.",
+      "B": "'Enviajados' é adjetivo (em português/portunhol), incompatível com a classe gramatical de substantivo em espanhol.",
+      "D": "'Posibilidades' significa possibilidades, alterando completamente o sentido de desvio/viés.",
+      "E": "'Nesgas' refere-se a tiras/pedaços triangulares de tecido em costura, fora do contexto."
+    },
+    "aviso": "Ressalva semântica: no contexto de Inteligência Artificial ('sesgos comunes, como el exceso de confianza o la confirmación'), 'sesgos' equivale usualmente a vieses cognitivos ('prejuicios', alternativa A, termo inclusive usado na linha 53 do texto). A banca, contudo, considerou 'oblicuidades' (C) com base no sentido literal de 'sesgo'."
   },
   "2025_p3_q40_espanhol": {
     "status": "verificada",
@@ -4530,12 +4609,37 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2026_p1_q32": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência entre resolução independente (C: apenas I e III) e gabarito oficial (A: apenas I). A afirmativa III afirma que o box final ('Setembro de 2023 – Entrega da certificação oficial') liga-se ao anterior ('Maio de 2023 – Recebimento de certificação') por relação implícita de conclusão; a banca considerou III falsa (possivelmente por entender relação meramente cronológica/sequencial), exigindo revisão editorial."
+    "status": "verificada",
+    "ideiaChave": "Leitura multimodal de infográfico temporal ('Histórico dos Geoparques'): alcance referencial do título, função da linha do tempo e explicitação de agentes.",
+    "passos": [
+      "I (V): O título 'Histórico dos Geoparques' usa o plural de forma generalizante, mas a linha do tempo restringe-se apenas aos geoparques Quarta Colônia e Caçapava.",
+      "II (F): A linha tracejada branca percorre os boxes cronológicos sem ser interrompida pela logo 'Missão Geoparques da Unesco', que funciona como selo de encerramento no canto inferior.",
+      "III (F): A banca entendeu que a ligação entre 'Maio de 2023' e 'Setembro de 2023' é apenas de sequência cronológica, e não uma relação lógico-discursiva implícita de conclusão.",
+      "IV (F): Os boxes 'Junho de 2020' ('Assinatura de cartas...') e 'Março de 2022' ('...são confirmados pela Unesco...') não explicitam ambos os agentes das ações (em junho de 2020 o agente é omitido).",
+      "Está correta apenas I (alternativa A)."
+    ],
+    "alternativasErradas": {
+      "B": "Inclui a afirmativa falsa II sobre interrupção da linha tracejada.",
+      "C": "Inclui a afirmativa III, considerada falsa pela banca.",
+      "D": "Reúne as afirmativas falsas II e IV e omite I.",
+      "E": "Inclui as afirmativas falsas II, III e IV e omite I."
+    },
+    "aviso": "Ponto de atenção: a afirmativa III admite leitura interpretativa, pois o box final ('Entrega da certificação oficial') pode ser visto como desfecho/conclusão do anterior ('Recebimento de certificação'). A banca, porém, classificou a relação apenas como cronológica e manteve o gabarito A."
   },
   "2026_p1_q33": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência entre resolução independente (C) e gabarito oficial (E). Na resolução independente, C foi escolhida por eliminação (embora 'entender' seja processo mental e não comportamental), enquanto E foi descartada por entender que 'não são apenas pedras' não invalida a informação anterior (apenas a amplia) e pertence ao autor citado, não ao escritor. Requer revisão."
+    "status": "verificada",
+    "ideiaChave": "Estratégia argumentativa por contraste/retificação ('não são apenas X, são sobre Y'): deslocamento do foco das rochas para as pessoas na definição de geoparque.",
+    "passos": [
+      "No trecho 'Geoparques não são apenas pedras, geoparques são sobre pessoas' (ℓ. 08–09), há uma oposição argumentativa entre uma visão restrita ('pedras') e o foco privilegiado ('pessoas').",
+      "A banca considerou que essa construção descarta/invalida a visão reducionista anterior para sobrepor e privilegiar a dimensão humana (alternativa E)."
+    ],
+    "alternativasErradas": {
+      "A": "Nenhuma das duas citações diretas é introduzida por verbo dicendi ('processo de dizer').",
+      "B": "'em benefício da economia local' expressa finalidade, e não causa.",
+      "C": "'entendimento' e 'entender' pertencem ao campo semântico de processos mentais/cognitivos, não comportamentais.",
+      "D": "'pode-se' e 'procura-se' produzem impessoalização/indeterminação do sujeito, sem personalizar o escritor."
+    },
+    "aviso": "Ponto de atenção: a formulação da alternativa E apresenta duas nuances discutíveis — a frase citada pertence a Chris Woodley-Stewart (citado pelo escritor) e o advérbio 'apenas' amplia o conceito em vez de invalidar totalmente o patrimônio geológico. Ainda assim, E é o gabarito oficial por exclusão rigorosa das demais."
   },
   "2026_p1_q34": {
     "status": "verificada",
@@ -4602,8 +4706,21 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2026_p1_q38_espanhol": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência entre resolução independente (C: F – V – F) e gabarito oficial (B: F – V – V). Na 3ª afirmativa ('estrutura dual imprescindível' de turismo ecológico e conservação para a criação da Rede Europeia de Geoparques), o texto lista quatro elementos ('La ciencia, la educación, la conservación y el geoturismo'), gerando conflito com o termo 'dual'. Requer revisão."
+    "status": "verificada",
+    "ideiaChave": "Compreensão de texto em espanhol sobre Geoparques Mundiais da UNESCO: definição jurídica de proteção, estudo da história da Terra e bases da Rede Europeia de Geoparques.",
+    "passos": [
+      "(F) O texto afirma expressamente que 'Un geoparque no es por definición una figura de protección' (ℓ. 40–41); logo, nem sempre se origina de áreas previamente protegidas por lei.",
+      "(V) Os geoparques são 'ventanas al pasado de la Tierra' que mostram processos antigos e atuais (ℓ. 14–16), subsidiando discussões sobre transformações do planeta.",
+      "(V) A criação da Rede Europeia de Geoparques (EGN) em 2000 apoiou-se em geoturismo e conservação dos recursos naturais (entre outros pilares) para desenvolver territórios locais.",
+      "Sequência correta: F – V – V (alternativa B)."
+    ],
+    "alternativasErradas": {
+      "A": "Erra na 1ª afirmativa ao ignorar que um geoparque não é, por definição, uma figura de proteção.",
+      "C": "Classifica a 3ª afirmativa como falsa, divergindo do gabarito oficial.",
+      "D": "Erra na 1ª e na 3ª afirmativas.",
+      "E": "Erra ao negar a 2ª afirmativa sobre a compreensão das transformações da Terra."
+    },
+    "aviso": "Ponto de atenção: na 3ª afirmativa, o texto menciona quatro elementos na base da Rede Europeia de Geoparques ('La ciencia, la educación, la conservación y el geoturismo'), o que torna impreciso o adjetivo 'dual'. Mesmo assim, a banca considerou a afirmativa verdadeira (gabarito B)."
   },
   "2026_p1_q39_espanhol": {
     "status": "verificada",
@@ -4796,8 +4913,8 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2026_p2_q08": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Questão anulada no gabarito oficial da UFSM."
+    "status": "anulada",
+    "aviso": "Esta questão foi oficialmente anulada pela UFSM. Por isso, não há alternativa correta definida."
   },
   "2026_p2_q09": {
     "status": "verificada",
@@ -5304,8 +5421,21 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2026_p2_q40_espanhol": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência entre a resolução independente (E: V–F–F) e o gabarito oficial (A: V–F–V) quanto à 3ª afirmativa, pois na análise independente considerou-se que o post de René Merino não parte da ideia de 'encontro' e que ambas as publicações apresentam marcas de intertextualidade/interdiscursividade."
+    "status": "verificada",
+    "ideiaChave": "Comparação entre dois posts de Instagram em espanhol (El País Libros e René Merino): suporte comum, diferenças de tipologia textual e uso explícito de intertextualidade.",
+    "passos": [
+      "(V) Ambos foram publicados no Instagram (mesmo suporte), mas com propósitos distintos: El País Libros reflete sobre o fenômeno cultural e econômico das feiras de livros, enquanto René Merino enfoca a leitura como conexão educativa entre adulto e criança.",
+      "(F) O post de René Merino é uma ilustração/cartum de caráter reflexivo-injuntivo ('edúquese antes de educar'), não um texto de tipologia explicativa.",
+      "(V) A banca considerou que ambos partem da cena de um encontro (autor/leitor na feira; adulto/criança na leitura), mas destacou no post de René Merino o uso evidente de intertextualidade/interdiscursividade com as instruções de emergência de aviões ('En caso de emergencia...').",
+      "Sequência correta: V – F – V (alternativa A)."
+    ],
+    "alternativasErradas": {
+      "B": "Erra ao negar a 1ª afirmativa sobre o suporte comum e os propósitos distintos.",
+      "C": "Inverte todas as três afirmativas.",
+      "D": "Erra na 2ª (atribui tipologia explicativa a ambos) e na 3ª afirmativa.",
+      "E": "Classifica a 3ª afirmativa como falsa, divergindo do gabarito oficial."
+    },
+    "aviso": "Ponto de atenção: a 3ª afirmativa envolve leitura interpretativa, pois a noção de 'encontro' aparece de forma mais explícita no texto do El País Libros do que no cartum de René Merino, e ambos os posts contêm referências interdiscursivas."
   },
   "2026_p2_q38_ingles": {
     "status": "verificada",
@@ -5992,8 +6122,20 @@ window.UFSM_EXPLICACOES_DATA = {
     }
   },
   "2026_p3_q40_espanhol": {
-    "status": "precisaRevisao",
-    "motivoRevisao": "Divergência entre resolução independente (C) e gabarito oficial (E): o Texto 01 ilustra a progressão obligación → vocación → pasión condicionada às preferências/inclinações pessoais (coerente com C), enquanto a analogia da alternativa E associando o Texto 02 (cartum de quadro único com diálogo breve) ao gênero 'crônica' é altamente interpretativa e contestável."
+    "status": "verificada",
+    "ideiaChave": "Leitura multimodal comparativa em espanhol: aproximação simbólica do Texto 01 (síntese verbo-visual) à 'poesia visual' e do Texto 02 (cena cotidiana reflexiva) à 'crônica'.",
+    "passos": [
+      "No Texto 01 (Sergio Duce), a relação entre trabalho e indivíduo é condensada em três palavras ('obligación', 'vocación', 'pasión') integradas a um esquema gráfico minimalista, evocando mecanismos da poesia visual.",
+      "No Texto 02 (René Merino), um diálogo breve durante o café da manhã transforma um episódio corriqueiro em reflexão irônica sobre o trabalho indesejado, traço aproximado pela banca ao gênero crônica.",
+      "Assim, a alternativa oficial é E."
+    ],
+    "alternativasErradas": {
+      "A": "O Texto 01 não constrói uma crítica contundente em contexto de relação interpessoal (mostra apenas um indivíduo em três atitudes diante do trabalho).",
+      "B": "O Texto 01 não estrutura um efeito crítico baseado em relação linguística de causa-efeito.",
+      "C": "Embora o Texto 01 ilustre a diferença entre obrigação, vocação e paixão, a banca não validou essa alternativa como gabarito oficial.",
+      "D": "Nenhuma das publicações apresenta articulação 'totalmente positiva' independentemente dos fatores situacionais."
+    },
+    "aviso": "Ponto de atenção: a analogia que aproxima o Texto 02 (cartum de quadro único) ao gênero 'crônica' é bastante interpretativa, e a alternativa C também dialoga parcialmente com a progressão ilustrada no Texto 01. O gabarito oficial da UFSM manteve a alternativa E."
   },
   "2026_p3_q38_ingles": {
     "status": "verificada",

@@ -3623,3 +3623,25 @@ h1, h2, h3, h4, .titulo-cartao, .marca h1, .missao-titulo, .trilha-materia-titul
   opacity: 1;
   transform: translateY(-1px);
 }
+
+.explicacao-aviso {
+  margin-top: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  border-left: 3px solid var(--warning, #D97706);
+  background-color: rgba(245, 158, 11, 0.08);
+  color: var(--text-1, var(--cor-texto));
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.explicacao-aviso strong {
+  color: var(--text-0, var(--cor-texto));
+}
+
+.explicacao-aviso-anulada {
+  border-color: var(--cor-anulada-borda, rgba(148, 163, 184, 0.45));
+  border-left-color: var(--cor-anulada, #64748B);
+  background-color: var(--cor-anulada-fundo, rgba(148, 163, 184, 0.12));
+}
