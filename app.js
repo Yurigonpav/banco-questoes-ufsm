@@ -174,6 +174,12 @@
     resDiagnosticoConteudosContainer: document.getElementById("res-diagnostico-conteudos-container"),
     btnVoltarEstudo: document.getElementById("btn-voltar-estudo"),
     btnAbrirCadernoPosSimulado: document.getElementById("btn-abrir-caderno-pos-simulado"),
+    painelErrosSimulado: document.getElementById("painel-erros-simulado"),
+    errosSimuladoTitulo: document.getElementById("erros-simulado-titulo"),
+    errosSimuladoSubtitulo: document.getElementById("erros-simulado-subtitulo"),
+    btnVoltarResultadoSimulado: document.getElementById("btn-voltar-resultado-simulado"),
+    btnRevisarErrosSimuladoSeq: document.getElementById("btn-revisar-erros-simulado-seq"),
+    listaErrosSimulado: document.getElementById("lista-erros-simulado"),
 
     // Desafios ativos e análises de blocos/perfil
     barraDesafioAtivo: document.getElementById("barra-desafio-ativo"),
@@ -1147,6 +1153,7 @@
 
     // Esconder resultado anterior de simulado ao trocar de aba
     el.painelResultadoSimulado.classList.add("oculto");
+    if (el.painelErrosSimulado) el.painelErrosSimulado.classList.add("oculto");
     el.barraSimulado.classList.add("oculto");
     estado.relatorioSimuladoAtivo = null;
     // Saiu da tela de questão (ou vai recomeçá-la): remove as ferramentas de estudo
@@ -3592,6 +3599,7 @@
     el.secaoCaderno.classList.add("oculto");
     el.secaoPerfil.classList.add("oculto");
     el.painelResultadoSimulado.classList.remove("oculto");
+    if (el.painelErrosSimulado) el.painelErrosSimulado.classList.add("oculto");
 
     const ehCiclo = Boolean(sim.ehCiclo);
     const cicloCompleto = ehCicloOuIntegradoCompleto(sim);
@@ -6056,136 +6064,10 @@
     el.btnRevisarFilaHoje.classList.toggle("oculto", paraHoje.length === 0);
 
     el.subabasCaderno.forEach((btn) => {
-      btn.classList.toggle(
-        "ativa",
-        !estado.filtroErrosSimulado && btn.dataset.subaba === estado.subabaCaderno
-      );
+      btn.classList.toggle("ativa", btn.dataset.subaba === estado.subabaCaderno);
     });
 
     el.listaCaderno.innerHTML = "";
-
-    // Visão filtrada: apenas as questões erradas de um simulado específico
-    if (estado.filtroErrosSimulado && Array.isArray(estado.filtroErrosSimulado.itens)) {
-      const filtro = estado.filtroErrosSimulado;
-      const itens = filtro.itens;
-
-      const banner = document.createElement("div");
-      banner.className = "cartao banner-erros-simulado";
-      banner.innerHTML = `
-        <div class="banner-erros-simulado-info">
-          <h3>Erros de ${escaparHtmlExplicacao(filtro.titulo)} (${itens.length})</h3>
-          <p class="texto-suave texto-pequeno">Exibindo apenas as questões que você errou neste simulado.</p>
-        </div>
-        <div class="banner-erros-simulado-acoes">
-          ${
-            itens.length > 0
-              ? `<button type="button" class="botao-primario botao-pequeno" id="btn-revisar-erros-simulado-seq">Revisar em sequência (${itens.length})</button>`
-              : ""
-          }
-          <button type="button" class="botao-secundario botao-pequeno" id="btn-voltar-resultado-simulado">← Voltar ao resultado</button>
-          <button type="button" class="botao-texto botao-pequeno" id="btn-limpar-filtro-erros-simulado">Ver todas as revisões</button>
-        </div>
-      `;
-      el.listaCaderno.appendChild(banner);
-
-      const btnSeq = banner.querySelector("#btn-revisar-erros-simulado-seq");
-      if (btnSeq) {
-        btnSeq.addEventListener("click", () => {
-          abrirRevisaoCaderno(itens.map((x) => x.questao.id));
-        });
-      }
-      const btnVoltarRes = banner.querySelector("#btn-voltar-resultado-simulado");
-      if (btnVoltarRes) {
-        btnVoltarRes.addEventListener("click", () => {
-          if (filtro.sim) {
-            exibirResultadoSimulado(filtro.sim);
-          } else {
-            estado.filtroErrosSimulado = null;
-            renderizarCadernoDeErros();
-          }
-        });
-      }
-      const btnLimpar = banner.querySelector("#btn-limpar-filtro-erros-simulado");
-      if (btnLimpar) {
-        btnLimpar.addEventListener("click", () => {
-          estado.filtroErrosSimulado = null;
-          renderizarCadernoDeErros();
-        });
-      }
-
-      if (itens.length === 0) {
-        const vazio = document.createElement("div");
-        vazio.className = "cartao estado-vazio";
-        vazio.innerHTML = `
-          <h3>Nenhum erro neste simulado!</h3>
-          <p class="texto-suave">Você não errou nenhuma questão nesta prova.</p>
-        `;
-        el.listaCaderno.appendChild(vazio);
-        return;
-      }
-
-      itens.forEach(({ questao, marcada, gabarito }) => {
-        const card = document.createElement("article");
-        card.className = "cartao card-erro-item card-erro-simulado-item";
-
-        const trecho = (questao.enunciado || "Questão com imagem/recorte da prova")
-          .replace(/\s+/g, " ")
-          .trim();
-        const resumo = trecho.length > 160 ? `${trecho.slice(0, 160)}...` : trecho;
-        const exp = obterExplicacaoVerificada(questao.id);
-
-        card.innerHTML = `
-          <div class="card-erro-topo-linha">
-            <div class="card-erro-info">
-              <div class="questao-etiquetas">
-                <span class="etiqueta etiqueta-prova">${questao.ano} • P${questao.prova} • ${formatarNumeroQuestao(questao)}</span>
-                <span class="etiqueta etiqueta-materia">${escaparHtmlExplicacao(questao.materia)}</span>
-                <span class="etiqueta etiqueta-assunto">${escaparHtmlExplicacao(questao.assunto)}</span>
-                <span class="etiqueta etiqueta-erro-gab">Marcou ${escaparHtmlExplicacao(marcada)} · Gabarito ${escaparHtmlExplicacao(gabarito)}</span>
-              </div>
-              <p class="card-erro-trecho">${escaparHtmlExplicacao(resumo)}</p>
-            </div>
-            <div class="card-erro-acoes">
-              <button type="button" class="botao-primario botao-pequeno btn-revisar-item">
-                Revisar questão
-              </button>
-              ${
-                exp
-                  ? `<button type="button" class="botao-secundario botao-pequeno btn-toggle-exp-erro">Ver explicação</button>`
-                  : ""
-              }
-            </div>
-          </div>
-          <div class="explicacao-questao oculto card-erro-exp-box"></div>
-        `;
-
-        card.querySelector(".btn-revisar-item").addEventListener("click", () => {
-          abrirRevisaoCaderno([questao.id]);
-        });
-
-        const btnToggleExp = card.querySelector(".btn-toggle-exp-erro");
-        const expBox = card.querySelector(".card-erro-exp-box");
-        if (btnToggleExp && expBox && exp) {
-          btnToggleExp.addEventListener("click", () => {
-            const aberta = !expBox.classList.contains("oculto");
-            if (aberta) {
-              expBox.classList.add("oculto");
-              expBox.innerHTML = "";
-              btnToggleExp.textContent = "Ver explicação";
-            } else {
-              expBox.innerHTML = construirHtmlExplicacao(questao, exp, {
-                emResultadoSimulado: false,
-              });
-              expBox.classList.remove("oculto");
-              btnToggleExp.textContent = "Ocultar explicação";
-            }
-          });
-        }
-
-        el.listaCaderno.appendChild(card);
-      });
-      return;
-    }
 
     const listaExibida =
       estado.subabaCaderno === "hoje"
@@ -6286,6 +6168,110 @@
 
       el.listaCaderno.appendChild(card);
     });
+  }
+
+  function exibirListaErrosSimulado(filtro) {
+    if (!filtro || !el.painelErrosSimulado || !el.listaErrosSimulado) return;
+    estado.filtroErrosSimulado = filtro;
+    estado.revisaoCaderno.ativa = false;
+
+    el.painelResultadoSimulado.classList.add("oculto");
+    el.secaoEstudo.classList.add("oculto");
+    if (el.secaoSimulados) el.secaoSimulados.classList.add("oculto");
+    el.secaoCaderno.classList.add("oculto");
+    el.secaoPerfil.classList.add("oculto");
+    if (el.barraRevisaoCaderno) el.barraRevisaoCaderno.classList.add("oculto");
+
+    const itens = Array.isArray(filtro.itens) ? filtro.itens : [];
+    if (el.errosSimuladoTitulo) {
+      el.errosSimuladoTitulo.textContent = `Erros — ${filtro.titulo} (${itens.length})`;
+    }
+    if (el.errosSimuladoSubtitulo) {
+      el.errosSimuladoSubtitulo.textContent =
+        itens.length > 0
+          ? `Lista exclusiva com as ${itens.length} questão(ões) errada(s) neste simulado.`
+          : "Você não errou nenhuma questão neste simulado.";
+    }
+    if (el.btnRevisarErrosSimuladoSeq) {
+      el.btnRevisarErrosSimuladoSeq.classList.toggle("oculto", itens.length === 0);
+      el.btnRevisarErrosSimuladoSeq.textContent = `Revisar em sequência (${itens.length})`;
+    }
+
+    el.listaErrosSimulado.innerHTML = "";
+
+    if (itens.length === 0) {
+      const vazio = document.createElement("div");
+      vazio.className = "cartao estado-vazio";
+      vazio.innerHTML = `
+        <h3>Nenhum erro neste simulado!</h3>
+        <p class="texto-suave">Você não errou nenhuma questão nesta prova.</p>
+      `;
+      el.listaErrosSimulado.appendChild(vazio);
+    } else {
+      itens.forEach(({ questao, marcada, gabarito }) => {
+        const card = document.createElement("article");
+        card.className = "cartao card-erro-item card-erro-simulado-item";
+
+        const trecho = (questao.enunciado || "Questão com imagem/recorte da prova")
+          .replace(/\s+/g, " ")
+          .trim();
+        const resumo = trecho.length > 160 ? `${trecho.slice(0, 160)}...` : trecho;
+        const exp = obterExplicacaoVerificada(questao.id);
+
+        card.innerHTML = `
+          <div class="card-erro-topo-linha">
+            <div class="card-erro-info">
+              <div class="questao-etiquetas">
+                <span class="etiqueta etiqueta-prova">${questao.ano} • P${questao.prova} • ${formatarNumeroQuestao(questao)}</span>
+                <span class="etiqueta etiqueta-materia">${escaparHtmlExplicacao(questao.materia)}</span>
+                <span class="etiqueta etiqueta-assunto">${escaparHtmlExplicacao(questao.assunto)}</span>
+                <span class="etiqueta etiqueta-erro-gab">Marcou ${escaparHtmlExplicacao(marcada)} · Gabarito ${escaparHtmlExplicacao(gabarito)}</span>
+              </div>
+              <p class="card-erro-trecho">${escaparHtmlExplicacao(resumo)}</p>
+            </div>
+            <div class="card-erro-acoes">
+              <button type="button" class="botao-primario botao-pequeno btn-revisar-item">
+                Revisar questão
+              </button>
+              ${
+                exp
+                  ? `<button type="button" class="botao-secundario botao-pequeno btn-toggle-exp-erro">Ver explicação</button>`
+                  : ""
+              }
+            </div>
+          </div>
+          <div class="explicacao-questao oculto card-erro-exp-box"></div>
+        `;
+
+        card.querySelector(".btn-revisar-item").addEventListener("click", () => {
+          abrirRevisaoCaderno([questao.id]);
+        });
+
+        const btnToggleExp = card.querySelector(".btn-toggle-exp-erro");
+        const expBox = card.querySelector(".card-erro-exp-box");
+        if (btnToggleExp && expBox && exp) {
+          btnToggleExp.addEventListener("click", () => {
+            const aberta = !expBox.classList.contains("oculto");
+            if (aberta) {
+              expBox.classList.add("oculto");
+              expBox.innerHTML = "";
+              btnToggleExp.textContent = "Ver explicação";
+            } else {
+              expBox.innerHTML = construirHtmlExplicacao(questao, exp, {
+                emResultadoSimulado: false,
+              });
+              expBox.classList.remove("oculto");
+              btnToggleExp.textContent = "Ocultar explicação";
+            }
+          });
+        }
+
+        el.listaErrosSimulado.appendChild(card);
+      });
+    }
+
+    el.painelErrosSimulado.classList.remove("oculto");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function abrirRevisaoCaderno(listaIds) {
@@ -7057,11 +7043,34 @@
         estado.errosUltimoResultadoSimulado &&
         estado.errosUltimoResultadoSimulado.itens.length > 0
       ) {
-        estado.filtroErrosSimulado = estado.errosUltimoResultadoSimulado;
-        alternarModo("caderno", { forcar: true, manterFiltroErrosSimulado: true });
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        exibirListaErrosSimulado(estado.errosUltimoResultadoSimulado);
       }
     });
+
+    if (el.btnVoltarResultadoSimulado) {
+      el.btnVoltarResultadoSimulado.addEventListener("click", () => {
+        const sim =
+          (estado.filtroErrosSimulado && estado.filtroErrosSimulado.sim) ||
+          estado.relatorioSimuladoAtivo;
+        if (sim) {
+          exibirResultadoSimulado(sim);
+        } else {
+          alternarModo("simulados", { forcar: true });
+        }
+      });
+    }
+
+    if (el.btnRevisarErrosSimuladoSeq) {
+      el.btnRevisarErrosSimuladoSeq.addEventListener("click", () => {
+        if (
+          estado.filtroErrosSimulado &&
+          Array.isArray(estado.filtroErrosSimulado.itens) &&
+          estado.filtroErrosSimulado.itens.length > 0
+        ) {
+          abrirRevisaoCaderno(estado.filtroErrosSimulado.itens.map((x) => x.questao.id));
+        }
+      });
+    }
 
     // Caderno de Erros
     el.subabasCaderno.forEach((btn) => {
@@ -7079,10 +7088,11 @@
 
     el.btnVoltarCaderno.addEventListener("click", () => {
       estado.revisaoCaderno.ativa = false;
-      alternarModo("caderno", {
-        forcar: true,
-        manterFiltroErrosSimulado: Boolean(estado.filtroErrosSimulado),
-      });
+      if (estado.filtroErrosSimulado) {
+        exibirListaErrosSimulado(estado.filtroErrosSimulado);
+      } else {
+        alternarModo("caderno", { forcar: true });
+      }
     });
 
     // Tela de Perfil

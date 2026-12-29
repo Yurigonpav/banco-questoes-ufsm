@@ -269,6 +269,24 @@
       </section>
 
       <!-- ================================================================
+           LISTA EXCLUSIVA DE ERROS DO SIMULADO
+           ================================================================ -->
+      <section id="painel-erros-simulado" class="secao-modulo oculto" aria-label="Questões erradas do simulado">
+        <div class="cartao banner-erros-simulado">
+          <div class="banner-erros-simulado-info">
+            <span class="pill accent">Erros desta prova</span>
+            <h2 id="erros-simulado-titulo" style="margin:6px 0 4px">Erros do simulado</h2>
+            <p class="texto-suave texto-pequeno" id="erros-simulado-subtitulo">Exibindo apenas as questões que você errou neste simulado.</p>
+          </div>
+          <div class="banner-erros-simulado-acoes">
+            <button type="button" class="botao-secundario" id="btn-voltar-resultado-simulado">← Voltar ao resultado</button>
+            <button type="button" class="botao-primario" id="btn-revisar-erros-simulado-seq">Revisar em sequência</button>
+          </div>
+        </div>
+        <div id="lista-erros-simulado" class="lista-caderno"></div>
+      </section>
+
+      <!-- ================================================================
            SEÇÃO DE PRÁTICA (FILTROS UNIFICADOS DE PROVA E CONTEÚDO)
            ================================================================ -->
       <div id="secao-estudo">
@@ -1021,7 +1039,7 @@
   <script src="matematica_explicacoes.js?v=20261228e"></script>
   <script src="redacoes_oficiais_data.js"></script>
   <script src="ferramentas_questao.js?v=5"></script>
-  <script src="app.js?v=20261229a"></script>
+  <script src="app.js?v=20261229b"></script>
   <script src="tema_aparencia.js?v=20261214c"></script>
   <script src="gamificacao.js?v=20261227b"></script>
   <script src="responsivo_mobile.js"></script>
